@@ -78,6 +78,16 @@ body {
   transform: translateY(0.5px);
 }
 
+/* 右侧栏展开时隐藏顶栏复制按钮，收起后显示 */
+#btn-copy-url {
+  display: none;
+}
+
+html.aside-hidden #btn-copy-url,
+html.aside-init-hidden #btn-copy-url {
+  display: inline-flex;
+}
+
 /* ========== 主体布局 ========== */
 .config-layout {
   display: flex;
@@ -218,8 +228,8 @@ body {
 
 .config-nav-toggle {
   padding: 6px 18px;
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 15px;
+  line-height: 22px;
   cursor: pointer;
 }
 
@@ -299,7 +309,7 @@ body {
 
 .config-page {
   display: none;
-  padding: 28px 36px 80px 36px;
+  padding: 28px 36px 72px 36px;
   max-width: 720px;
   box-sizing: border-box;
 }
@@ -313,26 +323,26 @@ body {
   line-height: 36px;
   font-weight: 400;
   color: var(--w10-color-text-primary, #ffffff);
-  margin: 0 0 28px 0;
+  margin: 0 0 24px 0;
   padding-bottom: 0;
 }
 
 /* ========== 复制 URL 区域 ========== */
 .config-page .copy-url-section.config-section {
-  margin-bottom: 28px;
+  margin-bottom: 24px;
   padding: 0;
   background-color: transparent;
   border: none;
 }
 
 .copy-url-section .config-hint {
-  margin-top: 12px;
+  margin-top: 8px;
   padding-top: 0;
 }
 
 /* ========== 配置分组 ========== */
 .config-section-group {
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .config-group-title {
@@ -358,17 +368,24 @@ body {
   height: 1em;
 }
 
+.group-title-icon svg {
+  width: 1em;
+  height: 1em;
+  display: block;
+}
+
 .group-title-icon:empty {
   display: none;
   margin: 0;
 }
 
 .config-section {
-  padding: 12px 0;
+  padding: 10px 0;
 }
 
 /* 折叠后不再保留标签与隐藏内容之间的空白，保持相邻设置项间距一致 */
-.config-section.is-collapsed > .config-label {
+.config-section.is-collapsed > .config-label,
+.config-section > .config-label:last-child {
   margin-bottom: 0;
 }
 
@@ -377,7 +394,7 @@ body {
   font-size: 14px;
   line-height: 20px;
   color: var(--w10-color-text-tertiary, #a6a6a6);
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 /* ========== 配置标签 ========== */
@@ -741,8 +758,8 @@ body {
   flex: 1 1 0;
   width: auto;
   min-width: 0;
-  cursor: default;
   font-family: Consolas, "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .color-format-toggle {
@@ -760,17 +777,17 @@ body {
 }
 
 .titlebar-button-row {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  padding: 12px 8px;
+  padding: 12px;
   background-color: #1e1e1e;
   border: 1px solid var(--w10-color-border-subtle, #2b2b2b);
   border-radius: var(--w10-radius-none, 0);
   box-sizing: border-box;
-  text-align: center;
+  text-align: left;
+  min-width: 0;
 }
 
 .titlebar-button-glyph {
@@ -778,6 +795,7 @@ body {
   font-size: 24px;
   line-height: 1;
   color: var(--w10-color-text-secondary, #c5c5c5);
+  width: 24px;
   text-align: center;
   flex-shrink: 0;
 }
@@ -786,6 +804,33 @@ body {
   color: var(--w10-color-text-primary, #ffffff);
   font-size: 14px;
   line-height: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.titlebar-button-row--interactive {
+  cursor: pointer;
+  transition:
+    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.titlebar-button-row--interactive:hover {
+  background-color: var(--w10-color-control-fill-hover, #3d3d3d);
+  border-color: var(--w10-color-border-strong, #6d6d6d);
+}
+
+.titlebar-button-row--interactive:active {
+  background-color: var(--w10-color-control-fill-pressed, #1f1f1f);
+}
+
+.titlebar-button-row--interactive:focus {
+  outline: none;
+}
+
+.titlebar-button-row--interactive:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 1px;
 }
 
 /* ========== 切换开关（W10Switch 外观，保留 button.toggle-switch.active 结构） ========== */
@@ -937,26 +982,19 @@ body {
   opacity: 0;
 }
 
-/* ========== 保存按钮 ========== */
-.config-page > .save-config-section {
-  margin-top: 24px;
-  padding-top: 0;
-  border-bottom: none;
-}
-
-.save-config-btn {
-  width: 100%;
-}
-
 /* ========== 关于页面 ========== */
 .about-container {
   color: var(--w10-color-text-secondary, #c5c5c5);
 }
 
+.about-app-section {
+  padding-top: 4px;
+}
+
 .about-container p {
   margin: 0;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 20px;
   color: var(--w10-color-text-secondary, #c5c5c5);
 }
 
@@ -985,7 +1023,7 @@ body {
   display: inline-flex;
   align-items: center;
   height: 24px;
-  padding: 0 10px;
+  padding: 0 8px;
   box-sizing: border-box;
   font-size: 12px;
   line-height: 24px;
@@ -993,6 +1031,7 @@ body {
   color: var(--w10-color-text-primary, #ffffff);
   background-color: var(--w10-color-control-fill-rest, #333333);
   border: 1px solid var(--w10-color-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
 }
 
 .about-desc + .about-meta {
@@ -1002,7 +1041,7 @@ body {
 .about-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: 8px 20px;
 }
 
 .about-meta-item {
@@ -1019,26 +1058,35 @@ body {
 }
 
 .about-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.about-spec-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
+}
+
 .about-list li {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
   font-size: 14px;
   line-height: 20px;
 }
 
-.about-list li span {
+.about-spec-label {
+  font-size: 12px;
+  line-height: 16px;
   color: var(--w10-color-text-tertiary, #a6a6a6);
-  text-align: right;
+}
+
+.about-spec-value {
+  color: var(--w10-color-text-primary, #ffffff);
 }
 
 .about-inline-links {
@@ -1046,7 +1094,7 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 10px;
   font-size: 14px;
 }
 
@@ -1073,13 +1121,22 @@ body {
 .about-link-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
+}
+
+.about-action-group {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.about-action-group--danger .config-label {
+  color: var(--w10-color-error, #ff5a67);
 }
 
 .about-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .about-btn {
@@ -1089,6 +1146,32 @@ body {
   gap: 10px;
   padding: 0 var(--w10-space-4, 16px);
   text-decoration: none;
+}
+
+.about-container .about-row {
+  width: calc(100% + 16px);
+  height: 40px;
+  margin-left: -8px;
+  padding: 0 8px;
+  justify-content: flex-start;
+  gap: 10px;
+  text-align: left;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.about-container .about-row.about-btn-danger {
+  color: var(--w10-color-error, #ff5a67);
+}
+
+.about-container .about-row.about-btn-danger:hover:not(:disabled):not(.w10-button--disabled) {
+  background-color: var(--w10-color-danger-tint, rgba(232, 17, 35, 0.16));
+  color: var(--w10-color-error, #ff5a67);
+}
+
+.about-container .about-row.about-btn-danger:active:not(:disabled):not(.w10-button--disabled) {
+  background-color: var(--w10-color-danger-tint-hover, rgba(232, 17, 35, 0.26));
+  color: var(--w10-color-error, #ff5a67);
 }
 
 .btn-icon {
@@ -1109,18 +1192,19 @@ body {
 }
 
 .about-footer {
-  padding-top: 8px;
-  text-align: center;
+  margin-top: 24px;
+  text-align: left;
 }
 
 .about-footer p {
   margin: 0;
   font-size: 12px;
+  line-height: 16px;
   color: var(--w10-color-text-disabled, #6d6d6d);
 }
 
 @media (max-width: 640px) {
-  .about-actions {
+  .about-spec-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -1376,7 +1460,9 @@ body {
 .obs-url {
   width: 100%;
   box-sizing: border-box;
-  cursor: default;
+  cursor: text;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .obs-url-actions {
@@ -1509,6 +1595,10 @@ body {
 
   #btn-toggle-aside {
     display: none;
+  }
+
+  #btn-copy-url {
+    display: inline-flex;
   }
 }
 

@@ -73,11 +73,6 @@ class ConfigApplier {
       aboutText.forEach((text) => {
         text.style.fontFamily = config.fontFamily;
       });
-
-      const colorValues = document.querySelectorAll(".color-picker-value");
-      colorValues.forEach((val) => {
-        val.style.fontFamily = "monospace, " + config.fontFamily;
-      });
     }
 
     // 应用主题颜色
@@ -313,8 +308,10 @@ class ConfigApplier {
         key: "maximize",
         code: "E923",
         entity: "&#xE923;",
-        title: "Maximize/Restore",
+        title: "Maximize",
         svg: '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
+        restoreSvg:
+          '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2.5 2.5V0.5h7v7h-2" fill="none" stroke="currentColor" stroke-width="1"/><rect x="0.5" y="2.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
       },
       {
         key: "close",
@@ -416,8 +413,61 @@ class ConfigApplier {
       button.dataset.action = def.key;
       button.innerHTML = def.svg || def.entity;
       button.title = def.title;
+      button.setAttribute("aria-label", def.title);
+
+      if (def.key === "maximize") {
+        ConfigApplier.setTitleBarMaximizeState(
+          button,
+          !!(config && config.titleBarMaximized === true),
+        );
+      }
 
       controlButtons.appendChild(button);
     });
+  }
+
+  /**
+   * 同步配置页中最大化/还原卡片的状态显示
+   * @param {boolean} maximized
+   */
+  static syncTitleBarMaximizeCard(maximized) {
+    const card = document.getElementById("titlebar-maximize-card");
+    if (!card) return;
+    const isMaximized = !!maximized;
+    card.dataset.state = isMaximized ? "maximized" : "normal";
+    card.setAttribute("aria-pressed", String(isMaximized));
+    card.setAttribute(
+      "aria-label",
+      isMaximized ? "当前状态：还原，点击切换为最大化" : "当前状态：最大化，点击切换为还原",
+    );
+    const glyph = document.getElementById("titlebar-maximize-glyph");
+    if (glyph) {
+      glyph.textContent = String.fromCodePoint(isMaximized ? 0xe923 : 0xe922);
+    }
+    const label = document.getElementById("titlebar-maximize-label");
+    if (label) {
+      label.textContent = isMaximized ? "还原" : "最大化";
+    }
+  }
+
+  /**
+   * 切换标题栏中间按钮的最大化 / 还原图标和状态
+   * @param {HTMLButtonElement} button
+   * @param {boolean} maximized
+   */
+  static setTitleBarMaximizeState(button, maximized) {
+    if (!button) return;
+    const def = ConfigApplier.getTitleBarButtonDefinitions().find(
+      (item) => item.key === "maximize",
+    );
+    if (!def) return;
+
+    const isMaximized = !!maximized;
+    button.dataset.state = isMaximized ? "maximized" : "normal";
+    button.innerHTML = isMaximized ? def.restoreSvg || def.svg : def.svg;
+    const label = isMaximized ? "Restore" : "Maximize";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-pressed", String(isMaximized));
   }
 }

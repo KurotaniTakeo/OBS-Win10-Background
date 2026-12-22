@@ -106,6 +106,7 @@ class PreviewPanel {
   applyAsideVisibility(hidden) {
     if (!this.layout) return;
     document.documentElement.classList.remove("aside-init-hidden");
+    document.documentElement.classList.toggle("aside-hidden", hidden);
     this.layout.classList.toggle("aside-hidden", hidden);
 
     if (this.aside) {
@@ -311,6 +312,12 @@ class PreviewPanel {
 
     if (this.obsUrlElement) {
       this.obsUrlElement.value = this.obsUrl;
+      this.obsUrlElement.addEventListener("focus", () => {
+        this.obsUrlElement.select();
+      });
+      this.obsUrlElement.addEventListener("click", () => {
+        this.obsUrlElement.select();
+      });
     }
 
     if (this.copyUrlButton) {

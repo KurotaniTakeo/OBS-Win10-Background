@@ -48,6 +48,7 @@ class ConfigManager {
       windowTitleFont:
         "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
       windowTitleFontSize: 14,
+      titleBarMaximized: false,
       titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
       titleBarButtonVisibility: {
         minimize: true,
@@ -124,6 +125,7 @@ class ConfigManager {
     config.titleBarButtons = ConfigApplier.buildTitleBarButtonsString(
       config.titleBarButtonVisibility,
     );
+    config.titleBarMaximized = config.titleBarMaximized === true;
     const titleSize = Number(config.windowTitleFontSize);
     config.windowTitleFontSize =
       Number.isFinite(titleSize) && titleSize > 0
@@ -530,6 +532,7 @@ class ConfigManager {
       !!c.enableTitleBarFont,
       "titlebar-font-details",
     );
+    ConfigApplier.syncTitleBarMaximizeCard(!!c.titleBarMaximized);
     syncToggle("toggle-footer-bar", c.showFooterBar !== false, null);
     syncToggle(
       "toggle-sidebar-glow",
@@ -565,20 +568,7 @@ class ConfigManager {
   }
 
   formatColorValue(hexColor, format) {
-    const hex = ColorUtils.rgbToHex(hexColor);
-    switch (format) {
-      case "rgb": {
-        const rgb = ColorUtils.hexToRgb(hex);
-        return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
-      }
-      case "hsl": {
-        const hsl = ColorUtils.hexToHsl(hex);
-        return `hsl(${hsl.h}°, ${hsl.s}%, ${hsl.l}%)`;
-      }
-      case "hex":
-      default:
-        return hex.toUpperCase();
-    }
+    return ColorUtils.formatColorCode(hexColor, format) || "#000000";
   }
 
   getProfileNames(excludeName = "") {

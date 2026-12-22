@@ -24,6 +24,7 @@
     windowTitleFont:
       "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
     windowTitleFontSize: 14,
+    titleBarMaximized: false,
     titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
     titleBarButtonVisibility: {
       minimize: true,
@@ -45,6 +46,7 @@
           };
     merged.titleBarButtonVisibility =
       ConfigApplier.resolveTitleBarButtonVisibility(visibilitySource);
+    merged.titleBarMaximized = merged.titleBarMaximized === true;
     var titleSize = Number(merged.windowTitleFontSize);
     merged.windowTitleFontSize =
       isFinite(titleSize) && titleSize > 0

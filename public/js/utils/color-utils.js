@@ -232,6 +232,128 @@ class ColorUtils {
   }
 
   /**
+   * 归一化 HEX 颜色值
+   * @param {string} value - 颜色字符串，支持 3 位或 6 位 HEX，可带 #
+   * @returns {string|null} 小写 #rrggbb，无效返回 null
+   */
+  static normalizeHex(value) {
+    if (typeof value !== "string") return null;
+    let raw = value.trim().replace(/^#/, "");
+    if (/^[0-9a-fA-F]{3}$/.test(raw)) {
+      raw = raw
+        .split("")
+        .map((ch) => ch + ch)
+        .join("");
+    }
+    if (!/^[0-9a-fA-F]{6}$/.test(raw)) return null;
+    return "#" + raw.toLowerCase();
+  }
+
+  /**
+   * 格式化颜色代码为界面显示字符串
+   * HEX 显示 #RRGGBB，RGB/HSL 仅显示纯数字
+   * @param {string} hex - HEX颜色
+   * @param {string} format - 当前格式 (hex, rgb, hsl)
+   * @returns {string}
+   */
+  static formatColorCode(hex, format = "hex") {
+    const normalized = ColorUtils.normalizeHex(hex);
+    if (!normalized) return "";
+    if (format === "rgb") {
+      const { r, g, b } = ColorUtils.hexToRgb(normalized);
+      return `${r}, ${g}, ${b}`;
+    }
+    if (format === "hsl") {
+      const { h, s, l } = ColorUtils.hexToHsl(normalized);
+      return `${h}, ${s}, ${l}`;
+    }
+    return normalized.toUpperCase();
+  }
+
+  /**
+   * 解析颜色代码输入
+   * 兼容纯数字、逗号/空格分隔、中文逗号、#HEX、rgb()/hsl() 包装及 °/% 单位
+   * @param {string} raw - 用户输入
+   * @param {string} format - 目标格式 (hex, rgb, hsl)
+   * @returns {string|null} 小写 #rrggbb，无效返回 null
+   */
+  static parseColorCode(raw, format = "hex") {
+    if (typeof raw !== "string") return null;
+    let text = raw.trim().replace(/，/g, ",");
+    if (!text) return null;
+
+    if (format === "hex") {
+      return ColorUtils.normalizeHex(text.replace(/\s+/g, ""));
+    }
+
+    const wrapperMatch = text.match(/^(rgba?|hsla?)\s*\(([\s\S]*)\)\s*$/i);
+    if (wrapperMatch) {
+      const wrapperFormat = /^rgb/i.test(wrapperMatch[1]) ? "rgb" : "hsl";
+      if (wrapperFormat !== format) return null;
+      text = wrapperMatch[2];
+    }
+
+    const tokens = text.split(/[\s,]+/).filter(Boolean);
+    if (tokens.length !== 3) return null;
+
+    const nums = tokens.map((token) => {
+      const cleaned = token.replace(/[°%]/g, "");
+      if (!/^[-+]?\d*\.?\d+$/.test(cleaned)) return NaN;
+      return Number(cleaned);
+    });
+    if (!nums.every((n) => Number.isFinite(n))) return null;
+
+    if (format === "rgb") {
+      const r = Math.max(0, Math.min(255, Math.round(nums[0])));
+      const g = Math.max(0, Math.min(255, Math.round(nums[1])));
+      const b = Math.max(0, Math.min(255, Math.round(nums[2])));
+      return ColorUtils.rgbToHex(`rgb(${r}, ${g}, ${b})`);
+    }
+
+    const h = ((Math.round(nums[0]) % 360) + 360) % 360;
+    const s = Math.max(0, Math.min(100, Math.round(nums[1])));
+    const l = Math.max(0, Math.min(100, Math.round(nums[2])));
+    return ColorUtils.hslToHex(h, s, l);
+  }
+
+  /**
+   * 识别颜色字符串格式
+   * @param {string} text - 颜色字符串
+   * @param {string} currentFormat - 当前格式，用于纯数字歧义时的回退
+   * @returns {string|null} hex / rgb / hsl / null
+   */
+  static detectColorFormat(text, currentFormat = "hex") {
+    const raw = String(text || "")
+      .trim()
+      .replace(/，/g, ",");
+    if (!raw) return null;
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) return "hex";
+    if (/^rgba?\s*\(/i.test(raw)) return "rgb";
+    if (/^hsla?\s*\(/i.test(raw)) return "hsl";
+    if (!raw.includes(",") && /^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) {
+      return "hex";
+    }
+    if (/[%°]/.test(raw)) return "hsl";
+
+    const tokens = raw.split(/[\s,]+/).filter(Boolean);
+    if (
+      tokens.length === 3 &&
+      tokens.every((token) =>
+        /^[-+]?\d*\.?\d+$/.test(token.replace(/[°%]/g, "")),
+      )
+    ) {
+      if (currentFormat === "hsl") return "hsl";
+      if (currentFormat === "rgb") return "rgb";
+      return tokens.some(
+        (token) => Number(token.replace(/[°%]/g, "")) > 255,
+      )
+        ? "hsl"
+        : "rgb";
+    }
+    return null;
+  }
+
+  /**
    * HEX转HSV
    * @param {string} hex - HEX颜色
    * @returns {Object} HSV对象 {h: 0-360, s: 0-100, v: 0-100}

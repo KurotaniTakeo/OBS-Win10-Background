@@ -176,6 +176,7 @@ function readDefaultConfig() {
     windowTitleFont:
       "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
     windowTitleFontSize: 14,
+    titleBarMaximized: false,
     titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
     titleBarButtonVisibility: {
       minimize: true,
