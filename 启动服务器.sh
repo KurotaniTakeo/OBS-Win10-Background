@@ -8,9 +8,15 @@ printf "\n================================================\n"
 printf "   OBS 直播背景服务器\n"
 printf "================================================\n\n"
 
-# 检查 Node.js 和 npm
-printf "[信息] 正在检查 Node.js 和 npm...\n"
-if ! command -v node &> /dev/null; then
+# 优先使用内置 Node 运行时
+NODE_BIN="node"
+if [ -x "./node" ]; then
+  NODE_BIN="./node"
+fi
+
+# 检查 Node.js
+printf "[信息] 正在检查 Node.js...\n"
+if [ "$NODE_BIN" = "node" ] && ! command -v node &> /dev/null; then
   printf "[错误] 未找到 Node.js，请先安装 Node.js\n"
   printf "[错误] 访问 https://nodejs.org/ 下载安装\n"
   exit 1
@@ -34,6 +40,6 @@ printf "[提示] 请保持此窗口运行\n"
 printf "[提示] 按 Ctrl+C 可以停止服务器\n\n"
 printf "================================================\n\n"
 
-node src/server.js
+"$NODE_BIN" src/server.js
 
 printf "\n[信息] 服务器已停止\n\n"

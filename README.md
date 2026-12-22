@@ -33,7 +33,11 @@
 
 ## 快速开始
 
-### 前置要求
+### 从 Release 下载（Windows 推荐）
+
+前往 [GitHub Releases](https://github.com/KurotaniTakeo/OBS-Win10-Background/releases/latest) 下载 `OBS-Win10-Background-v*-win-x64.zip`，解压后双击 `启动服务器.bat` 即可，无需自行安装 Node.js。配置文件保存在解压目录的 `configs/` 下，更新或替换程序时请保留该目录。
+
+### 前置要求（源码运行）
 
 - Node.js 18.11+（推荐最新 LTS 版本）
 - OBS Studio 27.0+（推荐最新版本）
