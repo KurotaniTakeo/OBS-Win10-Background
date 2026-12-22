@@ -18,6 +18,9 @@ body {
     "Segoe UI",
     "Microsoft YaHei UI",
     "Microsoft YaHei",
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Noto Sans CJK SC",
     -apple-system,
     BlinkMacSystemFont,
     "Helvetica Neue",
@@ -80,31 +83,15 @@ body {
   display: flex;
   height: calc(100vh - 56px);
   overflow: hidden;
-  /* 导航背后的克制环境光：仅左侧透出，右侧被不透明 .config-content 覆盖 */
   background-color: #1a1a1a;
-  background-image:
-    radial-gradient(
-      360px 320px at 28px 12%,
-      var(--theme-color-shadow, rgba(0, 110, 202, 0.4)) 0%,
-      rgba(0, 0, 0, 0) 70%
-    ),
-    radial-gradient(
-      300px 300px at 172px 82%,
-      var(--theme-color-soft, rgba(0, 110, 202, 0.36)) 0%,
-      rgba(0, 0, 0, 0) 72%
-    ),
-    radial-gradient(
-      240px 220px at 110px 48%,
-      rgba(255, 255, 255, 0.07) 0%,
-      rgba(255, 255, 255, 0) 72%
-    );
-  background-repeat: no-repeat;
 }
 
 /* ========== 左侧导航（Acrylic：半透明深色底 + 噪点 + backdrop-filter） ========== */
 .config-nav {
+  flex-shrink: 0;
   width: 60px;
   min-width: 60px;
+  margin-right: 0;
   background-color: var(--w10-config-acrylic-nav-tint, rgba(26, 26, 26, 0.72));
   background-image: var(--w10-noise);
   background-repeat: repeat;
@@ -122,13 +109,22 @@ body {
   scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
   transition:
     width var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    min-width var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    min-width var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    margin-right var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
 .config-nav.expanded {
   width: 220px;
   min-width: 220px;
   scrollbar-width: thin;
+}
+
+/* 悬停展开：宽度增加的同时用负右边距抵消占位，覆盖在主体内容上方而不挤压布局 */
+.config-nav.expanded:not(.pinned) {
+  position: relative;
+  z-index: 40;
+  margin-right: -160px;
+  box-shadow: var(--w10-shadow-3, 0 4px 12px rgba(0, 0, 0, 0.18));
 }
 
 /* 不支持 backdrop-filter 时回退为原不透明深色底 */
@@ -221,7 +217,14 @@ body {
 }
 
 .config-nav-toggle {
+  padding: 6px 18px;
+  font-size: 13px;
+  line-height: 20px;
   cursor: pointer;
+}
+
+.config-nav-toggle .nav-icon {
+  font-size: 16px;
 }
 
 .config-nav-item:hover {
@@ -250,13 +253,13 @@ body {
 .config-nav-item.active::before {
   content: "";
   position: absolute;
-  top: 50%;
+  top: 0;
+  bottom: 0;
   left: 0;
   width: 3px;
-  height: 18px;
-  border-radius: 2px;
+  height: 100%;
+  border-radius: 0;
   background-color: var(--w10-color-accent, #006eca);
-  transform: translateY(-50%);
 }
 
 .config-nav-item[data-page="page-about"] {
@@ -308,7 +311,7 @@ body {
 .config-page-title {
   font-size: 28px;
   line-height: 36px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--w10-color-text-primary, #ffffff);
   margin: 0 0 28px 0;
   padding-bottom: 0;
@@ -347,9 +350,12 @@ body {
 .group-title-icon {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 18px;
-  line-height: inherit;
-  transform: translateY(0.5px);
+  line-height: 1;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1em;
 }
 
 .group-title-icon:empty {
@@ -944,60 +950,108 @@ body {
 
 /* ========== 关于页面 ========== */
 .about-container {
-  display: flex;
-  flex-direction: column;
   color: var(--w10-color-text-secondary, #c5c5c5);
 }
 
-.about-header {
-  text-align: center;
-  margin-bottom: 28px;
-  padding-bottom: 0;
+.about-container p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--w10-color-text-secondary, #c5c5c5);
 }
 
-.about-header h2 {
-  margin: 0 0 10px 0;
-  font-size: 24px;
-  line-height: 32px;
-  color: var(--w10-color-accent, #006eca);
+.about-container strong {
+  color: var(--w10-color-text-primary, #ffffff);
   font-weight: 600;
 }
 
-.about-version {
+.about-app-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.about-app-line h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 400;
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.about-version-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 24px;
+  font-weight: 400;
+  color: var(--w10-color-text-primary, #ffffff);
+  background-color: var(--w10-color-control-fill-rest, #333333);
+  border: 1px solid var(--w10-color-border, #3a3a3a);
+}
+
+.about-desc + .about-meta {
+  margin-top: 10px;
+}
+
+.about-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.about-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 18px;
   color: var(--w10-color-text-tertiary, #a6a6a6);
 }
 
-.about-section {
-  margin-bottom: 25px;
-}
-
-.about-section h3 {
-  margin: 0 0 12px 0;
-  font-size: 20px;
-  line-height: 28px;
-  color: var(--w10-color-text-primary, #ffffff);
-  font-weight: 400;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.about-section p {
-  margin: 8px 0;
+.about-meta-item .btn-icon {
   font-size: 14px;
-  color: var(--w10-color-text-secondary, #c5c5c5);
-  line-height: 1.6;
 }
 
-.about-section code {
-  background-color: var(--w10-color-control-fill-rest, #333333);
-  border: 1px solid var(--w10-color-border-subtle, #2b2b2b);
-  border-radius: var(--w10-radius-none, 0);
-  padding: 2px 6px;
-  color: var(--w10-color-text-secondary, #c5c5c5);
-  font-family: Consolas, "Courier New", monospace;
-  font-size: 12px;
+.about-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.about-list li span {
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  text-align: right;
+}
+
+.about-inline-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.about-link-sep {
+  color: var(--w10-color-text-disabled, #6d6d6d);
 }
 
 .about-link {
@@ -1016,9 +1070,15 @@ body {
   outline-offset: 2px;
 }
 
-.about-buttons {
+.about-link-list {
   display: flex;
   flex-direction: column;
+  gap: 8px;
+}
+
+.about-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1028,6 +1088,7 @@ body {
   text-align: left;
   gap: 10px;
   padding: 0 var(--w10-space-4, 16px);
+  text-decoration: none;
 }
 
 .btn-icon {
@@ -1038,14 +1099,17 @@ body {
   flex-shrink: 0;
 }
 
+.about-btn .btn-icon {
+  font-size: 16px;
+}
+
 .btn-icon:empty {
   display: none;
   margin: 0;
 }
 
 .about-footer {
-  margin-top: 32px;
-  padding-top: 0;
+  padding-top: 8px;
   text-align: center;
 }
 
@@ -1053,6 +1117,12 @@ body {
   margin: 0;
   font-size: 12px;
   color: var(--w10-color-text-disabled, #6d6d6d);
+}
+
+@media (max-width: 640px) {
+  .about-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ==================== 配置管理 ==================== */
@@ -1475,6 +1545,10 @@ body {
   .config-nav.expanded {
     width: 168px;
     min-width: 168px;
+  }
+
+  .config-nav.expanded:not(.pinned) {
+    margin-right: -108px;
   }
 }
 

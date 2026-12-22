@@ -49,7 +49,8 @@
 
   /* 字体 */
   --w10-font-family:
-    "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
+    "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
   --w10-font-size-caption: 12px;
   --w10-font-size-body: 14px;
   --w10-font-size-subtitle: 20px;

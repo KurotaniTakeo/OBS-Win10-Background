@@ -2,6 +2,15 @@
  * 模态框和对话框管理 - 处理首次启动、更新说明、重置确认等对话框
  */
 class DialogManager {
+  static escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   /**
    * 简单的Markdown转HTML转换
    * @param {string} markdown - Markdown文本
@@ -65,12 +74,60 @@ class DialogManager {
       return "<ol>" + match.replace(/<___OL___>/g, "") + "</ol>";
     });
 
+    // GFM 表格：| 表头 | ... | + | --- | ... | + 数据行
+    html = html.replace(
+      /(?:^\|.+\|[ \t]*\n\|[ \t]*:?-{2,}:?[ \t]*(?:\|[ \t]*:?-{2,}:?[ \t]*)*\|[ \t]*\n?(?:\|.+\|[ \t]*(?:\n|$))*)/gm,
+      (tableBlock) => {
+        const rows = tableBlock
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+        if (rows.length < 2) return tableBlock;
+
+        const splitRow = (line) =>
+          line
+            .replace(/^\|/, "")
+            .replace(/\|$/, "")
+            .split("|")
+            .map((cell) => cell.trim());
+
+        const headers = splitRow(rows[0]);
+        const aligns = splitRow(rows[1]).map((cell) => {
+          const left = cell.startsWith(":");
+          const right = cell.endsWith(":");
+          if (left && right) return "center";
+          if (right) return "right";
+          if (left) return "left";
+          return "";
+        });
+
+        const renderRow = (cells, tag) =>
+          cells
+            .map((cell, index) => {
+              const align = aligns[index] ? ` style="text-align:${aligns[index]}"` : "";
+              return `<${tag}${align}>${cell}</${tag}>`;
+            })
+            .join("");
+
+        const headHtml = `<thead><tr>${renderRow(headers, "th")}</tr></thead>`;
+        const bodyRows = rows.slice(2).map(splitRow);
+        const bodyHtml = bodyRows.length
+          ? `<tbody>${bodyRows
+              .map((row) => `<tr>${renderRow(row, "td")}</tr>`)
+              .join("")}</tbody>`
+          : "";
+
+        return `<table>${headHtml}${bodyHtml}</table>`;
+      },
+    );
+
     html = html
       .split(/\n\n+/)
       .map((para) => {
         para = para.trim();
         if (
-          para.match(/^<(h[1-6]|ul|ol|pre|hr|code|li|strong|em)/i) ||
+          para.match(/^<(h[1-6]|ul|ol|pre|hr|code|li|strong|em|table)/i) ||
           para === ""
         ) {
           return para;
@@ -175,41 +232,47 @@ class DialogManager {
       "",
       "## 快速开始",
       "",
-      "1. 在浏览器中打开 **配置页面** 设置各项外观参数",
-      "2. 点击 **保存配置** 保存到服务器",
-      "3. 在 OBS 中添加 **浏览器源**，URL 填 `http://localhost:18080/`",
-      "4. 将浏览器源的 **宽度和高度** 设置为你的 OBS 画布分辨率",
+      "1. 启动服务器：Windows 双击 `启动服务器.bat`，macOS 双击 `启动服务器.command`，Linux 运行 `bash 启动服务器.sh`",
+      "2. 在浏览器中打开配置页（默认 `http://localhost:18080/config`），按需调整外观并保存",
+      "3. 在 OBS 中添加 **浏览器源**，URL 填 `http://localhost:18080`",
+      "4. 将浏览器源的宽度和高度设置为 OBS 画布分辨率（推荐 1920×1080）",
       "",
-      "## 图标设置",
+      "## 配置页面",
       "",
-      "本项目使用 Windows 内置的 **Segoe MDL2 Assets** 字体来渲染图标，",
-      "每个图标对应一个 Unicode 码位（如 `&#xE713;` 表示设置齿轮图标）。",
+      "- **全局外观**：主题颜色、全局字体、底部装饰条开关、配置管理",
+      "- **侧栏设置**：侧栏背景色、侧栏光晕、顶部 Logo、导航栏图标、底部图标",
+      "- **标题栏设置**：显示/隐藏、窗口标题、独立字体与字号、标题栏按钮开关",
+      "- **实时预览**：右侧预览卡片可切换透明/黑色/绿幕/浅色背景，也可放大预览",
+      "- **关于**：版本信息、使用说明、更新说明、检测更新、恢复默认配置",
       "",
-      "- **Mac 用户**请先下载安装字体：[获取 Segoe 字体](https://aka.ms/SegoeFonts)",
-      "- 图标使用 HTML 实体格式输入，如 `&#xE713;`",
+      "## 配置管理",
+      "",
+      "- 支持新建、重命名、复制、删除和切换多套配置",
+      "- 默认配置不可重命名和删除",
+      "- 修改设置后会自动保存，也可以按 `Ctrl+S`（Mac 为 `Cmd+S`）手动保存",
+      "- 用户配置保存在 `configs/config.json`，默认配置在 `configs/config.default.json`",
+      "",
+      "## 16:9 直播区域对齐",
+      "",
+      "| OBS 画布 | 侧栏宽 | 顶栏高 | 直播画面 X | 直播画面 Y | 直播画面宽 | 直播画面高 |",
+      "|---|---:|---:|---:|---:|---:|---:|",
+      "| 1920×1080 | 80 | 45 | 80 | 45 | 1840 | 1035 |",
+      "| 2560×1440 | 112 | 63 | 112 | 63 | 2448 | 1377 |",
+      "| 3840×2160 | 160 | 90 | 160 | 90 | 3680 | 2070 |",
+      "",
+      "直播画面源放在背景浏览器源上方，按上表设置位置和大小即可刚好填满透明区域。",
+      "",
+      "## 图标字体",
+      "",
+      "图标使用 Windows 内置的 **Segoe MDL2 Assets** 字体渲染（如 `&#xE713;` 表示设置齿轮）。",
+      "- **Mac 用户**请先[下载安装 Segoe 字体](https://aka.ms/SegoeFonts)",
       "- 图标列表参考：[Microsoft Docs](https://learn.microsoft.com/zh-cn/windows/apps/design/iconography/segoe-ui-symbol-font)",
       "",
-      "常用图标：",
-      "- <segoe_icon>E700</segoe_icon> 导航按钮",
-      "- <segoe_icon>E713</segoe_icon> 设置",
-      "- <segoe_icon>E7FC</segoe_icon> 游戏",
-      "- <segoe_icon>E8BD</segoe_icon> 消息",
-      "- <segoe_icon>E90B</segoe_icon> 音乐",
-      "- <segoe_icon>E921</segoe_icon> 最小化",
-      "- <segoe_icon>E923</segoe_icon> 最大化",
-      "- <segoe_icon>E8BB</segoe_icon> 关闭",
-      "- <segoe_icon>E713</segoe_icon> 设置",
+      "## 常见问题",
       "",
-      "## 配置页面布局",
-      "",
-      "- **全局外观**：主题颜色、字体名称",
-      "- **侧栏设置**：侧栏背景色、Logo 图标、导航图标、底部图标",
-      "- **标题栏设置**：显示/隐藏、窗口标题、字体设置、按钮",
-      "- **关于**：版本信息、快速操作",
-      "",
-      "## 快捷键",
-      "",
-      "配置页面 `Ctrl+S` 保存配置",
+      "- **配置页面和 OBS 中显示的有区别？** `/config` 是配置页，`/` 是 OBS 浏览器源使用的场景页",
+      "- **端口被占用？** 服务器会自动尝试 `18080`-`18089`，也可用环境变量指定：`PORT=8080 npm start`",
+      "- **图标不显示？** 请确认系统已安装 Segoe MDL2 Assets 字体（Windows 10/11 默认包含）",
     ].join("\n");
   }
 
@@ -217,80 +280,105 @@ class DialogManager {
     return [
       "# 更新说明",
       "",
-      "## v1.1.0",
+      "## v1.1.0 (2026-12-23)",
+      "",
+      "### 新功能",
       "",
       "- 多配置管理：新建、重命名、复制、删除、切换配置",
-      "- 清理项目结构，移除旧版单文件服务器",
-      "- 更新版本检测与更新日志",
+      "- 可折叠实时预览与状态侧栏：预览背景切换、放大预览、当前配置摘要",
+      "- 侧栏光晕开关、底部装饰条开关，以及 Logo / 导航栏 / 底部图标独立开关",
+      "- 图标选择器与可拖动排序的导航图标排列器",
+      "- 16:9 直播区域对齐：侧栏与顶栏随画布等比缩放",
       "",
-      "## v1.0.6",
+      "### 界面与体验",
+      "",
+      "- 配置页按 Windows 10 Fluent Design 风格重构，新增 W10 颜色选择器、开关与按钮组件",
+      "- 左侧导航支持折叠、悬停展开与固定，导航与浮层应用亚克力材质",
+      "- 关于页改为卡片式布局，新增使用说明与更新说明文档",
+      "",
+      "### 其他",
+      "",
+      "- 默认端口调整为 18080，被占用时自动尝试后续端口",
+      "- 配置保存至 `configs/config.json`，旧版配置自动迁移",
+      "",
+      "## v1.0.6 (2026-01-31)",
       "",
       "- 重构：场景页与配置页分离",
       "- 配置页改为全页面布局，左侧导航 + 右侧内容",
       "- 统一弹窗和通知样式",
       "- 更新 Segoe MDL2 Assets 图标支持",
       "",
-      "## v1.0.5 及更早",
+      "## v1.0.5 (2026-01-31)",
       "",
-      "- Windows 10 WinUI 风格 OBS 直播背景",
-      "- 支持自定义主题色、侧栏外观、标题栏",
-      "- 支持 Segoe MDL2 Assets 图标字体",
-      "- 零依赖 Node.js 配置服务器",
+      "- 支持从 GitHub Release 检测并安装更新",
+      "- 启动脚本自动检测并安装 npm 依赖",
+      "",
+      "## v1.0.3 (2026-01-31)",
+      "",
+      "- 首次启动提示引导与配置文件系统",
+      "- 主题颜色、字体与图标配置，支持 HEX/RGB/HSL 格式切换",
+      "- 深色主题设计与响应式布局",
     ].join("\n");
   }
 
-  static async showFirstLaunchModal(onConfirm) {
-    let helpContent = null;
+  static async loadDocContent(path, fallbackContent) {
     try {
-      const response = await fetch("/docs/README.md");
+      const response = await fetch(path);
       if (response.ok) {
-        helpContent = await response.text();
+        const text = await response.text();
+        if (text && text.trim()) return text;
       }
     } catch (err) {
-      console.log("📖 使用在线帮助内容");
+      console.log("📖 使用内置文档内容");
     }
+    return fallbackContent;
+  }
 
-    if (!helpContent) {
-      helpContent = DialogManager.getDefaultHelpContent();
-    }
+  static buildHelpModal({ confirmText, onClose = null } = {}) {
+    return DialogManager.loadDocContent(
+      "/docs/README.md",
+      DialogManager.getDefaultHelpContent(),
+    ).then((helpContent) => {
+      const htmlContent = DialogManager.markdownToHtml(helpContent);
+      const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
+        title: "使用说明",
+        maxWidth: "800px",
+        maxHeight: "80vh",
+      });
 
-    const htmlContent = DialogManager.markdownToHtml(helpContent);
+      bodyDiv.innerHTML = htmlContent;
 
-    const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
-      title: "使用说明",
-      maxWidth: "800px",
-      maxHeight: "80vh",
+      const btn = document.createElement("button");
+      btn.className = confirmText
+        ? "app-modal-btn app-modal-btn-primary w10-button w10-button--accent w10-button--medium w10-button--motion"
+        : "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+      btn.textContent = confirmText || "关闭";
+      btn.addEventListener("click", async () => {
+        DialogManager.closeModal(modal);
+        if (onClose) await onClose();
+      });
+      footerDiv.appendChild(btn);
+
+      return modal;
     });
+  }
 
-    bodyDiv.innerHTML = htmlContent;
+  static showHelpModal() {
+    return DialogManager.buildHelpModal();
+  }
 
-    const confirmBtn = document.createElement("button");
-    confirmBtn.className =
-      "app-modal-btn app-modal-btn-primary w10-button w10-button--accent w10-button--medium w10-button--motion";
-    confirmBtn.textContent = "我已了解，开始使用 →";
-    confirmBtn.addEventListener("click", async () => {
-      DialogManager.closeModal(modal);
-      if (onConfirm) await onConfirm();
+  static showFirstLaunchModal(onConfirm) {
+    return DialogManager.buildHelpModal({
+      confirmText: "我已了解，开始使用 →",
+      onClose: onConfirm,
     });
-
-    footerDiv.appendChild(confirmBtn);
   }
 
   static async showChangelogModal() {
-    let changelogContent = null;
-    try {
-      const response = await fetch("/docs/CHANGELOG.md");
-      if (response.ok) {
-        changelogContent = await response.text();
-      }
-    } catch (err) {
-      console.log("📝 使用内置更新说明");
-    }
-
-    if (!changelogContent) {
-      changelogContent = DialogManager.getDefaultChangelogContent();
-    }
-
+    const changelogContent = await DialogManager.loadDocContent(
+      "/docs/CHANGELOG.md",
+      DialogManager.getDefaultChangelogContent(),
+    );
     const htmlContent = DialogManager.markdownToHtml(changelogContent);
 
     const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
@@ -321,7 +409,7 @@ class DialogManager {
 
     bodyDiv.innerHTML = `
       <p class="app-modal-text">
-        此操作将恢复所有配置为默认值，当前的自定义配置将被覆盖。
+        此操作将删除所有自定义配置，并把默认配置恢复为初始值。
       </p>
       <p class="app-modal-text app-modal-text-danger">
         ⚠️ 此操作无法撤销，请确认后继续。
@@ -1057,21 +1145,27 @@ class DialogManager {
       });
 
       modal.style.setProperty("--theme-color", themeColor);
+      const safeCurrent = DialogManager.escapeHtml(currentVersion || "未知");
+      const safeLatest = DialogManager.escapeHtml(latestVersion || "未知");
+      const safeReleaseUrl =
+        typeof releaseUrl === "string" && /^https:\/\//i.test(releaseUrl)
+          ? DialogManager.escapeHtml(releaseUrl)
+          : "";
       bodyDiv.innerHTML = `
         <p class="app-modal-text">
-          检测到新版本可用，是否现在下载并更新前端资源？
+          检测到新版本可用，是否现在下载并更新项目文件？
         </p>
         <p class="app-modal-text">
-          当前版本：<strong>${currentVersion || "未知"}</strong><br>
-          最新版本：<strong>${latestVersion || "未知"}</strong>
+          当前版本：<strong>${safeCurrent}</strong><br>
+          最新版本：<strong>${safeLatest}</strong>
         </p>
         <p class="app-modal-text app-modal-text-small">
-          更新将替换 public/ 目录并自动重启服务器。
+          更新会替换程序文件并保留 configs/config.json，随后自动重启服务器。
         </p>
         ${
-          releaseUrl
+          safeReleaseUrl
             ? `<p class="app-modal-text app-modal-text-small">
-                 <a href="${releaseUrl}" target="_blank">查看更新说明</a>
+                 <a href="${safeReleaseUrl}" target="_blank" rel="noopener">查看更新说明</a>
                </p>`
             : ""
         }

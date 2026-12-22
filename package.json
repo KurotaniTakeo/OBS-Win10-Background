@@ -1,11 +1,11 @@
 {
   "name": "obs-config-server",
-  "version": "1.1.1",
+  "version": "1.1.0",
   "description": "配置文件服务器，用于 OBS 背景配置管理",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node src/server.js"
+    "dev": "node --watch src/server.js --dev"
   },
   "keywords": [
     "obs",
@@ -17,8 +17,11 @@
     "url": "https://github.com/KurotaniTakeo/OBS-Win10-Background.git"
   },
   "dependencies": {
-    "adm-zip": "^0.5.16"
+    "adm-zip": "^0.6.1"
   },
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.11.0"
+  }
 }

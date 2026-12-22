@@ -1052,6 +1052,17 @@
   pointer-events: none;
 }
 
+.w10-color-picker__format {
+  display: flex;
+  align-items: center;
+  gap: var(--w10-space-2);
+}
+
+.w10-color-picker__format .w10-button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .w10-color-picker__row {
   display: flex;
   align-items: center;
@@ -1080,10 +1091,46 @@
   font-family: Consolas, "Courier New", monospace;
 }
 
+.w10-color-picker__presets-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--w10-space-2);
+}
+
+.w10-color-picker__presets-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w10-space-2);
+}
+
+.w10-color-picker__presets-label {
+  font-size: var(--w10-font-size-caption, 12px);
+  line-height: 16px;
+  color: var(--w10-color-text-tertiary);
+}
+
+.w10-color-picker__presets-toggle {
+  width: var(--w10-control-height-sm, 24px);
+  height: var(--w10-control-height-sm, 24px);
+  padding: 0;
+  justify-content: center;
+}
+
+.w10-color-picker__presets-toggle-icon {
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 12px;
+  line-height: 1;
+}
+
 .w10-color-picker__presets {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: var(--w10-space-1);
+}
+
+.w10-color-picker__presets[hidden] {
+  display: none;
 }
 
 .w10-color-picker__preset {
@@ -1091,14 +1138,18 @@
   height: 26px;
   padding: 0;
   margin: 0;
+  box-sizing: border-box;
   border: 1px solid var(--w10-color-border);
   border-radius: var(--w10-radius-none);
   cursor: default;
-  transition: border-color var(--w10-motion-duration-fast) var(--w10-ease);
+  transition:
+    border-color var(--w10-motion-duration-fast) var(--w10-ease),
+    box-shadow var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .w10-color-picker__preset:hover {
-  border-color: var(--w10-color-text-primary);
+  border-color: var(--w10-color-selection-border-hover, #a6a6a6);
+  box-shadow: inset 0 0 0 1px var(--w10-color-selection-border-hover, #a6a6a6);
 }
 
 .w10-color-picker__preset:focus {

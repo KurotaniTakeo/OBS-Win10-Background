@@ -40,6 +40,15 @@ class W10ColorPicker {
     this.hsv = ColorUtils.hexToHsv(this.hex);
     this.open = false;
     this.originalHex = this.hex;
+    this.format = "hex";
+    const externalToggle =
+      this.wrapper && this.wrapper.querySelector(".color-format-toggle");
+    if (
+      externalToggle &&
+      ["hex", "rgb", "hsl"].includes(externalToggle.dataset.format)
+    ) {
+      this.format = externalToggle.dataset.format;
+    }
 
     this.trigger = null;
     this.swatch = null;
@@ -48,7 +57,9 @@ class W10ColorPicker {
     this.areaThumb = null;
     this.hue = null;
     this.hueThumb = null;
-    this.hexInput = null;
+    this.codeInput = null;
+    this.formatRow = null;
+    this.formatButtons = [];
     this.origPreview = null;
     this.currPreview = null;
 
@@ -74,6 +85,29 @@ class W10ColorPicker {
     };
 
     this._enhance();
+  }
+
+  _readPresetsHidden() {
+    try {
+      const stored = window.localStorage.getItem(
+        "obs.config.colorPickerPresetsHidden",
+      );
+      // 仅在用户主动展开过时显示，默认折叠
+      return stored !== "0";
+    } catch (error) {
+      return true;
+    }
+  }
+
+  _writePresetsHidden(hidden) {
+    try {
+      window.localStorage.setItem(
+        "obs.config.colorPickerPresetsHidden",
+        hidden ? "1" : "0",
+      );
+    } catch (error) {
+      // ignore storage errors
+    }
   }
 
   _normalizeHex(value) {
@@ -221,7 +255,28 @@ class W10ColorPicker {
       '<span class="w10-color-picker__hue-thumb" aria-hidden="true"></span>';
     const hueThumb = hue.querySelector(".w10-color-picker__hue-thumb");
 
-    // 预览 + HEX 输入
+    // 颜色代码格式切换
+    const formatRow = document.createElement("div");
+    formatRow.className = "w10-color-picker__format";
+    formatRow.setAttribute("role", "group");
+    formatRow.setAttribute("aria-label", "颜色代码格式");
+    const formatButtons = [
+      { key: "hex", label: "HEX" },
+      { key: "rgb", label: "RGB" },
+      { key: "hsl", label: "HSL" },
+    ].map(({ key, label }) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className =
+        "w10-button w10-button--standard w10-button--small w10-button--motion";
+      btn.dataset.format = key;
+      btn.textContent = label;
+      btn.addEventListener("click", () => this._setFormat(key));
+      formatRow.appendChild(btn);
+      return btn;
+    });
+
+    // 预览 + 颜色代码输入
     const row = document.createElement("div");
     row.className = "w10-color-picker__row";
 
@@ -236,24 +291,57 @@ class W10ColorPicker {
     preview.appendChild(origPreview);
     preview.appendChild(currPreview);
 
-    const hexInput = document.createElement("input");
-    hexInput.type = "text";
-    hexInput.className =
+    const codeInput = document.createElement("input");
+    codeInput.type = "text";
+    codeInput.className =
       "w10-input w10-input--medium w10-input--motion w10-color-picker__hex";
-    hexInput.setAttribute("aria-label", "十六进制颜色值");
-    hexInput.setAttribute("autocomplete", "off");
-    hexInput.setAttribute("spellcheck", "false");
-    hexInput.maxLength = 7;
-    hexInput.placeholder = "#000000";
+    codeInput.setAttribute("autocomplete", "off");
+    codeInput.setAttribute("spellcheck", "false");
 
     row.appendChild(preview);
-    row.appendChild(hexInput);
+    row.appendChild(codeInput);
 
-    // 预设色板
+    // 预设色板（支持隐藏，状态记忆在本地）
+    const presetsSection = document.createElement("div");
+    presetsSection.className = "w10-color-picker__presets-section";
+
+    const presetsHeader = document.createElement("div");
+    presetsHeader.className = "w10-color-picker__presets-header";
+    const presetsLabel = document.createElement("span");
+    presetsLabel.className = "w10-color-picker__presets-label";
+    presetsLabel.textContent = "预设颜色";
+    const presetsToggle = document.createElement("button");
+    presetsToggle.type = "button";
+    presetsToggle.className =
+      "w10-color-picker__presets-toggle w10-button w10-button--subtle w10-button--small w10-button--motion";
+    const presetsToggleIcon = document.createElement("span");
+    presetsToggleIcon.className = "w10-color-picker__presets-toggle-icon";
+    presetsToggleIcon.setAttribute("aria-hidden", "true");
+    presetsToggle.appendChild(presetsToggleIcon);
+    presetsHeader.appendChild(presetsLabel);
+    presetsHeader.appendChild(presetsToggle);
+
     const presets = document.createElement("div");
     presets.className = "w10-color-picker__presets";
     presets.setAttribute("role", "group");
     presets.setAttribute("aria-label", "预设颜色");
+
+    let presetsHidden = this._readPresetsHidden();
+    const syncPresetsVisibility = () => {
+      presets.hidden = presetsHidden;
+      presetsToggle.setAttribute("aria-expanded", String(!presetsHidden));
+      const label = presetsHidden ? "显示预设颜色" : "隐藏预设颜色";
+      presetsToggle.title = label;
+      presetsToggle.setAttribute("aria-label", label);
+      presetsToggleIcon.textContent = presetsHidden ? "\uE70D" : "\uE70E";
+    };
+    presetsToggle.addEventListener("click", () => {
+      presetsHidden = !presetsHidden;
+      this._writePresetsHidden(presetsHidden);
+      syncPresetsVisibility();
+    });
+    syncPresetsVisibility();
+
     W10ColorPicker.PRESETS.forEach((presetHex) => {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -263,10 +351,12 @@ class W10ColorPicker {
       btn.setAttribute("aria-label", `使用颜色 ${presetHex.toUpperCase()}`);
       btn.addEventListener("click", () => {
         this._applyHex(presetHex, { emitInput: true, updateHsv: true });
-        this.hexInput.value = this.hex.toUpperCase();
       });
       presets.appendChild(btn);
     });
+
+    presetsSection.appendChild(presetsHeader);
+    presetsSection.appendChild(presets);
 
     // 操作按钮
     const actions = document.createElement("div");
@@ -288,8 +378,9 @@ class W10ColorPicker {
 
     body.appendChild(area);
     body.appendChild(hue);
+    body.appendChild(formatRow);
     body.appendChild(row);
-    body.appendChild(presets);
+    body.appendChild(presetsSection);
     body.appendChild(actions);
     popup.appendChild(body);
     document.body.appendChild(popup);
@@ -299,7 +390,9 @@ class W10ColorPicker {
     this.areaThumb = areaThumb;
     this.hue = hue;
     this.hueThumb = hueThumb;
-    this.hexInput = hexInput;
+    this.codeInput = codeInput;
+    this.formatRow = formatRow;
+    this.formatButtons = formatButtons;
     this.origPreview = origPreview;
     this.currPreview = currPreview;
 
@@ -307,7 +400,9 @@ class W10ColorPicker {
     this._bindDrag(hue, "hue");
     this._bindAreaKeyboard(area);
     this._bindHueKeyboard(hue);
-    this._bindHexInput(hexInput);
+    this._bindCodeInput(codeInput);
+    this._updateFormatButtons();
+    this._applyCodeInputMeta();
 
     this._renderPopup({ updateHexInput: true });
 
@@ -363,7 +458,9 @@ class W10ColorPicker {
     this.areaThumb = null;
     this.hue = null;
     this.hueThumb = null;
-    this.hexInput = null;
+    this.codeInput = null;
+    this.formatRow = null;
+    this.formatButtons = [];
     this.origPreview = null;
     this.currPreview = null;
 
@@ -401,10 +498,10 @@ class W10ColorPicker {
 
     if (
       updateHexInput &&
-      this.hexInput &&
-      document.activeElement !== this.hexInput
+      this.codeInput &&
+      document.activeElement !== this.codeInput
     ) {
-      this.hexInput.value = this.hex.toUpperCase();
+      this.codeInput.value = this._formatCodeValue(this.hex, this.format);
     }
   }
 
@@ -603,11 +700,166 @@ class W10ColorPicker {
     });
   }
 
-  _bindHexInput(hexInput) {
-    hexInput.addEventListener("input", () => {
-      const tempValue = hexInput.value.trim();
-      if (!/^#?[0-9a-fA-F]{6}$/.test(tempValue)) return;
-      const parsed = ColorUtils.parseColorInput(tempValue, "hex");
+  _formatCodeValue(hex, format = this.format) {
+    const normalized = this._normalizeHex(hex) || this.hex;
+    if (format === "rgb") {
+      const { r, g, b } = ColorUtils.hexToRgb(normalized);
+      return `${r}, ${g}, ${b}`;
+    }
+    if (format === "hsl") {
+      const { h, s, l } = ColorUtils.hexToHsl(normalized);
+      return `${h}, ${s}, ${l}`;
+    }
+    return normalized.toUpperCase();
+  }
+
+  _getFormatMeta(format = this.format) {
+    if (format === "rgb") {
+      return {
+        placeholder: "0, 120, 215",
+        ariaLabel: "RGB 颜色值，使用半角逗号分隔",
+        maxLength: 15,
+      };
+    }
+    if (format === "hsl") {
+      return {
+        placeholder: "210, 100, 50",
+        ariaLabel: "HSL 颜色值，使用半角逗号分隔",
+        maxLength: 15,
+      };
+    }
+    return {
+      placeholder: "#000000",
+      ariaLabel: "十六进制颜色值",
+      maxLength: 7,
+    };
+  }
+
+  _applyCodeInputMeta() {
+    if (!this.codeInput) return;
+    const meta = this._getFormatMeta(this.format);
+    this.codeInput.placeholder = meta.placeholder;
+    this.codeInput.maxLength = meta.maxLength;
+    this.codeInput.setAttribute("aria-label", meta.ariaLabel);
+  }
+
+  _updateFormatButtons() {
+    (this.formatButtons || []).forEach((btn) => {
+      const active = btn.dataset.format === this.format;
+      btn.classList.toggle("w10-button--accent", active);
+      btn.classList.toggle("w10-button--standard", !active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  _setFormat(format) {
+    if (!["hex", "rgb", "hsl"].includes(format)) return;
+    this.format = format;
+    this._updateFormatButtons();
+    this._applyCodeInputMeta();
+    if (this.codeInput) {
+      this.codeInput.value = this._formatCodeValue(this.hex, this.format);
+    }
+  }
+
+  _parseCodeValue(raw, format = this.format) {
+    if (typeof raw !== "string") return null;
+    let text = raw.trim().replace(/，/g, ",");
+    if (!text) return null;
+
+    if (format === "hex") {
+      return this._normalizeHex(text.replace(/\s+/g, ""));
+    }
+
+    const wrapperMatch = text.match(/^(rgba?|hsla?)\s*\(([\s\S]*)\)\s*$/i);
+    if (wrapperMatch) {
+      text = wrapperMatch[2];
+    }
+
+    const tokens = text.split(/[\s,]+/).filter(Boolean);
+    if (tokens.length !== 3) return null;
+
+    const nums = tokens.map((token) => {
+      const cleaned = token.replace(/[°%]/g, "");
+      if (!/^[-+]?\d*\.?\d+$/.test(cleaned)) return NaN;
+      return Number(cleaned);
+    });
+    if (!nums.every((n) => Number.isFinite(n))) return null;
+
+    if (format === "rgb") {
+      const r = Math.max(0, Math.min(255, Math.round(nums[0])));
+      const g = Math.max(0, Math.min(255, Math.round(nums[1])));
+      const b = Math.max(0, Math.min(255, Math.round(nums[2])));
+      return ColorUtils.rgbToHex(`rgb(${r}, ${g}, ${b})`).toUpperCase();
+    }
+
+    const h = ((Math.round(nums[0]) % 360) + 360) % 360;
+    const s = Math.max(0, Math.min(100, Math.round(nums[1])));
+    const l = Math.max(0, Math.min(100, Math.round(nums[2])));
+    return ColorUtils.hslToHex(h, s, l).toUpperCase();
+  }
+
+  _detectFormat(text) {
+    const raw = String(text || "").trim().replace(/，/g, ",");
+    if (!raw) return null;
+    if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) return "hex";
+    if (/^rgba?\s*\(/i.test(raw)) return "rgb";
+    if (/^hsla?\s*\(/i.test(raw)) return "hsl";
+    if (!raw.includes(",") && /^([0-9a-f]{3}|[0-9a-f]{6})$/i.test(raw)) {
+      return "hex";
+    }
+    if (/[%°]/.test(raw)) return "hsl";
+    if (raw.includes(",")) {
+      const tokens = raw.split(/[\s,]+/).filter(Boolean);
+      if (
+        tokens.length === 3 &&
+        tokens.every((token) =>
+          /^[-+]?\d*\.?\d+$/.test(token.replace(/[°%]/g, "")),
+        )
+      ) {
+        if (this.format === "hsl") return "hsl";
+        if (this.format === "rgb") return "rgb";
+        return tokens.some((token) => Number(token) > 255) ? "hsl" : "rgb";
+      }
+    }
+    return null;
+  }
+
+  _fillFromPastedText(text) {
+    const detected = this._detectFormat(text);
+    const targetFormat = detected || this.format;
+    const parsed = this._parseCodeValue(text, targetFormat);
+
+    if (parsed) {
+      if (targetFormat !== this.format) {
+        this.format = targetFormat;
+        this._updateFormatButtons();
+        this._applyCodeInputMeta();
+      }
+      if (this.codeInput) {
+        this.codeInput.value = this._formatCodeValue(parsed, this.format);
+      }
+      this._applyHex(parsed, {
+        emitInput: true,
+        updateHsv: true,
+        updateHexInput: false,
+      });
+      return;
+    }
+
+    if (this.codeInput) {
+      this.codeInput.value = text.replace(/，/g, ",").trim();
+    }
+  }
+
+  _bindCodeInput(codeInput) {
+    codeInput.addEventListener("input", () => {
+      let raw = codeInput.value;
+      if (raw.includes("，")) {
+        raw = raw.replace(/，/g, ",");
+        codeInput.value = raw;
+      }
+      const parsed = this._parseCodeValue(raw, this.format);
       if (!parsed) return;
       this._applyHex(parsed, {
         emitInput: true,
@@ -615,24 +867,42 @@ class W10ColorPicker {
         updateHexInput: false,
       });
     });
-    hexInput.addEventListener("blur", () => {
-      const parsed = ColorUtils.parseColorInput(hexInput.value.trim(), "hex");
-      if (parsed) {
-        this._applyHex(parsed, { emitInput: true, updateHsv: true });
-      } else {
-        hexInput.value = this.hex.toUpperCase();
-      }
+
+    codeInput.addEventListener("paste", (event) => {
+      const clipboard = event.clipboardData || window.clipboardData;
+      if (!clipboard) return;
+      const text = clipboard.getData("text");
+      if (!text || !text.trim()) return;
+      event.preventDefault();
+      this._fillFromPastedText(text);
     });
-    hexInput.addEventListener("keydown", (event) => {
+
+    codeInput.addEventListener("blur", () => {
+      const parsed = this._parseCodeValue(codeInput.value, this.format);
+      if (parsed) {
+        this._applyHex(parsed, {
+          emitInput: true,
+          updateHsv: true,
+          updateHexInput: false,
+        });
+      }
+      codeInput.value = this._formatCodeValue(this.hex, this.format);
+    });
+
+    codeInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
         event.stopPropagation();
-        const parsed = ColorUtils.parseColorInput(hexInput.value.trim(), "hex");
+        const parsed = this._parseCodeValue(codeInput.value, this.format);
         if (!parsed) {
-          hexInput.value = this.hex.toUpperCase();
+          codeInput.value = this._formatCodeValue(this.hex, this.format);
           return;
         }
-        this._applyHex(parsed, { emitInput: true, updateHsv: true });
+        this._applyHex(parsed, {
+          emitInput: true,
+          updateHsv: true,
+          updateHexInput: false,
+        });
         this._commit();
       }
     });

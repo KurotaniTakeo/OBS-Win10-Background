@@ -45,7 +45,8 @@ body {
   position: relative;
   font-family:
     "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI",
-    "Microsoft YaHei UI", "Microsoft YaHei", -apple-system,
+    "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
+    "Hiragino Sans GB", "Noto Sans CJK SC", -apple-system,
     BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   font-size: calc(14px * var(--scene-scale));
   color: #f3f3f3;
@@ -130,6 +131,20 @@ button {
     rgba(var(--sidebar-fg-rgb), 0.07);
   box-shadow: inset calc(-1px * var(--scene-scale)) 0 0 rgba(0, 0, 0, 0.24);
   z-index: 20;
+}
+
+/* 关闭侧栏光晕时仅保留细噪点与底色半透明叠层 */
+.sidebar.no-glow {
+  background-image:
+    var(--scene-noise),
+    linear-gradient(
+      rgba(var(--sidebar-bg-rgb), 0.72),
+      rgba(var(--sidebar-bg-rgb), 0.72)
+    );
+  background-repeat: repeat, no-repeat;
+  background-size:
+    calc(128px * var(--scene-scale)) calc(128px * var(--scene-scale)),
+    auto;
 }
 
 .logo-placeholder {

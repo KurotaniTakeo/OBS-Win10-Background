@@ -1,0 +1,5 @@
+# Keep shell launchers LF and Windows batch files CRLF across platforms
+*.sh text eol=lf
+*.command text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

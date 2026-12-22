@@ -21,13 +21,19 @@ class ConfigManager {
     this.pendingSaveTimer = null;
     this.saveStatus = "saved";
     this.lastSavedAt = null;
+    this.currentProfileId = "default";
+    this.editRevision = 0;
+    this.savedRevision = 0;
+    this.saveQueue = null;
+    this.loadFailed = false;
 
     this.defaultConfig = {
       isFirstLaunch: true,
       fontFamily:
-        "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+        "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
       themeColor: "#006eca",
       sidebarBgColor: "#1a1a1a",
+      showSidebarGlow: true,
       showTitleBar: true,
       showFooterBar: true,
       showLogoIcon: true,
@@ -39,7 +45,7 @@ class ConfigManager {
       bottomIcon: "",
       windowTitle: "OBS Windows 10 Background",
       windowTitleFont:
-        "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+        "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
       windowTitleFontSize: 14,
       titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
       titleBarButtonVisibility: {
@@ -74,9 +80,32 @@ class ConfigManager {
     }
     ConfigApplier.applyConfig(this.config);
     this.initConfigShortcut();
+    window.addEventListener("pagehide", () => this.flushOnPageClose());
     this.checkFirstLaunch();
     // 保留配置相关初始化，移除自动更新检查
     this.loadProfileList();
+    this.loadAppVersion();
+    if (this.loadFailed) {
+      this.notificationManager.showSaveNotification(
+        false,
+        "无法连接配置服务器，当前显示默认配置",
+        this.config.themeColor,
+      );
+    }
+  }
+
+  async loadAppVersion() {
+    try {
+      const versionInfo = await this.apiService.getVersion();
+      if (versionInfo && versionInfo.version) {
+        const versionLabel = document.getElementById("app-version");
+        if (versionLabel) {
+          versionLabel.textContent = versionInfo.version;
+        }
+      }
+    } catch (error) {
+      console.warn("⚠️ 加载版本信息失败:", error.message);
+    }
   }
 
   normalizeConfig(loadedConfig) {
@@ -95,6 +124,11 @@ class ConfigManager {
     config.titleBarButtons = ConfigApplier.buildTitleBarButtonsString(
       config.titleBarButtonVisibility,
     );
+    const titleSize = Number(config.windowTitleFontSize);
+    config.windowTitleFontSize =
+      Number.isFinite(titleSize) && titleSize > 0
+        ? Math.min(18, Math.max(11, titleSize))
+        : 14;
     return config;
   }
 
@@ -102,60 +136,73 @@ class ConfigManager {
     try {
       const loadedConfig = await this.apiService.loadConfig();
       this.config = this.normalizeConfig(loadedConfig);
+      this.currentProfileId = this.apiService.lastProfileId || "default";
+      this.editRevision = 0;
+      this.savedRevision = 0;
+      this.loadFailed = false;
       return this.config;
     } catch (error) {
       console.warn("⚠️ 无法从服务器加载配置，使用默认配置");
+      this.loadFailed = true;
       this.config = this.normalizeConfig(null);
       return this.config;
     }
   }
 
   async saveConfig(options = {}) {
-    try {
-      if (this.pendingSaveTimer) {
-        clearTimeout(this.pendingSaveTimer);
-        this.pendingSaveTimer = null;
-      }
-      const configToSave = { ...this.config };
+    if (this.pendingSaveTimer) {
+      clearTimeout(this.pendingSaveTimer);
+      this.pendingSaveTimer = null;
+    }
 
-      this.saveStatus = "saving";
-      await this.apiService.saveConfig(configToSave);
-      this.saveStatus = "saved";
-      this.lastSavedAt = new Date();
+    const revision = this.editRevision;
+    const profileId = this.currentProfileId || "default";
+    const configToSave = JSON.parse(JSON.stringify(this.config || {}));
+    const { showNotification = true } = options;
 
-      const { showNotification = true } = options;
-      if (showNotification) {
-        this.notificationManager.showSaveNotification(
-          true,
-          "配置已保存到 config.json",
-          this.config.themeColor,
-        );
-      }
-    } catch (error) {
-      console.error("❌ 配置保存失败:", error);
-      this.saveStatus = "error";
+    this.saveStatus = "saving";
 
-      const downloaded = this.apiService.downloadConfig({ ...this.config });
-      if (downloaded) {
-        const { showNotification = true } = options;
+    const run = async () => {
+      try {
+        await this.apiService.saveConfig(configToSave, profileId);
+        this.lastSavedAt = new Date();
+        if (revision === this.editRevision) {
+          this.savedRevision = revision;
+          this.saveStatus = "saved";
+        }
+
         if (showNotification) {
           this.notificationManager.showSaveNotification(
             true,
-            "无法连接服务器，已下载 config.json，请替换项目文件并刷新",
-            this.config.themeColor,
+            "配置已保存到 config.json",
+            configToSave.themeColor,
           );
         }
-      } else {
-        const { showNotification = true } = options;
+        return true;
+      } catch (error) {
+        console.error("❌ 配置保存失败:", error);
+        if (revision === this.editRevision) {
+          this.saveStatus = "error";
+        }
         if (showNotification) {
           this.notificationManager.showSaveNotification(
             false,
-            "配置保存失败，请确保服务器正在运行",
-            this.config.themeColor,
+            "配置保存失败，请确保服务器正在运行后重试",
+            configToSave.themeColor,
           );
         }
+        return false;
       }
-    }
+    };
+
+    const next = (this.saveQueue || Promise.resolve(true)).then(run, run);
+    this.saveQueue = next;
+    next.finally(() => {
+      if (this.saveQueue === next) {
+        this.saveQueue = null;
+      }
+    });
+    return next;
   }
 
   scheduleSaveConfig() {
@@ -163,11 +210,52 @@ class ConfigManager {
       clearTimeout(this.pendingSaveTimer);
     }
 
+    this.editRevision += 1;
     this.saveStatus = "pending";
     this.pendingSaveTimer = setTimeout(() => {
       this.pendingSaveTimer = null;
       this.saveConfig({ showNotification: true });
     }, this.saveCooldownMs);
+  }
+
+  /**
+   * 立即保存尚未落盘的编辑；用于切换/复制/删除配置前，避免草稿丢失
+   * @returns {Promise<boolean>} 是否已成功保存
+   */
+  async flushPendingSave() {
+    if (this.pendingSaveTimer) {
+      clearTimeout(this.pendingSaveTimer);
+      this.pendingSaveTimer = null;
+    }
+
+    if (this.saveQueue) {
+      await this.saveQueue.catch(() => false);
+    }
+
+    if (
+      this.editRevision !== this.savedRevision ||
+      this.saveStatus === "pending" ||
+      this.saveStatus === "error"
+    ) {
+      return await this.saveConfig({ showNotification: false });
+    }
+    return true;
+  }
+
+  flushOnPageClose() {
+    if (!this.pendingSaveTimer) return;
+    clearTimeout(this.pendingSaveTimer);
+    this.pendingSaveTimer = null;
+    try {
+      const configToSave = JSON.parse(JSON.stringify(this.config || {}));
+      this.apiService
+        .saveConfig(configToSave, this.currentProfileId || "default", {
+          keepalive: true,
+        })
+        .catch(() => {});
+    } catch (error) {
+      // ignore unload save errors
+    }
   }
 
   async checkFirstLaunch() {
@@ -205,20 +293,17 @@ class ConfigManager {
       const result = await this.apiService.checkUpdate();
 
       if (result?.success && result?.hasUpdate) {
-        if (!this.updatePromptShown) {
-          this.updatePromptShown = true;
-          const shouldUpdate = await DialogManager.showUpdateConfirmDialog({
-            currentVersion: result.currentVersion,
+        const shouldUpdate = await DialogManager.showUpdateConfirmDialog({
+          currentVersion: result.currentVersion,
+          latestVersion: result.latestVersion,
+          releaseUrl: result.releaseUrl,
+          themeColor,
+        });
+        if (shouldUpdate) {
+          await this.applyUpdate({
+            repo: versionInfo.repo,
             latestVersion: result.latestVersion,
-            releaseUrl: result.releaseUrl,
-            themeColor,
           });
-          if (shouldUpdate) {
-            await this.applyUpdate({
-              repo: versionInfo.repo,
-              latestVersion: result.latestVersion,
-            });
-          }
         }
       }
 
@@ -257,7 +342,7 @@ class ConfigManager {
       if (manual) {
         this.notificationManager.showUpdateStatusNotification({
           title: "检测失败",
-          message: "更新检查异常，请稍后再试",
+          message: error.message || "更新检查异常，请稍后再试",
           themeColor: this.config?.themeColor || "#006eca",
           isError: true,
         });
@@ -278,7 +363,7 @@ class ConfigManager {
         themeColor,
       });
 
-      await this.apiService.applyUpdate({ repo });
+      await this.apiService.applyUpdate();
 
       this.notificationManager.showUpdateStatusNotification({
         title: "更新完成",
@@ -293,7 +378,7 @@ class ConfigManager {
       console.error("❌ 更新应用失败:", error);
       this.notificationManager.showUpdateStatusNotification({
         title: "更新失败",
-        message: "更新应用失败，请稍后再试",
+        message: error.message || "更新应用失败，请稍后再试",
         themeColor,
         isError: true,
       });
@@ -305,17 +390,33 @@ class ConfigManager {
 
   async resetToDefaultConfig() {
     try {
+      if (this.pendingSaveTimer) {
+        clearTimeout(this.pendingSaveTimer);
+        this.pendingSaveTimer = null;
+      }
+      if (this.saveQueue) {
+        await this.saveQueue.catch(() => false);
+      }
+
       const result = await this.apiService.resetConfig();
       console.log("✅ 已恢复默认配置:", result);
 
+      this.currentProfileId = "default";
       await this.loadConfig();
+      this.currentProfileId = "default";
+      await this.loadProfileList();
+      const selector = document.getElementById("profile-selector");
+      if (selector) selector.value = "default";
       this.saveStatus = "saved";
+      this.editRevision = 0;
+      this.savedRevision = 0;
       this.lastSavedAt = new Date();
       ConfigApplier.applyConfig(this.config);
       this.syncUIFromConfig();
+      this.updateProfileButtonStates();
       this.notificationManager.showSaveNotification(
         true,
-        "配置已恢复为默认值，请刷新页面",
+        "配置已恢复为默认值",
         this.config.themeColor,
       );
     } catch (error) {
@@ -432,6 +533,11 @@ class ConfigManager {
     );
     syncToggle("toggle-footer-bar", c.showFooterBar !== false, null);
     syncToggle(
+      "toggle-sidebar-glow",
+      c.showSidebarGlow !== false,
+      null,
+    );
+    syncToggle(
       "toggle-logo-icon",
       c.showLogoIcon !== false,
       "logo-icon-details",
@@ -505,6 +611,7 @@ class ConfigManager {
         option.textContent = profile.name;
         if (profile.isCurrent) {
           option.selected = true;
+          this.currentProfileId = profile.id;
         }
         selector.appendChild(option);
       });
@@ -547,9 +654,25 @@ class ConfigManager {
    * 切换配置
    */
   async switchProfile(profileId) {
+    const selector = document.getElementById("profile-selector");
     try {
+      const saved = await this.flushPendingSave();
+      if (!saved) {
+        if (selector) selector.value = this.currentProfileId;
+        this.updateProfileButtonStates();
+        this.notificationManager.showSaveNotification(
+          false,
+          "当前配置保存失败，已取消切换",
+          this.config.themeColor,
+        );
+        return;
+      }
+
       const newConfig = await this.apiService.switchProfile(profileId);
+      this.currentProfileId = profileId;
       this.config = this.normalizeConfig(newConfig);
+      this.editRevision = 0;
+      this.savedRevision = 0;
       this.saveStatus = "saved";
       this.lastSavedAt = new Date();
       ConfigApplier.applyConfig(this.config);
@@ -566,6 +689,8 @@ class ConfigManager {
       console.log(`✅ 已切换到配置: ${profileId}`);
     } catch (error) {
       console.error("❌ 配置切换失败:", error);
+      if (selector) selector.value = this.currentProfileId;
+      this.updateProfileButtonStates();
       this.notificationManager.showSaveNotification(
         false,
         "配置切换失败: " + error.message,
@@ -603,6 +728,15 @@ class ConfigManager {
     }
 
     try {
+      const saved = await this.flushPendingSave();
+      if (!saved) {
+        this.notificationManager.showSaveNotification(
+          false,
+          "当前配置保存失败，已取消新建",
+          this.config.themeColor,
+        );
+        return;
+      }
       const profile = await this.apiService.createProfile(name);
       console.log(`✅ 已创建配置: ${profile.name}`);
 
@@ -712,6 +846,15 @@ class ConfigManager {
     const profileId = selector.value;
 
     try {
+      const saved = await this.flushPendingSave();
+      if (!saved) {
+        this.notificationManager.showSaveNotification(
+          false,
+          "当前配置保存失败，已取消复制",
+          this.config.themeColor,
+        );
+        return;
+      }
       const profile = await this.apiService.duplicateProfile(profileId);
       console.log(`✅ 配置已复制: ${profile.name}`);
 
@@ -771,6 +914,15 @@ class ConfigManager {
     }
 
     try {
+      const saved = await this.flushPendingSave();
+      if (!saved) {
+        this.notificationManager.showSaveNotification(
+          false,
+          "当前配置保存失败，已取消删除",
+          this.config.themeColor,
+        );
+        return;
+      }
       await this.apiService.deleteProfile(profileId);
       console.log(`✅ 配置已删除: ${profileId}`);
 

@@ -7,21 +7,33 @@ class NotificationManager {
     this.notificationContainer = [];
   }
 
+  _escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   _createToast({ accentColor, icon, title, message, hint, urlDisplay, duration }) {
     DialogManager.ensureModalStyles();
 
+    const safeAccent = /^[#(),.%\sa-zA-Z0-9-]+$/.test(String(accentColor || ""))
+      ? String(accentColor)
+      : "#006eca";
     const toast = document.createElement("div");
     toast.className = "app-toast";
-    toast.style.setProperty("--toast-accent", accentColor);
+    toast.style.setProperty("--toast-accent", safeAccent);
 
     const bodyHtml = [
       '<div style="display: flex; padding: 16px 16px 12px 16px; align-items: flex-start; position: relative;">',
-      `<div class="app-toast-icon" style="background: ${accentColor};">${icon}</div>`,
+      `<div class="app-toast-icon" style="background: ${this._escapeHtml(safeAccent)};">${this._escapeHtml(icon)}</div>`,
       '<div style="flex: 1; min-width: 0;">',
-      title ? `<div class="app-toast-title">${title}</div>` : "",
-      message ? `<div class="app-toast-message">${message}</div>` : "",
-      hint ? `<div class="app-toast-hint">${hint}</div>` : "",
-      urlDisplay ? `<div class="app-toast-url">${urlDisplay}</div>` : "",
+      title ? `<div class="app-toast-title">${this._escapeHtml(title)}</div>` : "",
+      message ? `<div class="app-toast-message">${this._escapeHtml(message)}</div>` : "",
+      hint ? `<div class="app-toast-hint">${this._escapeHtml(hint)}</div>` : "",
+      urlDisplay ? `<div class="app-toast-url">${this._escapeHtml(urlDisplay)}</div>` : "",
       "</div>",
       '<button class="app-toast-close">✕</button>',
       "</div>",

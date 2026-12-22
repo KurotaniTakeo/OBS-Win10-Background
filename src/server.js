@@ -22,9 +22,19 @@ const {
   handleDeleteProfile,
 } = require("./routes/config");
 const { handleStaticFile } = require("./middleware/static");
+const {
+  handleCheckUpdate,
+  handleApplyUpdate,
+} = require("./routes/update");
+const devReload = require("./dev/livereload");
 
 // 项目根目录
 const ROOT_DIR = path.resolve(__dirname, "..");
+const HOST = "127.0.0.1";
+
+// 开发模式：npm run dev 会传入 --dev
+const DEV_MODE =
+  process.argv.includes("--dev") || process.env.NODE_ENV === "development";
 
 // 服务器配置
 const DEFAULT_PORT = 18080;
@@ -32,14 +42,43 @@ const MAX_PORT_TRIES = 10;
 const BASE_PORT = Number(process.env.PORT) || DEFAULT_PORT;
 let currentPort = BASE_PORT;
 
+function isLoopbackHostname(hostname) {
+  return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(
+    String(hostname || "").toLowerCase(),
+  );
+}
+
 /**
- * 设置CORS头
- * @param {Object} res - 响应对象
+ * 仅允许通过本机回环地址访问，防止 DNS Rebinding
  */
-function setCorsHeaders(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+function isAllowedHost(req) {
+  const host = req.headers.host;
+  if (!host) return false;
+  try {
+    const parsed = new URL(`http://${host}`);
+    return isLoopbackHostname(parsed.hostname);
+  } catch (error) {
+    return false;
+  }
+}
+
+/**
+ * 校验浏览器 Origin，阻止跨站请求修改本地配置
+ */
+function isAllowedOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try {
+    const parsedOrigin = new URL(origin);
+    if (parsedOrigin.protocol !== "http:" && parsedOrigin.protocol !== "https:") {
+      return false;
+    }
+    if (!isLoopbackHostname(parsedOrigin.hostname)) return false;
+    const parsedHost = new URL(`http://${req.headers.host}`);
+    return parsedOrigin.host.toLowerCase() === parsedHost.host.toLowerCase();
+  } catch (error) {
+    return false;
+  }
 }
 
 /**
@@ -47,28 +86,57 @@ function setCorsHeaders(res) {
  */
 function scheduleServerRestart(server) {
   setTimeout(() => {
-    server.close(() => {
-      const nodePath = process.execPath;
-      const scriptPath = __filename;
-      const child = spawn(nodePath, [scriptPath], {
-        cwd: process.cwd(),
-        detached: true,
-        stdio: "ignore",
+    let launched = false;
+    const launch = () => {
+      if (launched) return;
+      launched = true;
+      const child = spawn(
+        process.execPath,
+        [__filename, ...process.argv.slice(2)],
+        {
+          cwd: ROOT_DIR,
+          env: process.env,
+          detached: true,
+          stdio: "ignore",
+        },
+      );
+      child.on("error", (error) => {
+        console.error("❌ 重启服务器失败:", error);
       });
       child.unref();
-      process.exit(0);
-    });
+      setTimeout(() => process.exit(0), 150);
+    };
+
+    server.close(launch);
+    if (typeof server.closeIdleConnections === "function") {
+      server.closeIdleConnections();
+    }
+    setTimeout(() => {
+      if (typeof server.closeAllConnections === "function") {
+        server.closeAllConnections();
+      }
+      launch();
+    }, 1200);
   }, 800);
 }
 
 // 创建HTTP服务器
 const server = http.createServer((req, res) => {
-  // 设置 CORS 头
-  setCorsHeaders(res);
+  if (!isAllowedHost(req)) {
+    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Forbidden");
+    return;
+  }
+
+  if (!isAllowedOrigin(req)) {
+    res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Forbidden");
+    return;
+  }
 
   // 处理 OPTIONS 预检请求
   if (req.method === "OPTIONS") {
-    res.writeHead(200);
+    res.writeHead(204);
     res.end();
     return;
   }
@@ -77,11 +145,30 @@ const server = http.createServer((req, res) => {
   ensureConfigDir();
 
   // 解析URL
-  const parsedUrl = new URL(
-    req.url,
-    `http://${req.headers.host || "localhost"}`,
-  );
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(
+      req.url,
+      `http://${req.headers.host || "localhost"}`,
+    );
+  } catch (error) {
+    res.writeHead(400, { "Content-Type": "text/plain; charset=utf-8" });
+    res.end("Bad Request");
+    return;
+  }
   const pathname = parsedUrl.pathname;
+
+  // 开发模式热重载路由（仅开发模式可用）
+  if (DEV_MODE) {
+    if (pathname === "/__dev/reload" && req.method === "GET") {
+      devReload.handleReloadRequest(req, res);
+      return;
+    }
+    if (pathname === "/__dev/reload.js" && req.method === "GET") {
+      devReload.serveClientScript(req, res);
+      return;
+    }
+  }
 
   // API路由处理
   // 版本信息
@@ -137,13 +224,37 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 更新管理
+  if (pathname === "/api/check-update" && req.method === "GET") {
+    handleCheckUpdate(req, res);
+    return;
+  }
+
+  if (pathname === "/api/apply-update" && req.method === "POST") {
+    handleApplyUpdate(req, res, {
+      onRestart: () => scheduleServerRestart(server),
+    });
+    return;
+  }
+
+  if (pathname === "/config/") {
+    res.writeHead(302, { Location: "/config" });
+    res.end();
+    return;
+  }
+
   // /config 路由 → 配置页面
-  if (pathname === "/config" || pathname === "/config/") {
+  if (pathname === "/config") {
     const configHtml = path.join(ROOT_DIR, "public", "config.html");
     if (fs.existsSync(configHtml)) {
       try {
-        const content = fs.readFileSync(configHtml, "utf8");
-        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        let content = fs.readFileSync(configHtml, "utf8");
+        const headers = { "Content-Type": "text/html; charset=utf-8" };
+        if (DEV_MODE) {
+          headers["Cache-Control"] = "no-store";
+          content = devReload.injectDevScript(content);
+        }
+        res.writeHead(200, headers);
         res.end(content);
         console.log("📄 访问配置页面");
       } catch (error) {
@@ -157,7 +268,7 @@ const server = http.createServer((req, res) => {
 
 
   // 静态文件服务
-  const handled = handleStaticFile(req, res);
+  const handled = handleStaticFile(req, res, { devMode: DEV_MODE });
   if (handled) {
     return;
   }
@@ -176,7 +287,7 @@ function startServer(port, attempt = 0) {
   // 清理上一次失败尝试残留的 listening 监听器，避免累积触发 MaxListeners 警告
   server.removeAllListeners("listening");
 
-  server.listen(port, () => {
+  server.listen(port, HOST, () => {
     const url = `http://localhost:${port}`;
 
     console.log(`\n${"=".repeat(50)}`);
@@ -190,7 +301,15 @@ function startServer(port, attempt = 0) {
     console.log(`   3. 修改配置后点击保存\n`);
     console.log(`⚙️  配置会自动保存到 config.json 文件`);
     console.log(`🛑 停止服务器: Ctrl+C\n`);
+    if (DEV_MODE) {
+      console.log(`🧪 开发模式：修改 public/ 自动刷新，修改 src/ 自动重启`);
+      console.log(`👉 请手动打开配置页面: ${url}/config\n`);
+    }
     console.log(`${"=".repeat(50)}\n`);
+
+    if (DEV_MODE) {
+      return;
+    }
 
     const startCommand =
       process.platform === "win32"
@@ -231,6 +350,11 @@ function startServer(port, attempt = 0) {
     console.error("❌ 服务器启动失败:", error);
     process.exit(1);
   });
+}
+
+// 启动开发模式文件监听（仅 --dev）
+if (DEV_MODE) {
+  devReload.start();
 }
 
 // 启动服务器

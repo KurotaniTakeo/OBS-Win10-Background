@@ -162,6 +162,16 @@
                     <div class="config-section">
                         <label class="config-label">
                             <div class="config-toggle">
+                                <span>显示侧栏光晕</span>
+                                <button class="toggle-switch active" type="button" id="toggle-sidebar-glow" aria-pressed="true" aria-label="显示侧栏光晕"></button>
+                            </div>
+                        </label>
+                        <div class="config-hint">关闭后侧栏仅保留纯色背景与细噪点，不显示主题色环境光。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <label class="config-label">
+                            <div class="config-toggle">
                                 <span>顶部 Logo 图标</span>
                                 <button class="toggle-switch active" type="button" id="toggle-logo-icon" aria-pressed="true" aria-label="显示顶部 Logo 图标"></button>
                             </div>
@@ -239,7 +249,7 @@
 
                             <div class="config-section">
                                 <label class="config-label">标题栏字体大小</label>
-                                <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="window-title-font-size-input" placeholder="14" value="14" min="8" max="32">
+                                <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="window-title-font-size-input" placeholder="14" value="14" min="11" max="18">
                             </div>
                         </div>
 
@@ -277,34 +287,80 @@
                 <h2 class="config-page-title">关于</h2>
 
                 <div class="about-container">
-                    <div class="about-header">
-                        <h2>OBS Windows 10 Background</h2>
-                        <p class="about-version">版本: <span id="app-version">1.0.0</span></p>
+                    <div class="config-section-group">
+                        <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE946;</span><span>项目信息</span></div>
+
+                        <div class="config-section">
+                            <div class="about-app-line">
+                                <h3>OBS Windows 10 Background</h3>
+                                <span class="about-version-badge">v<span id="app-version">1.1.0</span></span>
+                            </div>
+                            <p class="about-desc">复刻 Windows 10 时期 WinUI 风格的直播背景模板，可通过配置页调整主题色、侧栏、标题栏与图标等内容。</p>
+                            <div class="about-meta">
+                                <span class="about-meta-item"><span class="btn-icon" aria-hidden="true">&#xE7F8;</span>Windows 10 Fluent Design</span>
+                                <span class="about-meta-item"><span class="btn-icon" aria-hidden="true">&#xE774;</span>OBS 浏览器源</span>
+                                <span class="about-meta-item"><span class="btn-icon" aria-hidden="true">&#xE943;</span>Node.js 配置服务</span>
+                            </div>
+                        </div>
+
+                        <div class="config-section">
+                            <div class="config-label">运行环境</div>
+                            <ul class="about-list">
+                                <li><strong>Node.js</strong><span>18.11+（推荐最新 LTS）</span></li>
+                                <li><strong>OBS Studio</strong><span>27.0+</span></li>
+                                <li><strong>画布分辨率</strong><span>推荐 1920×1080</span></li>
+                                <li><strong>浏览器源尺寸</strong><span>与 OBS 画布保持一致</span></li>
+                            </ul>
+                        </div>
+
+                        <div class="config-section">
+                            <div class="config-label">图标字体</div>
+                            <p class="about-desc">图标使用 Windows 内置 <strong>Segoe MDL2 Assets</strong> 字体渲染。macOS / Linux 上图标完整度取决于是否已安装该字体，非 Windows 平台界面以文字与功能可用为主。</p>
+                            <div class="about-inline-links">
+                                <a href="https://aka.ms/SegoeFonts" target="_blank" rel="noopener" class="about-link">下载 Segoe 字体</a>
+                                <span class="about-link-sep" aria-hidden="true">·</span>
+                                <a href="https://learn.microsoft.com/zh-cn/windows/apps/design/iconography/segoe-ui-symbol-font" target="_blank" rel="noopener" class="about-link">Microsoft Docs</a>
+                            </div>
+                        </div>
+
+                        <div class="config-section">
+                            <div class="config-label">相关链接</div>
+                            <div class="about-link-list">
+                                <a href="https://github.com/KurotaniTakeo/OBS-Win10-Background" target="_blank" rel="noopener" class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion">
+                                    <span class="btn-icon" aria-hidden="true">&#xE71B;</span><span>GitHub 项目地址</span>
+                                </a>
+                                <a href="https://github.com/KurotaniTakeo/OBS-Win10-Background/issues" target="_blank" rel="noopener" class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion">
+                                    <span class="btn-icon" aria-hidden="true">&#xE8BD;</span><span>问题反馈</span>
+                                </a>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="about-section">
-                        <h3>项目信息</h3>
-                        <p>一个Windows10时期WinUI风格的OBS直播背景，支持自定义外观、主题色、图标等多项功能。</p>
-                        <p>
-                            <strong>GitHub:</strong>
-                            <a href="https://github.com/KurotaniTakeo/OBS-Win10-Background" target="_blank" class="about-link">项目地址</a>
-                        </p>
-                        <p>
-                            图标字体使用 Windows 内置 <strong>Segoe MDL2 Assets</strong>。<br>
-                            Mac 用户需<a href="https://aka.ms/SegoeFonts" class="about-link" target="_blank">下载字体</a>后安装。<br>
-                            图标采用 HTML 实体格式：<code>&amp;#xE713;</code><br>
-                            参考：<a href="https://learn.microsoft.com/zh-cn/windows/apps/design/iconography/segoe-ui-symbol-font" class="about-link" target="_blank">Microsoft Docs</a>
-                        </p>
-                    </div>
+                    <div class="config-section-group">
+                        <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE713;</span><span>快速操作</span></div>
 
-                    <div class="about-section">
-                        <h3>快速操作</h3>
-                        <div class="about-buttons">
-                            <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-help">使用说明</button>
-                            <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-changelog">更新说明</button>
-                            <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-check-update">手动检测更新</button>
-                            <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-download-font">下载 Segoe 字体</button>
-                            <button class="about-btn about-btn-danger w10-button w10-button--danger w10-button--large w10-button--motion" id="btn-reset">恢复默认配置</button>
+                        <div class="config-section about-action-group">
+                            <div class="config-label">帮助与文档</div>
+                            <div class="about-actions">
+                                <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-help"><span class="btn-icon" aria-hidden="true">&#xE897;</span><span>使用说明</span></button>
+                                <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-changelog"><span class="btn-icon" aria-hidden="true">&#xE8A5;</span><span>更新说明</span></button>
+                            </div>
+                        </div>
+
+                        <div class="config-section about-action-group">
+                            <div class="config-label">维护与工具</div>
+                            <div class="about-actions">
+                                <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-check-update"><span class="btn-icon" aria-hidden="true">&#xE896;</span><span>手动检测更新</span></button>
+                                <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-copy-url-about"><span class="btn-icon" aria-hidden="true">&#xE16D;</span><span>复制 OBS 浏览器源 URL</span></button>
+                                <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-download-font"><span class="btn-icon" aria-hidden="true">&#xE8D2;</span><span>下载 Segoe 字体</span></button>
+                            </div>
+                        </div>
+
+                        <div class="config-section about-action-group">
+                            <div class="config-label">危险操作</div>
+                            <div class="about-actions">
+                                <button class="about-btn about-btn-danger w10-button w10-button--danger w10-button--large w10-button--motion" id="btn-reset"><span class="btn-icon" aria-hidden="true">&#xE74D;</span><span>恢复默认配置</span></button>
+                            </div>
                         </div>
                     </div>
 
@@ -429,7 +485,6 @@
     <script src="js/utils/notification-manager.js"></script>
     <script src="js/utils/dialog-manager.js"></script>
     <script src="js/utils/api-service.js"></script>
-    <script src="js/utils/update-checker.js"></script>
     <script src="js/utils/config-applier.js"></script>
     <script src="js/utils/icon-picker.js"></script>
     <script src="js/utils/event-binder.js"></script>

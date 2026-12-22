@@ -1,8 +1,9 @@
 {
   "isFirstLaunch": true,
-  "fontFamily": "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+  "fontFamily": "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
   "themeColor": "#006eca",
   "sidebarBgColor": "#1a1a1a",
+  "showSidebarGlow": true,
   "showTitleBar": true,
   "showFooterBar": true,
   "showLogoIcon": true,
@@ -12,8 +13,8 @@
   "logoIcon": "",
   "navIconsBlack": "",
   "bottomIcon": "",
-  "windowTitle": "Test Live Background",
-  "windowTitleFont": "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+  "windowTitle": "OBS Windows 10 Background",
+  "windowTitleFont": "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
   "windowTitleFontSize": 14,
   "titleBarButtons": "&#xE921;,&#xE923;,&#xE8BB;",
   "titleBarButtonVisibility": {

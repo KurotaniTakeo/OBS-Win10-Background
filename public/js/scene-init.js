@@ -7,9 +7,10 @@
 
   const DEFAULT_CONFIG = {
     fontFamily:
-      "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+      "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
     themeColor: "#006eca",
     sidebarBgColor: "#1a1a1a",
+    showSidebarGlow: true,
     showTitleBar: true,
     showFooterBar: true,
     showLogoIcon: true,
@@ -21,7 +22,7 @@
     bottomIcon: "",
     windowTitle: "OBS Windows 10 Background",
     windowTitleFont:
-      "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+      "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
     windowTitleFontSize: 14,
     titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
     titleBarButtonVisibility: {
@@ -44,6 +45,11 @@
           };
     merged.titleBarButtonVisibility =
       ConfigApplier.resolveTitleBarButtonVisibility(visibilitySource);
+    var titleSize = Number(merged.windowTitleFontSize);
+    merged.windowTitleFontSize =
+      isFinite(titleSize) && titleSize > 0
+        ? Math.min(18, Math.max(11, titleSize))
+        : 14;
     return merged;
   }
 
@@ -66,8 +72,8 @@
       var loaded = await response.json();
       return normalizeConfig(loaded);
     } catch (error) {
-      console.warn("⚠️ 无法加载配置，使用默认配置:", error.message);
-      return normalizeConfig(null);
+      console.warn("⚠️ 无法加载配置:", error.message);
+      return null;
     }
   }
 
@@ -75,10 +81,7 @@
     var bottomIconContainer = document.getElementById("bottom-icon-container");
     if (bottomIconContainer) {
       bottomIconContainer.addEventListener("click", function () {
-        var port =
-          window.location.port ||
-          (window.location.protocol === "https:" ? "443" : "80");
-        window.open("http://localhost:" + port + "/config", "_blank");
+        window.open(window.location.origin + "/config", "_blank");
       });
     }
   }
@@ -170,6 +173,7 @@
     setInterval(async function () {
       try {
         var newConfig = await loadConfig();
+        if (!newConfig) return;
         var newJson = JSON.stringify(newConfig);
         if (newJson !== currentConfigJson) {
           currentConfigJson = newJson;
@@ -190,6 +194,9 @@
     }
 
     var config = await loadConfig();
+    if (!config) {
+      config = normalizeConfig(null);
+    }
     currentConfigJson = JSON.stringify(config);
     ConfigApplier.applyConfig(config);
     bindBottomIcon();

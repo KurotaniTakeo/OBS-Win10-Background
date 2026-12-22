@@ -8,6 +8,14 @@ const path = require("path");
 const AdmZip = require("adm-zip");
 
 /**
+ * 判断目标路径是否位于指定目录内（防范 ../ 与前缀绕过）
+ */
+function isPathInside(parentDir, targetPath) {
+  const relative = path.relative(path.resolve(parentDir), path.resolve(targetPath));
+  return relative !== "" && !relative.startsWith("..") && !path.isAbsolute(relative);
+}
+
+/**
  * 从ZIP包中提取项目文件
  * @param {string} zipPath - ZIP文件路径
  * @param {string} targetDir - 目标目录
@@ -60,13 +68,23 @@ function extractProjectFromZip(
       return;
     }
 
-    if (!entryName) return;
+    if (!entryName || entryName.includes("\0")) return;
+
+    // 拒绝绝对路径与盘符路径
+    if (
+      path.isAbsolute(entryName) ||
+      /^[a-zA-Z]:/.test(entryName) ||
+      entryName.startsWith("/")
+    ) {
+      console.warn(`⚠️ 拒绝提取危险路径: ${entryName}`);
+      return;
+    }
 
     const targetPath = path.join(targetDir, entryName);
     const normalizedTarget = path.normalize(targetPath);
 
     // 安全检查：防止路径遍历
-    if (!normalizedTarget.startsWith(path.normalize(targetDir))) {
+    if (!isPathInside(targetDir, normalizedTarget)) {
       console.warn(`⚠️ 拒绝提取危险路径: ${entryName}`);
       return;
     }
@@ -114,11 +132,20 @@ function extractPublicFromZip(zipPath, targetPublicDir) {
       relativePath = entryName;
     }
 
-    if (!relativePath || relativePath.includes("..")) return;
+    if (
+      !relativePath ||
+      relativePath.includes("..") ||
+      relativePath.includes("\0") ||
+      path.isAbsolute(relativePath) ||
+      /^[a-zA-Z]:/.test(relativePath) ||
+      relativePath.startsWith("/")
+    ) {
+      return;
+    }
 
     const targetPath = path.join(targetPublicDir, relativePath);
     const normalizedTarget = path.normalize(targetPath);
-    if (!normalizedTarget.startsWith(path.normalize(targetPublicDir))) return;
+    if (!isPathInside(targetPublicDir, normalizedTarget)) return;
 
     fs.mkdirSync(path.dirname(normalizedTarget), { recursive: true });
     fs.writeFileSync(normalizedTarget, entry.getData());

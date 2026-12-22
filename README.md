@@ -29,20 +29,20 @@
 - 自定义侧栏背景色、Logo、导航图标、底部图标
 - 标题栏显示/隐藏及字体独立设置
 - 自动检测端口占用并切换
-- 跨平台支持：Windows / macOS / Linux
+- 跨平台启动：Windows / macOS / Linux（图标完整显示依赖 Windows 字体 Segoe MDL2 Assets）
 
 ## 快速开始
 
 ### 前置要求
 
-- Node.js 14.0+（推荐最新 LTS 版本）
+- Node.js 18.11+（推荐最新 LTS 版本）
 - OBS Studio 27.0+（推荐最新版本）
 
 ### 启动服务器
 
 **Windows：** 双击 `启动服务器.bat`
 
-**macOS：** 双击 `启动服务器.command`（首次运行前可能需要执行 `chmod +x "启动服务器.command"`）
+**macOS：** 双击 `启动服务器.command`（如系统拦截，请右键选择“打开”，或在终端执行 `chmod +x "启动服务器.command"`）
 
 **Linux：** 在终端中运行 `bash 启动服务器.sh`
 
@@ -124,7 +124,7 @@ A: `/config` 是配置页面，用于编辑外观设置；`/`（根路径）是 
 
 **Q: 如何在 Mac/Linux 上使用？**
 
-A: 运行对应的启动脚本（`启动服务器.command` 或 `启动服务器.sh`）。图标字体 Segoe MDL2 Assets 是 Windows 内置字体，Mac 用户需手动[下载安装](https://aka.ms/SegoeFonts)。
+A: 运行对应的启动脚本（`启动服务器.command` 或 `启动服务器.sh`）。配置管理与场景功能可用，但图标字体 Segoe MDL2 Assets 是 Windows 内置字体，非 Windows 平台可能需要手动[下载安装](https://aka.ms/SegoeFonts)，否则图标会显示为缺字方块。
 
 **Q: 端口被占用怎么办？**
 

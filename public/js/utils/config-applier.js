@@ -68,7 +68,7 @@ class ConfigApplier {
       });
 
       const aboutText = document.querySelectorAll(
-        ".about-section h3, .about-section p, .about-header h2, .about-version",
+        ".about-container h3, .about-container p, .about-container li, .about-container span:not(.btn-icon):not(.group-title-icon), .about-container a",
       );
       aboutText.forEach((text) => {
         text.style.fontFamily = config.fontFamily;
@@ -90,8 +90,17 @@ class ConfigApplier {
       ConfigApplier.applySidebarBgColor(config.sidebarBgColor);
     }
 
+    // 侧栏光晕开关（浏览器源场景页可选）
+    const sceneSidebar = document.querySelector(".sidebar");
+    if (sceneSidebar) {
+      sceneSidebar.classList.toggle(
+        "no-glow",
+        config.showSidebarGlow === false,
+      );
+    }
+
     // 应用可见性设置
-    ConfigApplier.setVisibility(".title-bar", config.showTitleBar);
+    ConfigApplier.setVisibility(".title-bar", config.showTitleBar !== false);
     ConfigApplier.setVisibility(".footer-bar", config.showFooterBar !== false);
     ConfigApplier.setVisibility(
       ".logo-placeholder",
@@ -173,7 +182,7 @@ class ConfigApplier {
     const textColor = brightness > 128 ? "#000000" : "#ffffff";
 
     const themeStyle = document.getElementById("theme-style");
-    themeStyle.innerHTML = `
+    themeStyle.textContent = `
       :root {
         --theme-color: ${color};
         --theme-color-dark: ${darkColor};
