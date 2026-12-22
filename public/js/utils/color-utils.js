@@ -81,7 +81,7 @@ class ColorUtils {
 
     const match = rgb.match(/\d+/g);
     if (!match || match.length < 3) {
-      return "#140014";
+      return "#1a1a1a";
     }
 
     const r = parseInt(match[0]).toString(16).padStart(2, "0");

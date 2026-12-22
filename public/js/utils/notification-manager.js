@@ -93,7 +93,7 @@ class NotificationManager {
   showSaveNotification(
     success = true,
     message = "配置已保存",
-    themeColor = "#0078d4",
+    themeColor = "#006eca",
   ) {
     this._createToast({
       accentColor: success ? themeColor : "#e81123",
@@ -105,7 +105,7 @@ class NotificationManager {
     });
   }
 
-  showCopyUrlNotification(url, themeColor = "#0078d4") {
+  showCopyUrlNotification(url, themeColor = "#006eca") {
     this._createToast({
       accentColor: themeColor,
       icon: "✓",
@@ -120,7 +120,7 @@ class NotificationManager {
     currentVersion,
     latestVersion,
     releaseUrl,
-    themeColor = "#0078d4",
+    themeColor = "#006eca",
   }) {
     this._createToast({
       accentColor: themeColor,
@@ -134,7 +134,7 @@ class NotificationManager {
   showUpdateStatusNotification({
     title,
     message,
-    themeColor = "#0078d4",
+    themeColor = "#006eca",
     isError = false,
   }) {
     this._createToast({
@@ -183,7 +183,7 @@ class NotificationManager {
    * 显示配置切换成功通知
    * @param {string} themeColor - 主题颜色
    */
-  showProfileSwitchNotification(themeColor = "#0078d4") {
+  showProfileSwitchNotification(themeColor = "#006eca") {
     const notification = document.createElement("div");
     const bgColor = "#2d2d2d";
     const accentColor = themeColor;

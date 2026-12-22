@@ -22,9 +22,10 @@ class ConfigManager {
 
     this.defaultConfig = {
       isFirstLaunch: true,
-      fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont",
-      themeColor: "#0078d4",
-      sidebarBgColor: "rgb(20, 20, 30)",
+      fontFamily:
+        "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+      themeColor: "#006eca",
+      sidebarBgColor: "#1a1a1a",
       showTitleBar: true,
       enableTitleBarFont: true,
       logoIcon: "",
@@ -33,8 +34,13 @@ class ConfigManager {
       windowTitle: "OBS Windows 10 Background",
       windowTitleFont:
         "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-      windowTitleFontSize: 18,
+      windowTitleFontSize: 22,
       titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
+      titleBarButtonVisibility: {
+        minimize: true,
+        maximize: true,
+        close: true,
+      },
     };
     this.init();
   }
@@ -63,14 +69,33 @@ class ConfigManager {
     this.loadProfileList();
   }
 
+  normalizeConfig(loadedConfig) {
+    const config = { ...this.defaultConfig, ...(loadedConfig || {}) };
+    const visibilitySource =
+      loadedConfig && loadedConfig.titleBarButtonVisibility
+        ? loadedConfig
+        : {
+            titleBarButtons:
+              loadedConfig && typeof loadedConfig.titleBarButtons === "string"
+                ? loadedConfig.titleBarButtons
+                : undefined,
+          };
+    config.titleBarButtonVisibility =
+      ConfigApplier.resolveTitleBarButtonVisibility(visibilitySource);
+    config.titleBarButtons = ConfigApplier.buildTitleBarButtonsString(
+      config.titleBarButtonVisibility,
+    );
+    return config;
+  }
+
   async loadConfig() {
     try {
       const loadedConfig = await this.apiService.loadConfig();
-      this.config = { ...this.defaultConfig, ...loadedConfig };
+      this.config = this.normalizeConfig(loadedConfig);
       return this.config;
     } catch (error) {
       console.warn("⚠️ 无法从服务器加载配置，使用默认配置");
-      this.config = { ...this.defaultConfig };
+      this.config = this.normalizeConfig(null);
       return this.config;
     }
   }
@@ -148,7 +173,7 @@ class ConfigManager {
           this.notificationManager.showUpdateStatusNotification({
             title: "检测失败",
             message: "无法获取版本信息，请检查服务器",
-            themeColor: this.config?.themeColor || "#0078d4",
+            themeColor: this.config?.themeColor || "#006eca",
             isError: true,
           });
         }
@@ -160,7 +185,7 @@ class ConfigManager {
         versionLabel.textContent = versionInfo.version;
       }
 
-      const themeColor = this.config?.themeColor || "#0078d4";
+      const themeColor = this.config?.themeColor || "#006eca";
 
       const result = await this.apiService.checkUpdate();
 
@@ -218,7 +243,7 @@ class ConfigManager {
         this.notificationManager.showUpdateStatusNotification({
           title: "检测失败",
           message: "更新检查异常，请稍后再试",
-          themeColor: this.config?.themeColor || "#0078d4",
+          themeColor: this.config?.themeColor || "#006eca",
           isError: true,
         });
       }
@@ -229,7 +254,7 @@ class ConfigManager {
     if (this.updateInProgress) return;
     this.updateInProgress = true;
 
-    const themeColor = this.config?.themeColor || "#0078d4";
+    const themeColor = this.config?.themeColor || "#006eca";
 
     try {
       this.notificationManager.showUpdateStatusNotification({
@@ -320,25 +345,35 @@ class ConfigManager {
     if (fontFamily) fontFamily.value = c.fontFamily || "";
 
     const themeColor = get("theme-color");
-    if (themeColor) themeColor.value = c.themeColor || "#0078d4";
+    if (themeColor) themeColor.value = c.themeColor || "#006eca";
     const themeColorValue = get("theme-color-value");
-    if (themeColorValue) themeColorValue.value = c.themeColor || "#0078d4";
+    if (themeColorValue) themeColorValue.value = c.themeColor || "#006eca";
 
     const sidebarBgColor = get("sidebar-bg-color");
     if (sidebarBgColor) {
-      sidebarBgColor.value = ColorUtils.rgbToHex(c.sidebarBgColor || "rgb(20, 20, 30)");
+      sidebarBgColor.value = ColorUtils.rgbToHex(c.sidebarBgColor || "#1a1a1a");
     }
     const sidebarBgColorValue = get("sidebar-bg-color-value");
     if (sidebarBgColorValue) {
-      sidebarBgColorValue.value = ColorUtils.rgbToHex(c.sidebarBgColor || "rgb(20, 20, 30)");
+      sidebarBgColorValue.value = ColorUtils.rgbToHex(c.sidebarBgColor || "#1a1a1a");
     }
 
     if (this.iconPicker) {
       this.iconPicker.syncArrangerFromConfig("logo-icon-arranger", c.logoIcon || "");
       this.iconPicker.syncArrangerFromConfig("nav-icons-arranger", c.navIconsBlack || "");
       this.iconPicker.syncArrangerFromConfig("bottom-icon-arranger", c.bottomIcon || "");
-      this.iconPicker.syncArrangerFromConfig("titlebar-buttons-arranger", c.titleBarButtons || "");
     }
+
+    const titlebarButtonVisibility =
+      ConfigApplier.resolveTitleBarButtonVisibility(c);
+    document
+      .querySelectorAll(".titlebar-button-toggle")
+      .forEach((toggle) => {
+        const key = toggle.dataset.button;
+        const active = !!titlebarButtonVisibility[key];
+        toggle.classList.toggle("active", active);
+        toggle.setAttribute("aria-pressed", String(active));
+      });
 
     const windowTitle = get("window-title-input");
     if (windowTitle) windowTitle.value = c.windowTitle || "";
@@ -347,7 +382,7 @@ class ConfigManager {
     if (windowTitleFont) windowTitleFont.value = c.windowTitleFont || "";
 
     const windowTitleFontSize = get("window-title-font-size-input");
-    if (windowTitleFontSize) windowTitleFontSize.value = c.windowTitleFontSize || 18;
+    if (windowTitleFontSize) windowTitleFontSize.value = c.windowTitleFontSize || 22;
 
     const toggleTitlebar = get("toggle-titlebar");
     if (toggleTitlebar) {
@@ -442,7 +477,7 @@ class ConfigManager {
   async switchProfile(profileId) {
     try {
       const newConfig = await this.apiService.switchProfile(profileId);
-      this.config = newConfig;
+      this.config = this.normalizeConfig(newConfig);
       ConfigApplier.applyConfig(this.config);
       this.syncUIFromConfig();
 

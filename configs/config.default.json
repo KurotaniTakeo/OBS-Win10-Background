@@ -1,8 +1,8 @@
 {
   "isFirstLaunch": true,
-  "fontFamily": "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-  "themeColor": "#0078d4",
-  "sidebarBgColor": "rgb(20, 20, 30)",
+  "fontFamily": "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+  "themeColor": "#006eca",
+  "sidebarBgColor": "#1a1a1a",
   "showTitleBar": true,
   "enableTitleBarFont": true,
   "logoIcon": "",
@@ -10,7 +10,12 @@
   "bottomIcon": "",
   "windowTitle": "Test Live Background",
   "windowTitleFont": "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-  "windowTitleFontSize": 18,
+  "windowTitleFontSize": 22,
   "titleBarButtons": "&#xE921;,&#xE923;,&#xE8BB;",
+  "titleBarButtonVisibility": {
+    "minimize": true,
+    "maximize": true,
+    "close": true
+  },
   "_comment": "默认配置文件。用于恢复默认配置。"
 }

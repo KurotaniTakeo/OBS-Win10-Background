@@ -127,7 +127,7 @@ class DialogManager {
         right: -400px;
         width: 380px;
         background: #2d2d2d;
-        border-left: 4px solid var(--toast-accent, #0078d4);
+        border-left: 4px solid var(--toast-accent, #006eca);
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
         z-index: 10003;
         transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1), top 0.3s ease;
@@ -206,7 +206,7 @@ class DialogManager {
         right: 0;
         height: 3px;
         width: 100%;
-        background: var(--toast-accent, #0078d4);
+        background: var(--toast-accent, #006eca);
         transform-origin: right;
       }
 
@@ -253,7 +253,7 @@ class DialogManager {
       .app-modal-header h2,
       .app-modal-header h3 {
         margin: 0;
-        color: var(--theme-color, #0078d4);
+        color: var(--theme-color, #006eca);
         font-size: 16px;
         font-weight: 600;
       }
@@ -287,7 +287,7 @@ class DialogManager {
         font-size: 13px;
       }
       .app-modal-body h1 {
-        color: var(--theme-color, #0078d4);
+        color: var(--theme-color, #006eca);
         margin: 0 0 16px 0;
         border-bottom: 1px solid #3a3a3a;
         padding-bottom: 8px;
@@ -295,7 +295,7 @@ class DialogManager {
         font-weight: 600;
       }
       .app-modal-body h2 {
-        color: var(--theme-color, #0078d4);
+        color: var(--theme-color, #006eca);
         margin: 16px 0 8px 0;
         font-size: 16px;
         font-weight: 600;
@@ -365,11 +365,11 @@ class DialogManager {
         line-height: 1.6;
       }
       .app-modal-body strong {
-        color: var(--theme-color, #0078d4);
+        color: var(--theme-color, #006eca);
         font-weight: 600;
       }
       .app-modal-body a {
-        color: var(--theme-color, #0078d4);
+        color: var(--theme-color, #006eca);
         text-decoration: none;
       }
       .app-modal-body a:hover {
@@ -400,13 +400,13 @@ class DialogManager {
         border-color: #4a4a4a;
       }
       .app-modal-btn-primary {
-        background: var(--theme-color, #0078d4);
+        background: var(--theme-color, #006eca);
         color: #ffffff;
-        border-color: var(--theme-color, #0078d4);
+        border-color: var(--theme-color, #006eca);
       }
       .app-modal-btn-primary:hover {
-        background: var(--theme-color-dark, #106ebe);
-        border-color: var(--theme-color-dark, #106ebe);
+        background: var(--theme-color-dark, #005ab6);
+        border-color: var(--theme-color-dark, #005ab6);
       }
       .app-modal-btn-danger {
         background: #e81123;
@@ -656,7 +656,7 @@ class DialogManager {
     currentVersion,
     latestVersion,
     releaseUrl,
-    themeColor = "#0078d4",
+    themeColor = "#006eca",
   }) {
     return new Promise((resolve) => {
       const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({

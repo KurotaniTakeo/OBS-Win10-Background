@@ -98,10 +98,11 @@ function readDefaultConfig() {
   // 如果默认配置文件不存在，返回硬编码的默认配置
   return {
     isFirstLaunch: true,
-    fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont",
+    fontFamily:
+      "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
     fontSize: 18,
-    themeColor: "#0078d4",
-    sidebarBgColor: "rgb(20, 20, 30)",
+    themeColor: "#006eca",
+    sidebarBgColor: "#1a1a1a",
     showTitleBar: true,
     enableTitleBarFont: true,
     logoIcon: "",
@@ -110,8 +111,13 @@ function readDefaultConfig() {
     windowTitle: "OBS Windows 10 Background",
     windowTitleFont:
       "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-    windowTitleFontSize: 18,
+    windowTitleFontSize: 22,
     titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
+    titleBarButtonVisibility: {
+      minimize: true,
+      maximize: true,
+      close: true,
+    },
   };
 }
 

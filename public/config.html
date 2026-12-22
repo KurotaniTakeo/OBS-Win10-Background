@@ -106,8 +106,8 @@
                     <div class="config-section">
                         <label class="config-label">主题颜色</label>
                         <div class="color-picker-wrapper">
-                            <input type="color" class="config-input config-color-input" id="theme-color" value="#0078d4">
-                            <input type="text" class="color-picker-value" id="theme-color-value" value="#0078d4" placeholder="输入颜色代码">
+                            <input type="color" class="config-input config-color-input" id="theme-color" value="#006eca">
+                            <input type="text" class="color-picker-value" id="theme-color-value" value="#006eca" placeholder="输入颜色代码">
                             <button class="color-format-toggle" id="theme-color-toggle" data-format="hex" title="切换颜色格式">HEX</button>
                         </div>
                         <div class="config-hint">主题色会应用到配置页标题栏等元素上。<br>不建议使用过浅或者比背景色更深的颜色。</div>
@@ -115,7 +115,7 @@
 
                     <div class="config-section">
                         <label class="config-label">字体名称</label>
-                        <input type="text" class="config-input" id="font-family" placeholder="例如: Segoe UI">
+                        <input type="text" class="config-input" id="font-family" placeholder="例如: Segoe UI, Microsoft YaHei UI, sans-serif">
                         <div class="config-hint">全局后备字体（Fallback Font）。</div>
                     </div>
                 </div>
@@ -133,8 +133,8 @@
                     <div class="config-section">
                         <label class="config-label">侧栏背景色</label>
                         <div class="color-picker-wrapper">
-                            <input type="color" class="config-input config-color-input" id="sidebar-bg-color" value="#140014">
-                            <input type="text" class="color-picker-value" id="sidebar-bg-color-value" value="#140014" placeholder="输入颜色代码">
+                            <input type="color" class="config-input config-color-input" id="sidebar-bg-color" value="#1a1a1a">
+                            <input type="text" class="color-picker-value" id="sidebar-bg-color-value" value="#1a1a1a" placeholder="输入颜色代码">
                             <button class="color-format-toggle" id="sidebar-bg-color-toggle" data-format="hex" title="切换颜色格式">HEX</button>
                         </div>
                         <div class="config-hint">侧栏的背景颜色。</div>
@@ -201,14 +201,30 @@
 
                             <div class="config-section">
                                 <label class="config-label">标题栏字体大小</label>
-                                <input type="number" class="config-input" id="window-title-font-size-input" placeholder="18" value="18" min="8" max="32">
+                                <input type="number" class="config-input" id="window-title-font-size-input" placeholder="22" value="22" min="8" max="32">
                             </div>
                         </div>
 
                         <div class="config-section">
                             <label class="config-label">标题栏按钮</label>
-                            <div id="titlebar-buttons-arranger"></div>
-                            <div class="config-hint">拖拽卡片可调整按钮顺序</div>
+                            <div class="titlebar-button-toggles">
+                                <div class="titlebar-button-row">
+                                    <span class="titlebar-button-glyph">&#xE921;</span>
+                                    <span class="titlebar-button-label">最小化</span>
+                                    <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="minimize" aria-label="显示最小化按钮" aria-pressed="true"></button>
+                                </div>
+                                <div class="titlebar-button-row">
+                                    <span class="titlebar-button-glyph">&#xE923;</span>
+                                    <span class="titlebar-button-label">最大化 / 还原</span>
+                                    <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="maximize" aria-label="显示最大化/还原按钮" aria-pressed="true"></button>
+                                </div>
+                                <div class="titlebar-button-row">
+                                    <span class="titlebar-button-glyph">&#xE8BB;</span>
+                                    <span class="titlebar-button-label">关闭</span>
+                                    <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="close" aria-label="显示关闭按钮" aria-pressed="true"></button>
+                                </div>
+                            </div>
+                            <div class="config-hint">点击开关控制按钮的显示或隐藏，按钮顺序与图标固定不可修改</div>
                         </div>
                     </div>
                 </div>

@@ -26,7 +26,8 @@ class EventBinder {
     const fontFamilyInput = document.getElementById("font-family");
     if (fontFamilyInput) {
       fontFamilyInput.value =
-        this.configManager.config.fontFamily || "Segoe UI";
+        this.configManager.config.fontFamily ||
+        "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif";
       fontFamilyInput.addEventListener("change", (e) => {
         this.configManager.config.fontFamily = e.target.value;
         ConfigApplier.applyConfig(this.configManager.config);
@@ -38,7 +39,7 @@ class EventBinder {
   bindThemeColorSettings() {
     const themeColorInput = document.getElementById("theme-color");
     if (themeColorInput) {
-      themeColorInput.value = this.configManager.config.themeColor || "#0078d4";
+      themeColorInput.value = this.configManager.config.themeColor || "#006eca";
       const themeColorValue = document.getElementById("theme-color-value");
       const themeColorToggle = document.getElementById("theme-color-toggle");
 
@@ -109,7 +110,7 @@ class EventBinder {
     const sidebarBgColorInput = document.getElementById("sidebar-bg-color");
     if (sidebarBgColorInput) {
       const hexColor = ColorUtils.rgbToHex(
-        this.configManager.config.sidebarBgColor || "rgb(20, 20, 30)",
+        this.configManager.config.sidebarBgColor || "#1a1a1a",
       );
       sidebarBgColorInput.value = hexColor;
       const sidebarBgColorValue = document.getElementById(
@@ -221,7 +222,7 @@ class EventBinder {
     );
     if (windowTitleFontSizeInput) {
       windowTitleFontSizeInput.value =
-        this.configManager.config.windowTitleFontSize || 18;
+        this.configManager.config.windowTitleFontSize || 22;
       windowTitleFontSizeInput.addEventListener("change", (e) => {
         this.configManager.config.windowTitleFontSize = parseInt(
           e.target.value,
@@ -232,10 +233,37 @@ class EventBinder {
   }
 
   bindTitleBarButtonSettings() {
-    this.iconPicker.createArranger(
-      "titlebar-buttons-arranger",
-      "titleBarButtons",
-    );
+    const toggles = document.querySelectorAll(".titlebar-button-toggle");
+    toggles.forEach((toggle) => {
+      const key = toggle.dataset.button;
+      const visibility = ConfigApplier.resolveTitleBarButtonVisibility(
+        this.configManager.config,
+      );
+      toggle.classList.toggle("active", !!visibility[key]);
+      toggle.setAttribute("aria-pressed", String(!!visibility[key]));
+
+      toggle.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const nextVisibility = {
+          ...ConfigApplier.resolveTitleBarButtonVisibility(
+            this.configManager.config,
+          ),
+        };
+        nextVisibility[key] = !nextVisibility[key];
+
+        this.configManager.config.titleBarButtonVisibility = nextVisibility;
+        this.configManager.config.titleBarButtons =
+          ConfigApplier.buildTitleBarButtonsString(nextVisibility);
+
+        toggle.classList.toggle("active", nextVisibility[key]);
+        toggle.setAttribute("aria-pressed", String(nextVisibility[key]));
+
+        ConfigApplier.applyConfig(this.configManager.config);
+        this.configManager.scheduleSaveConfig();
+      });
+    });
   }
 
   bindPanelControls() {
@@ -336,7 +364,7 @@ class EventBinder {
           .then(() => {
             this.configManager.notificationManager.showCopyUrlNotification(
               obsUrl,
-              this.configManager.config?.themeColor || "#0078d4",
+              this.configManager.config?.themeColor || "#006eca",
             );
           })
           .catch((err) => {
@@ -351,7 +379,7 @@ class EventBinder {
               document.execCommand("copy");
               this.configManager.notificationManager.showCopyUrlNotification(
                 obsUrl,
-                this.configManager.config?.themeColor || "#0078d4",
+                this.configManager.config?.themeColor || "#006eca",
               );
             } catch (e) {
               console.error("降级复制也失败:", e);

@@ -27,13 +27,13 @@ html {
   left: 80px;
   right: 0;
   height: 60px;
-  background-color: #2d2d30; /* Same color as Sidebar's dark section */
+  background-color: #2d2d2d;
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 0 15px;
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
-  border-bottom: 1px solid rgb(50, 50, 50);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   z-index: 99;
   transform: translateY(0);
   opacity: 1;
@@ -117,11 +117,11 @@ body.titlebar-hidden .background-container {
   left: 0;
   width: 80px;
   height: 100vh;
-  background-color: rgb(20, 20, 30);
+  background-color: #1a1a1a;
   display: flex;
   flex-direction: column;
   align-items: center;
-  border-right: 2px solid rgb(0, 120, 212);
+  border-right: 2px solid #006eca;
   z-index: 100;
   transition:
     background-color 0.3s ease,
@@ -131,14 +131,14 @@ body.titlebar-hidden .background-container {
 .logo-placeholder {
   width: 100%;
   height: 60px;
-  background: linear-gradient(135deg, #0078d4 0%, #106ebe 100%);
+  background: linear-gradient(135deg, #006eca 0%, #005ab6 100%);
   color: #ffffff;
   font-size: 32px;
   font-weight: 600;
   display: flex;
   justify-content: center;
   align-items: center;
-  border-bottom: 2px solid rgb(0, 120, 212);
+  border-bottom: 2px solid #006eca;
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   transition:
     border-color 0.3s ease,
@@ -151,7 +151,7 @@ body.titlebar-hidden .background-container {
   padding: 0;
   text-align: center;
   color: #ffffff;
-  border-bottom: 1px solid rgb(50, 50, 50);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   transition: background-color 0.2s ease;
   display: flex;
   flex-direction: column;
@@ -161,7 +161,7 @@ body.titlebar-hidden .background-container {
 }
 
 .info-box:hover {
-  background-color: rgb(50, 50, 60);
+  background-color: rgba(255, 255, 255, 0.06);
 }
 
 .info-title {
@@ -183,7 +183,7 @@ body.titlebar-hidden .background-container {
   flex-grow: 1;
   background-color: transparent;
   margin-top: 0;
-  border-bottom: 1px solid rgb(40, 40, 40);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 /* 动态导航icon容器 */
@@ -210,11 +210,11 @@ body.titlebar-hidden .background-container {
   justify-content: center;
   transition: all 0.2s ease;
   border-radius: 0;
-  border-bottom: 1px solid rgb(40, 40, 40);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .nav-icon-btn:hover {
-  background-color: rgb(0, 60, 80);
+  background-color: rgba(255, 255, 255, 0.08);
 }
 
 /* 底部icon容器 */
@@ -225,7 +225,7 @@ body.titlebar-hidden .background-container {
   align-items: center;
   justify-content: center;
   background-color: transparent;
-  border-top: 1px solid rgb(40, 40, 40);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
   margin-top: auto;
   border: none;
   padding: 0;
@@ -236,11 +236,11 @@ body.titlebar-hidden .background-container {
 }
 
 .bottom-icon-container:hover {
-  background-color: rgb(0, 60, 80);
+  background-color: rgba(255, 255, 255, 0.08);
 }
 
 .bottom-icon-container:active {
-  background-color: rgb(0, 120, 180);
+  background-color: rgba(255, 255, 255, 0.14);
 }
 
 .bottom-icon-container .info-content {
@@ -257,7 +257,7 @@ body.titlebar-hidden .background-container {
   left: 80px;
   right: 0;
   height: 6px;
-  background: linear-gradient(90deg, #0078d4 0%, #00d4ff 50%, transparent 100%);
+  background: linear-gradient(90deg, #006eca 0%, transparent 100%);
   z-index: 98;
 }
 
@@ -269,7 +269,7 @@ body.titlebar-hidden .background-container {
   width: 380px;
   height: calc(100vh - 60px);
   background: #191919;
-  border-left: 1px solid var(--theme-color, rgb(0, 120, 212));
+  border-left: 1px solid var(--theme-color, #006eca);
   box-shadow: -2px 0 20px rgba(0, 0, 0, 0.5);
   overflow: hidden;
   z-index: 10000;
@@ -311,13 +311,13 @@ body.titlebar-hidden .config-panel {
   padding: 0 16px;
   background: linear-gradient(
     135deg,
-    var(--theme-color, #0078d4) 0%,
-    var(--theme-color-dark, #106ebe) 100%
+    var(--theme-color, #006eca) 0%,
+    var(--theme-color-dark, #005ab6) 100%
   );
   color: #ffffff;
   font-size: 20px;
   font-weight: 600;
-  border-bottom: 1px solid var(--theme-color, rgb(0, 120, 212));
+  border-bottom: 1px solid var(--theme-color, #006eca);
   z-index: 10;
   display: flex;
   align-items: center;
@@ -350,7 +350,7 @@ body.titlebar-hidden .config-panel {
 
 /* 配置分组样式 */
 .config-section-group {
-  border-bottom: 2px solid rgb(50, 50, 50);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.08);
 }
 
 .config-group-title {
@@ -359,7 +359,7 @@ body.titlebar-hidden .config-panel {
   font-weight: 700;
   color: #ffffff;
   background-color: #1e1e1e;
-  border-bottom: 1px solid rgb(40, 40, 40);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -379,7 +379,7 @@ body.titlebar-hidden .config-panel {
 
 .config-section {
   padding: 20px;
-  border-bottom: 1px solid rgb(40, 40, 40);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .config-section:last-child {
@@ -410,7 +410,7 @@ body.titlebar-hidden .config-panel {
   font-size: 15px;
   box-sizing: border-box;
   font-family: inherit;
-  background-color: rgb(30, 30, 30);
+  background-color: #1e1e1e;
   color: #ffffff;
 }
 
@@ -461,7 +461,7 @@ body.titlebar-hidden .config-panel {
   flex: 1;
   min-width: 0;
   padding: 10px 12px;
-  background-color: rgb(30, 30, 30);
+  background-color: #1e1e1e;
   border: 3px solid #666666;
   color: #ffffff;
   font-family: monospace;
@@ -500,7 +500,7 @@ body.titlebar-hidden .config-panel {
 }
 
 .color-format-toggle:active {
-  background-color: var(--theme-color, #0078d4);
+  background-color: var(--theme-color, #006eca);
   border-color: #666666;
   color: #ffffff;
 }
@@ -530,7 +530,7 @@ body.titlebar-hidden .config-panel {
 }
 
 .toggle-switch.active {
-  background-color: var(--theme-color, #0078d4);
+  background-color: var(--theme-color, #006eca);
 }
 
 .toggle-switch::after {
@@ -569,14 +569,14 @@ body.titlebar-hidden .config-panel {
 }
 
 .config-close:hover {
-  color: var(--theme-color, #00d4ff);
+  color: var(--theme-color, #006eca);
 }
 
 /* --- 配置面板保存按钮样式 --- */
 .save-config-btn {
   width: 100%;
   padding: 12px 16px;
-  background: var(--theme-color, #0078d4);
+  background: var(--theme-color, #006eca);
   color: white;
   border: 3px solid #666666;
   border-radius: 0;
@@ -587,7 +587,7 @@ body.titlebar-hidden .config-panel {
 }
 
 .save-config-btn:hover {
-  background: var(--theme-color-dark, #106ebe);
+  background: var(--theme-color-dark, #005ab6);
   border-color: #666666;
 }
 
@@ -686,13 +686,13 @@ body.titlebar-hidden .config-panel {
   text-align: center;
   margin-bottom: 30px;
   padding-bottom: 20px;
-  border-bottom: 2px solid rgb(50, 50, 50);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.08);
 }
 
 .about-header h2 {
   margin: 0 0 10px 0;
   font-size: 24px;
-  color: var(--theme-color, #0078d4);
+  color: var(--theme-color, #006eca);
   font-weight: 600;
 }
 
@@ -723,13 +723,13 @@ body.titlebar-hidden .config-panel {
 }
 
 .about-link {
-  color: var(--theme-color, #0078d4);
+  color: var(--theme-color, #006eca);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
 .about-link:hover {
-  color: var(--theme-color-dark, #106ebe);
+  color: var(--theme-color-dark, #005ab6);
   text-decoration: underline;
 }
 
@@ -774,7 +774,7 @@ body.titlebar-hidden .config-panel {
 }
 
 .about-btn:active {
-  background: var(--theme-color, #0078d4);
+  background: var(--theme-color, #006eca);
   border-color: #666666;
 }
 
@@ -797,7 +797,7 @@ body.titlebar-hidden .config-panel {
 .about-footer {
   margin-top: auto;
   padding-top: 20px;
-  border-top: 1px solid rgb(50, 50, 50);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   text-align: center;
 }
 
@@ -834,7 +834,7 @@ body.titlebar-hidden .config-panel {
 
 .profile-selector:focus {
   outline: none;
-  border-color: var(--theme-color, #0078d4);
+  border-color: var(--theme-color, #006eca);
   background: #3a3a3a;
 }
 
@@ -888,8 +888,8 @@ body.titlebar-hidden .config-panel {
 }
 
 .profile-action-btn:active:not(:disabled) {
-  background: var(--theme-color, #0078d4);
-  border-color: var(--theme-color, #0078d4);
+  background: var(--theme-color, #006eca);
+  border-color: var(--theme-color, #006eca);
   color: #ffffff;
 }
 

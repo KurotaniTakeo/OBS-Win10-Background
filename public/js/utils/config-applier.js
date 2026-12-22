@@ -127,7 +127,7 @@ class ConfigApplier {
     }
 
     // 应用标题栏按钮
-    ConfigApplier.renderTitleBarButtons(config.titleBarButtons);
+    ConfigApplier.renderTitleBarButtons(config);
 
     console.log("✅ 配置应用完成");
   }
@@ -309,33 +309,120 @@ class ConfigApplier {
   }
 
   /**
-   * 动态生成标题栏按钮
-   * @param {string} buttonsString - 逗号分隔的按钮字符串
+   * 获取固定的标题栏按钮定义（顺序不可更改）
    */
-  static renderTitleBarButtons(buttonsString) {
+  static getTitleBarButtonDefinitions() {
+    return [
+      {
+        key: "minimize",
+        code: "E921",
+        entity: "&#xE921;",
+        title: "Minimize",
+      },
+      {
+        key: "maximize",
+        code: "E923",
+        entity: "&#xE923;",
+        title: "Maximize/Restore",
+      },
+      {
+        key: "close",
+        code: "E8BB",
+        entity: "&#xE8BB;",
+        title: "Close",
+      },
+    ];
+  }
+
+  /**
+   * 解析标题栏按钮显隐状态，兼容旧版 titleBarButtons 字符串
+   * @param {Object} config - 配置对象
+   * @returns {{minimize: boolean, maximize: boolean, close: boolean}}
+   */
+  static resolveTitleBarButtonVisibility(config) {
+    const defs = ConfigApplier.getTitleBarButtonDefinitions();
+    const result = {};
+    const visibility = config && config.titleBarButtonVisibility;
+
+    if (visibility && typeof visibility === "object") {
+      defs.forEach((def) => {
+        result[def.key] = visibility[def.key] !== false;
+      });
+      return result;
+    }
+
+    const legacyString =
+      config && typeof config.titleBarButtons === "string"
+        ? config.titleBarButtons
+        : "";
+
+    // 旧版中空值会回退为显示全部三个按钮
+    if (legacyString.trim() === "") {
+      defs.forEach((def) => {
+        result[def.key] = true;
+      });
+      return result;
+    }
+
+    const presentCodes = legacyString
+      .split(",")
+      .map((token) => token.trim())
+      .filter(Boolean)
+      .map((token) => {
+        const entityMatch = token.match(/^&#x([0-9A-Fa-f]+);$/);
+        if (entityMatch) {
+          return entityMatch[1].toUpperCase().padStart(4, "0");
+        }
+        const codePoint = token.codePointAt(0);
+        return codePoint
+          ? codePoint.toString(16).toUpperCase().padStart(4, "0")
+          : "";
+      });
+
+    const matchedKnownButton = defs.some((def) =>
+      presentCodes.includes(def.code),
+    );
+
+    defs.forEach((def) => {
+      result[def.key] = matchedKnownButton
+        ? presentCodes.includes(def.code)
+        : true;
+    });
+    return result;
+  }
+
+  /**
+   * 根据显隐状态生成兼容旧版的 titleBarButtons 字符串
+   */
+  static buildTitleBarButtonsString(visibility) {
+    return ConfigApplier.getTitleBarButtonDefinitions()
+      .filter((def) => !visibility || visibility[def.key] !== false)
+      .map((def) => def.entity)
+      .join(",");
+  }
+
+  /**
+   * 动态生成标题栏按钮（固定为最小化、最大化/还原、关闭）
+   * @param {Object} config - 配置对象
+   */
+  static renderTitleBarButtons(config) {
     const controlButtons = document.querySelector(
       ".title-bar .control-buttons",
     );
     if (!controlButtons) return;
 
+    const visibility = ConfigApplier.resolveTitleBarButtonVisibility(config);
     controlButtons.innerHTML = "";
 
-    if (!buttonsString || buttonsString.trim() === "") {
-      buttonsString = "&#xE921;,&#xE923;,&#xE8BB;";
-    }
+    ConfigApplier.getTitleBarButtonDefinitions().forEach((def) => {
+      if (!visibility[def.key]) return;
 
-    const buttons = buttonsString
-      .split(",")
-      .map((btn) => btn.trim())
-      .filter((btn) => btn !== "");
-    const buttonTitles = ["Minimize", "Maximize/Restore", "Close"];
-
-    buttons.forEach((btnChar, index) => {
       const button = document.createElement("button");
       button.className = "control-button";
-      button.id = `titlebar-btn-${index}`;
-      button.innerHTML = btnChar;
-      button.title = buttonTitles[index] || `Button ${index + 1}`;
+      button.id = `titlebar-btn-${def.key}`;
+      button.dataset.action = def.key;
+      button.innerHTML = def.entity;
+      button.title = def.title;
 
       controlButtons.appendChild(button);
     });

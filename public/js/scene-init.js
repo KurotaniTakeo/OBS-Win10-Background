@@ -6,9 +6,10 @@
   "use strict";
 
   const DEFAULT_CONFIG = {
-    fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont",
-    themeColor: "#0078d4",
-    sidebarBgColor: "rgb(20, 20, 30)",
+    fontFamily:
+      "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+    themeColor: "#006eca",
+    sidebarBgColor: "#1a1a1a",
     showTitleBar: true,
     enableTitleBarFont: true,
     logoIcon: "",
@@ -17,9 +18,30 @@
     windowTitle: "OBS Windows 10 Background",
     windowTitleFont:
       "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-    windowTitleFontSize: 18,
+    windowTitleFontSize: 22,
     titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
+    titleBarButtonVisibility: {
+      minimize: true,
+      maximize: true,
+      close: true,
+    },
   };
+
+  function normalizeConfig(loaded) {
+    const merged = Object.assign({}, DEFAULT_CONFIG, loaded);
+    const visibilitySource =
+      loaded && loaded.titleBarButtonVisibility
+        ? loaded
+        : {
+            titleBarButtons:
+              loaded && typeof loaded.titleBarButtons === "string"
+                ? loaded.titleBarButtons
+                : undefined,
+          };
+    merged.titleBarButtonVisibility =
+      ConfigApplier.resolveTitleBarButtonVisibility(visibilitySource);
+    return merged;
+  }
 
   function getApiBaseUrl() {
     var hasWindow = typeof window !== "undefined" && window.location;
@@ -38,10 +60,10 @@
       var response = await fetch(apiBaseUrl + "/config");
       if (!response.ok) throw new Error("HTTP " + response.status);
       var loaded = await response.json();
-      return Object.assign({}, DEFAULT_CONFIG, loaded);
+      return normalizeConfig(loaded);
     } catch (error) {
       console.warn("⚠️ 无法加载配置，使用默认配置:", error.message);
-      return Object.assign({}, DEFAULT_CONFIG);
+      return normalizeConfig(null);
     }
   }
 

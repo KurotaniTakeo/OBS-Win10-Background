@@ -85,7 +85,7 @@ npm start
 - **显示/隐藏标题栏**
 - **窗口标题** — 自定义标题文字
 - **独立字体设置** — 标题栏可使用独立的字体和字号
-- **标题栏按钮** — 自定义最小化、最大化、关闭按钮图标
+- **标题栏按钮** — 通过开关分别控制最小化、最大化/还原、关闭按钮的显示或隐藏
 
 > **关于 Segoe MDL2 Assets 字体：** 图标使用 Windows 内置的 Segoe MDL2 Assets 字体，采用 HTML 实体格式（如 `&#xE713;`）。Mac 用户需[下载字体](https://aka.ms/SegoeFonts)后安装。参考：[Microsoft Docs](https://learn.microsoft.com/zh-cn/windows/apps/design/iconography/segoe-ui-symbol-font)
 
