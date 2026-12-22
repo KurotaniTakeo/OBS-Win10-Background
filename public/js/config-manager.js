@@ -491,6 +491,7 @@ class ConfigManager {
     const selector = document.getElementById("profile-selector");
     const renameBtn = document.getElementById("btn-rename-profile");
     const deleteBtn = document.getElementById("btn-delete-profile");
+    const defaultProfileHint = document.getElementById("default-profile-hint");
 
     if (!selector) return;
 
@@ -503,6 +504,10 @@ class ConfigManager {
 
     if (deleteBtn) {
       deleteBtn.disabled = isDefault;
+    }
+
+    if (defaultProfileHint) {
+      defaultProfileHint.hidden = !isDefault;
     }
   }
 

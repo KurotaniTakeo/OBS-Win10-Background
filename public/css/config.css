@@ -946,6 +946,11 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  margin-top: 8px;
+}
+
+.config-hint[hidden] {
+  display: none;
 }
 
 .profile-action-btn {
