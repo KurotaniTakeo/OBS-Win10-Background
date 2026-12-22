@@ -102,7 +102,7 @@ function createBackup(stagingDir, rootDir, backupDir, topLevels) {
   return existedBefore;
 }
 
-function applyStagedUpdate(stagingDir, rootDir, backupDir, topLevels, existedBefore) {
+function applyStagedUpdate(stagingDir, rootDir, topLevels) {
   for (const name of topLevels) {
     if (PROTECTED_TOP_LEVEL.has(name)) continue;
     copyFileOrDir(
@@ -308,13 +308,7 @@ async function handleApplyUpdate(req, res, options = {}) {
     topLevels = fs.readdirSync(stagingDir);
     existedBefore = createBackup(stagingDir, ROOT_DIR, backupDir, topLevels);
     updateApplied = true;
-    applyStagedUpdate(
-      stagingDir,
-      ROOT_DIR,
-      backupDir,
-      topLevels,
-      existedBefore,
-    );
+    applyStagedUpdate(stagingDir, ROOT_DIR, topLevels);
     updatePackageVersion(latestVersion);
 
     try {
@@ -365,5 +359,4 @@ async function handleApplyUpdate(req, res, options = {}) {
 module.exports = {
   handleCheckUpdate,
   handleApplyUpdate,
-  validateStagingDir,
 };

@@ -26,6 +26,7 @@ class ConfigManager {
     this.savedRevision = 0;
     this.saveQueue = null;
     this.loadFailed = false;
+    this.updateInProgress = false;
 
     this.defaultConfig = {
       isFirstLaunch: true,
@@ -82,7 +83,6 @@ class ConfigManager {
     this.initConfigShortcut();
     window.addEventListener("pagehide", () => this.flushOnPageClose());
     this.checkFirstLaunch();
-    // 保留配置相关初始化，移除自动更新检查
     this.loadProfileList();
     this.loadAppVersion();
     if (this.loadFailed) {
@@ -301,7 +301,6 @@ class ConfigManager {
         });
         if (shouldUpdate) {
           await this.applyUpdate({
-            repo: versionInfo.repo,
             latestVersion: result.latestVersion,
           });
         }
@@ -350,7 +349,7 @@ class ConfigManager {
     }
   }
 
-  async applyUpdate({ repo, latestVersion }) {
+  async applyUpdate({ latestVersion }) {
     if (this.updateInProgress) return;
     this.updateInProgress = true;
 

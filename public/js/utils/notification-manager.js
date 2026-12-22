@@ -128,21 +128,6 @@ class NotificationManager {
     });
   }
 
-  showUpdateNotification({
-    currentVersion,
-    latestVersion,
-    releaseUrl,
-    themeColor = "#006eca",
-  }) {
-    this._createToast({
-      accentColor: themeColor,
-      icon: "⬆",
-      title: "发现新版本",
-      message: `当前 ${currentVersion} → 最新 ${latestVersion}`,
-      duration: 8000,
-    });
-  }
-
   showUpdateStatusNotification({
     title,
     message,
