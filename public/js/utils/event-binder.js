@@ -17,6 +17,7 @@ class EventBinder {
     this.bindToggle("toggle-titlebar", "showTitleBar");
     this.bindToggle("toggle-titlebar-font", "enableTitleBarFont");
     this.bindPanelControls();
+    this.bindNavCollapse();
     this.bindNavSwitching();
     this.bindAboutButtons();
     this.bindCopyUrlButton();
@@ -290,8 +291,74 @@ class EventBinder {
     });
   }
 
+  bindNavCollapse() {
+    const nav = document.getElementById("config-nav");
+    const toggle = document.getElementById("config-nav-toggle");
+    if (!nav || !toggle) return;
+
+    const toggleIcon = toggle.querySelector(".nav-toggle-icon");
+    const toggleText = toggle.querySelector(".nav-text");
+    const hoverDelay = 700;
+    const expandIcon = "\uE76C";
+    const collapseIcon = "\uE76B";
+
+    let pinned = false;
+    let hovered = false;
+    let hoverTimer = null;
+
+    const clearHoverTimer = () => {
+      if (hoverTimer !== null) {
+        clearTimeout(hoverTimer);
+        hoverTimer = null;
+      }
+    };
+
+    const render = () => {
+      const expanded = pinned || hovered;
+      const label = expanded ? "收起导航栏" : "展开导航栏";
+
+      nav.classList.toggle("expanded", expanded);
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.title = label;
+      toggle.setAttribute("aria-label", label);
+      if (toggleIcon) toggleIcon.textContent = expanded ? collapseIcon : expandIcon;
+      if (toggleText) toggleText.textContent = label;
+    };
+
+    nav.addEventListener("mouseenter", () => {
+      if (pinned || hovered) return;
+      clearHoverTimer();
+      hoverTimer = window.setTimeout(() => {
+        hoverTimer = null;
+        hovered = true;
+        render();
+      }, hoverDelay);
+    });
+
+    nav.addEventListener("mouseleave", () => {
+      clearHoverTimer();
+      if (pinned) return;
+      hovered = false;
+      render();
+    });
+
+    toggle.addEventListener("click", () => {
+      clearHoverTimer();
+      const expanded = pinned || hovered;
+      if (expanded) {
+        hovered = false;
+        pinned = false;
+      } else {
+        pinned = true;
+      }
+      render();
+    });
+
+    render();
+  }
+
   bindNavSwitching() {
-    const navItems = document.querySelectorAll(".config-nav-item");
+    const navItems = document.querySelectorAll(".config-nav-item[data-page]");
     const pages = document.querySelectorAll(".config-page");
 
     navItems.forEach((item) => {

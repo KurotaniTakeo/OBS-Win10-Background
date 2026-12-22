@@ -45,22 +45,26 @@
     <!-- 主体布局 -->
     <div class="config-layout">
         <!-- 左侧导航 -->
-        <nav class="config-nav">
-            <button class="config-nav-item active" data-page="page-appearance">
-                <span class="nav-icon">&#xE2B1;</span>
-                <span>全局外观</span>
+        <nav class="config-nav" id="config-nav" aria-label="配置导航">
+            <button type="button" class="config-nav-item config-nav-toggle" id="config-nav-toggle" title="展开导航栏" aria-label="展开导航栏" aria-expanded="false">
+                <span class="nav-icon nav-toggle-icon" aria-hidden="true">&#xE76C;</span>
+                <span class="nav-text">展开导航栏</span>
             </button>
-            <button class="config-nav-item" data-page="page-sidebar">
-                <span class="nav-icon">&#xEA49;</span>
-                <span>侧栏设置</span>
+            <button type="button" class="config-nav-item active" data-page="page-appearance" title="全局外观" aria-label="全局外观">
+                <span class="nav-icon" aria-hidden="true">&#xE2B1;</span>
+                <span class="nav-text">全局外观</span>
             </button>
-            <button class="config-nav-item" data-page="page-titlebar">
-                <span class="nav-icon">&#xE737;</span>
-                <span>标题栏设置</span>
+            <button type="button" class="config-nav-item" data-page="page-sidebar" title="侧栏设置" aria-label="侧栏设置">
+                <span class="nav-icon" aria-hidden="true">&#xEA49;</span>
+                <span class="nav-text">侧栏设置</span>
             </button>
-            <button class="config-nav-item" data-page="page-about">
-                <span class="nav-icon">&#xE946;</span>
-                <span>关于</span>
+            <button type="button" class="config-nav-item" data-page="page-titlebar" title="标题栏设置" aria-label="标题栏设置">
+                <span class="nav-icon" aria-hidden="true">&#xE737;</span>
+                <span class="nav-text">标题栏设置</span>
+            </button>
+            <button type="button" class="config-nav-item" data-page="page-about" title="关于" aria-label="关于">
+                <span class="nav-icon" aria-hidden="true">&#xE946;</span>
+                <span class="nav-text">关于</span>
             </button>
         </nav>
 

@@ -57,7 +57,8 @@ body {
 .config-topbar-title .topbar-icon {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 20px;
-  line-height: 1;
+  line-height: inherit;
+  transform: translateY(0.5px);
 }
 
 .config-topbar-actions {
@@ -70,7 +71,8 @@ body {
 .config-topbar-btn .btn-icon {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 14px;
-  line-height: 1;
+  line-height: inherit;
+  transform: translateY(0.5px);
 }
 
 /* ========== 主体布局 ========== */
@@ -101,8 +103,8 @@ body {
 
 /* ========== 左侧导航（Acrylic：半透明深色底 + 噪点 + backdrop-filter） ========== */
 .config-nav {
-  width: 220px;
-  min-width: 220px;
+  width: 60px;
+  min-width: 60px;
   background-color: var(--w10-config-acrylic-nav-tint, rgba(26, 26, 26, 0.72));
   background-image: var(--w10-noise);
   background-repeat: repeat;
@@ -113,10 +115,20 @@ body {
   backdrop-filter: blur(var(--w10-acrylic-blur)) saturate(var(--w10-acrylic-saturation));
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
   overflow-y: auto;
   padding: 12px 0;
-  scrollbar-width: thin;
+  scrollbar-width: none;
   scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
+  transition:
+    width var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    min-width var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.config-nav.expanded {
+  width: 220px;
+  min-width: 220px;
+  scrollbar-width: thin;
 }
 
 /* 不支持 backdrop-filter 时回退为原不透明深色底 */
@@ -140,6 +152,10 @@ body {
 }
 
 .config-nav::-webkit-scrollbar {
+  width: 0;
+}
+
+.config-nav.expanded::-webkit-scrollbar {
   width: 10px;
 }
 
@@ -158,7 +174,7 @@ body {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 12px 20px;
+  padding: 12px 20px 12px 15px;
   background: none;
   border: none;
   border-left: 3px solid transparent;
@@ -179,10 +195,34 @@ body {
 .config-nav-item .nav-icon {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 18px;
-  line-height: 1;
+  line-height: inherit;
+  transform: translateY(0.5px);
   flex-shrink: 0;
   width: 24px;
   text-align: center;
+}
+
+.config-nav-item .nav-text {
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+
+.config-nav:not(.expanded) .config-nav-item {
+  gap: 0;
+}
+
+.config-nav:not(.expanded) .config-nav-item .nav-text {
+  width: 0;
+  overflow: hidden;
+}
+
+.config-nav.expanded .config-nav-item .nav-text {
+  opacity: 1;
+}
+
+.config-nav-toggle {
+  cursor: pointer;
 }
 
 .config-nav-item:hover {
@@ -297,7 +337,8 @@ body {
 .group-title-icon {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 18px;
-  line-height: 1;
+  line-height: inherit;
+  transform: translateY(0.5px);
   flex-shrink: 0;
 }
 
@@ -936,7 +977,8 @@ body {
 .btn-icon {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 18px;
-  line-height: 1;
+  line-height: inherit;
+  transform: translateY(0.5px);
   flex-shrink: 0;
 }
 
@@ -1006,7 +1048,8 @@ body {
 .profile-action-btn .btn-icon {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 16px;
-  line-height: 1;
+  line-height: inherit;
+  transform: translateY(0.5px);
 }
 
 /* 窄窗口下保持可用：顶栏标题可截断 */
@@ -1027,8 +1070,16 @@ body {
     padding: 20px 16px 64px 16px;
   }
 
-  .config-nav {
+  .config-nav.expanded {
     width: 168px;
     min-width: 168px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .config-nav,
+  .config-nav-item,
+  .config-nav-item .nav-text {
+    transition-duration: 0.01ms;
   }
 }
