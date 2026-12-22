@@ -32,11 +32,11 @@ const MIME_TYPES = {
  * @returns {boolean} 是否成功处理请求
  */
 function handleStaticFile(req, res) {
-  // 如果访问根路径，返回 public/index.html
-  let filePath = req.url === "/" ? "/index.html" : req.url;
-
-  // 移除查询参数
-  filePath = filePath.split("?")[0];
+  // 先移除查询参数，再处理根路径，保证 /?preview=1 也能返回场景页
+  let filePath = (req.url || "/").split("?")[0] || "/";
+  if (filePath === "/") {
+    filePath = "/index.html";
+  }
 
   // 确定文件所在的目录
   let fullPath;

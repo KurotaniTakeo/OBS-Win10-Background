@@ -1,0 +1,498 @@
+/**
+ * 右侧预览与状态栏
+ * - 管理可隐藏的右侧栏与放大预览浮层
+ * - 将配置页当前草稿实时推送到场景页预览 iframe（预览模式）
+ * - 展示 OBS 浏览器源地址与当前配置摘要
+ */
+class PreviewPanel {
+  constructor(configManager) {
+    this.configManager = configManager;
+    this.storageKeys = {
+      asideHidden: "obs.config.asideHidden",
+      previewBg: "obs.config.previewBg",
+    };
+    this.validBackgrounds = ["checker", "black", "green", "light"];
+    this.background = "checker";
+    this.lastDraftJson = null;
+    this.lastSummarySignature = "";
+    this.syncedFrames = new Set();
+    this.tickTimer = null;
+    this.modalReturnFocus = null;
+  }
+
+  init() {
+    this.layout = document.querySelector(".config-layout");
+    this.aside = document.getElementById("config-aside");
+    this.toggleButton = document.getElementById("btn-toggle-aside");
+    this.toggleButtonText = document.getElementById("btn-toggle-aside-text");
+    this.toggleButtonIcon = document.getElementById("btn-toggle-aside-icon");
+
+    this.previewCard = document.getElementById("preview-card");
+    this.previewModal = document.getElementById("preview-modal");
+    this.expandButton = document.getElementById("btn-expand-preview");
+    this.closeModalButtons = Array.from(
+      document.querySelectorAll(
+        "#btn-close-preview-modal, [data-close-preview-modal]",
+      ),
+    );
+
+    this.frames = [
+      document.getElementById("preview-frame"),
+      document.getElementById("preview-frame-large"),
+    ].filter(Boolean);
+    this.stages = Array.from(document.querySelectorAll(".preview-stage"));
+    this.bgButtons = Array.from(
+      document.querySelectorAll(".preview-bg-btn"),
+    );
+
+    this.obsUrlElement = document.getElementById("obs-source-url");
+    this.copyUrlButton = document.getElementById("btn-aside-copy-url");
+    this.openSceneButton = document.getElementById("btn-aside-open-scene");
+
+    this.initAsideToggle();
+    this.initPreviewSync();
+    this.initBackground();
+    this.initModal();
+    this.initUrlSection();
+    this.initPageAwareness();
+
+    if (this.configManager.config) {
+      this.lastDraftJson = JSON.stringify(this.configManager.config);
+    }
+    this.refreshSummary();
+
+    this.tickTimer = window.setInterval(() => this.tick(), 150);
+  }
+
+  /* ---------- 右侧栏显隐 ---------- */
+
+  readStorage(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  writeStorage(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (error) {
+      // ignore storage errors
+    }
+  }
+
+  initAsideToggle() {
+    if (!this.layout || !this.toggleButton) return;
+
+    const hidden = this.readStorage(this.storageKeys.asideHidden) === "1";
+    this.applyAsideVisibility(hidden);
+
+    this.toggleButton.addEventListener("click", () => {
+      const currentlyHidden =
+        this.layout.classList.contains("aside-hidden");
+      const nextHidden = !currentlyHidden;
+      this.applyAsideVisibility(nextHidden);
+      this.writeStorage(
+        this.storageKeys.asideHidden,
+        nextHidden ? "1" : "0",
+      );
+      if (!nextHidden) {
+        this.ensureFramesSynced();
+      }
+    });
+  }
+
+  applyAsideVisibility(hidden) {
+    if (!this.layout) return;
+    document.documentElement.classList.remove("aside-init-hidden");
+    this.layout.classList.toggle("aside-hidden", hidden);
+
+    if (this.aside) {
+      this.aside.setAttribute("aria-hidden", String(hidden));
+      if (hidden) {
+        this.aside.setAttribute("inert", "");
+      } else {
+        this.aside.removeAttribute("inert");
+      }
+    }
+
+    const label = hidden ? "显示右侧栏" : "隐藏右侧栏";
+    this.toggleButton.setAttribute("aria-pressed", String(!hidden));
+    this.toggleButton.title = label;
+    this.toggleButton.setAttribute("aria-label", label);
+    if (this.toggleButtonText) {
+      this.toggleButtonText.textContent = label;
+    }
+    if (this.toggleButtonIcon) {
+      this.toggleButtonIcon.textContent = hidden ? "\uE7B3" : "\uE890";
+    }
+  }
+
+  /* ---------- 预览草稿同步 ---------- */
+
+  initPreviewSync() {
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (!data || typeof data !== "object") return;
+
+      if (data.type === "obs-preview-ready") {
+        this.ensureFramesSynced();
+        return;
+      }
+
+      if (data.type === "obs-preview-synced") {
+        const sourceFrame = this.frames.find(
+          (frame) => frame.contentWindow === event.source,
+        );
+        if (sourceFrame) {
+          this.syncedFrames.add(sourceFrame);
+        }
+      }
+    });
+
+    this.frames.forEach((frame) => {
+      frame.addEventListener("load", () => {
+        this.syncedFrames.delete(frame);
+        this.syncFrame(frame);
+      });
+      if (frame.contentWindow) {
+        this.syncFrame(frame);
+      }
+    });
+  }
+
+  postToFrame(frame, message) {
+    if (!frame || !frame.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage(message, window.location.origin);
+    } catch (error) {
+      // ignore postMessage errors
+    }
+  }
+
+  pushBackdropToFrame(frame) {
+    this.postToFrame(frame, {
+      type: "obs-preview-backdrop",
+      background: this.background,
+    });
+  }
+
+  syncFrame(frame) {
+    this.pushBackdropToFrame(frame);
+    this.postToFrame(frame, {
+      type: "obs-preview-config",
+      config: this.configManager.config,
+    });
+  }
+
+  pushDraft() {
+    this.frames.forEach((frame) => this.syncFrame(frame));
+  }
+
+  /**
+   * 预览 iframe 完成挂载前可能错过早期的 postMessage，
+   * 未收到 synced 回执的帧会在每次 tick 时重发，收到回执后停止。
+   */
+  ensureFramesSynced() {
+    this.frames.forEach((frame) => {
+      if (this.syncedFrames.has(frame)) return;
+      this.syncFrame(frame);
+    });
+  }
+
+  tick() {
+    if (!this.configManager.config) return;
+
+    const json = JSON.stringify(this.configManager.config);
+    if (json !== this.lastDraftJson) {
+      this.lastDraftJson = json;
+      this.pushDraft();
+    }
+
+    this.ensureFramesSynced();
+    this.refreshSummary();
+  }
+
+  /* ---------- 预览背景 ---------- */
+
+  initBackground() {
+    const saved = this.readStorage(this.storageKeys.previewBg);
+    if (this.validBackgrounds.includes(saved)) {
+      this.background = saved;
+    }
+
+    this.bgButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        this.setBackground(button.dataset.previewBg, true);
+      });
+    });
+
+    this.applyBackground();
+  }
+
+  setBackground(background, persist) {
+    if (!this.validBackgrounds.includes(background)) return;
+    this.background = background;
+    this.applyBackground();
+    if (persist) {
+      this.writeStorage(this.storageKeys.previewBg, background);
+    }
+  }
+
+  applyBackground() {
+    this.stages.forEach((stage) => {
+      stage.dataset.bg = this.background;
+    });
+    this.bgButtons.forEach((button) => {
+      const active = button.dataset.previewBg === this.background;
+      button.classList.toggle("active", active);
+      button.classList.toggle("w10-button--accent", active);
+      button.classList.toggle("w10-button--standard", !active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    this.frames.forEach((frame) => this.pushBackdropToFrame(frame));
+  }
+
+  /* ---------- 放大预览浮层 ---------- */
+
+  initModal() {
+    if (!this.previewModal) return;
+
+    if (this.expandButton) {
+      this.expandButton.addEventListener("click", () => this.openModal());
+    }
+
+    this.closeModalButtons.forEach((button) => {
+      button.addEventListener("click", () => this.closeModal());
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !this.previewModal.hidden) {
+        this.closeModal();
+      }
+    });
+  }
+
+  openModal() {
+    if (!this.previewModal) return;
+    this.modalReturnFocus = document.activeElement;
+    this.previewModal.hidden = false;
+    this.previewModal.setAttribute("aria-hidden", "false");
+    this.applyBackground();
+    this.ensureFramesSynced();
+
+    const closeButton = document.getElementById("btn-close-preview-modal");
+    if (closeButton) {
+      closeButton.focus();
+    }
+  }
+
+  closeModal() {
+    if (!this.previewModal || this.previewModal.hidden) return;
+    this.previewModal.hidden = true;
+    this.previewModal.setAttribute("aria-hidden", "true");
+    if (
+      this.modalReturnFocus &&
+      typeof this.modalReturnFocus.focus === "function"
+    ) {
+      this.modalReturnFocus.focus();
+    }
+    this.modalReturnFocus = null;
+  }
+
+  /* ---------- OBS 浏览器源地址 ---------- */
+
+  initUrlSection() {
+    const url = new URL(window.location.href);
+    const port = url.port || (url.protocol === "https:" ? "443" : "80");
+    this.obsUrl = `http://localhost:${port}`;
+
+    if (this.obsUrlElement) {
+      this.obsUrlElement.value = this.obsUrl;
+    }
+
+    if (this.copyUrlButton) {
+      this.copyUrlButton.addEventListener("click", () => {
+        const sourceButton = document.getElementById("btn-copy-url");
+        if (sourceButton) {
+          sourceButton.click();
+        }
+      });
+    }
+
+    if (this.openSceneButton) {
+      this.openSceneButton.addEventListener("click", () => {
+        window.open(`${this.obsUrl}/`, "_blank", "noopener");
+      });
+    }
+  }
+
+  /* ---------- 页面切换（关于页隐藏预览） ---------- */
+
+  initPageAwareness() {
+    const navItems = Array.from(
+      document.querySelectorAll(".config-nav-item[data-page]"),
+    );
+    navItems.forEach((item) => {
+      item.addEventListener("click", () => this.updatePageAwareness());
+    });
+    this.updatePageAwareness();
+  }
+
+  updatePageAwareness() {
+    const activePage = document.querySelector(".config-page.active");
+    const isAboutPage = !!activePage && activePage.id === "page-about";
+
+    if (this.previewCard) {
+      this.previewCard.hidden = isAboutPage;
+    }
+    if (isAboutPage) {
+      this.closeModal();
+    }
+  }
+
+  /* ---------- 当前配置摘要 ---------- */
+
+  normalizeHexColor(color, fallback) {
+    if (!color) return fallback;
+    try {
+      if (typeof ColorUtils !== "undefined" && ColorUtils.rgbToHex) {
+        const hex = ColorUtils.rgbToHex(String(color));
+        if (hex) return hex.toUpperCase();
+      }
+    } catch (error) {
+      // ignore invalid color
+    }
+    return String(color).toUpperCase();
+  }
+
+  getProfileName() {
+    const selector = document.getElementById("profile-selector");
+    if (selector && selector.options && selector.selectedIndex >= 0) {
+      const option = selector.options[selector.selectedIndex];
+      if (option && option.textContent) {
+        return option.textContent.trim();
+      }
+    }
+    return "默认配置";
+  }
+
+  formatSaveState() {
+    const status = this.configManager.saveStatus || "saved";
+    const lastSavedAt = this.configManager.lastSavedAt;
+
+    if (status === "pending") {
+      return { text: "等待自动保存…", className: "is-pending" };
+    }
+    if (status === "saving") {
+      return { text: "正在保存…", className: "is-saving" };
+    }
+    if (status === "error") {
+      return { text: "保存失败", className: "is-error" };
+    }
+    if (lastSavedAt instanceof Date && !isNaN(lastSavedAt.getTime())) {
+      const pad = (value) => String(value).padStart(2, "0");
+      const time = `${pad(lastSavedAt.getHours())}:${pad(
+        lastSavedAt.getMinutes(),
+      )}:${pad(lastSavedAt.getSeconds())}`;
+      return { text: `已保存 ${time}`, className: "" };
+    }
+    return { text: "已同步", className: "" };
+  }
+
+  summarizeFont(fontFamily) {
+    const parts = String(fontFamily || "")
+      .split(",")
+      .map((part) => part.trim().replace(/^['"]|['"]$/g, ""))
+      .filter(Boolean);
+    if (parts.length === 0) {
+      return { short: "默认字体", full: "默认字体" };
+    }
+    const extra = parts.length > 1 ? ` (+${parts.length - 1})` : "";
+    return { short: `${parts[0]}${extra}`, full: parts.join(" → ") };
+  }
+
+  refreshSummary() {
+    const config = this.configManager.config;
+    if (!config) return;
+
+    const saveSig = `${this.configManager.saveStatus || ""}|${
+      this.configManager.lastSavedAt instanceof Date
+        ? this.configManager.lastSavedAt.getTime()
+        : ""
+    }`;
+    const signature = `${saveSig}|${this.getProfileName()}|${
+      this.lastDraftJson || ""
+    }`;
+    if (signature === this.lastSummarySignature) return;
+    this.lastSummarySignature = signature;
+
+    this.renderSummary(config);
+  }
+
+  renderSummary(config) {
+    const get = (id) => document.getElementById(id);
+
+    const profileEl = get("summary-profile");
+    if (profileEl) profileEl.textContent = this.getProfileName();
+
+    const saveEl = get("summary-save-state");
+    if (saveEl) {
+      const state = this.formatSaveState();
+      saveEl.textContent = state.text;
+      saveEl.className = state.className;
+    }
+
+    const themeHex = this.normalizeHexColor(config.themeColor, "#006ECA");
+    const themeSwatch = get("summary-theme-swatch");
+    if (themeSwatch) themeSwatch.style.backgroundColor = themeHex;
+    const themeText = get("summary-theme-color");
+    if (themeText) themeText.textContent = themeHex;
+
+    const sidebarHex = this.normalizeHexColor(
+      config.sidebarBgColor,
+      "#1A1A1A",
+    );
+    const sidebarSwatch = get("summary-sidebar-swatch");
+    if (sidebarSwatch) sidebarSwatch.style.backgroundColor = sidebarHex;
+    const sidebarText = get("summary-sidebar-color");
+    if (sidebarText) sidebarText.textContent = sidebarHex;
+
+    const fontInfo = this.summarizeFont(config.fontFamily);
+    const fontEl = get("summary-font");
+    if (fontEl) {
+      fontEl.textContent = fontInfo.short;
+      fontEl.title = fontInfo.full;
+    }
+
+    const navCount = String(config.navIconsBlack || "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean).length;
+    const iconsEl = get("summary-icons");
+    if (iconsEl) {
+      const navLabel =
+        config.showNavIcons === false ? "导航隐藏" : `导航 ${navCount}`;
+      const logoLabel =
+        config.showLogoIcon === false ? "Logo 关" : "Logo 开";
+      const bottomLabel =
+        config.showBottomIcon === false ? "底部 关" : "底部 开";
+      iconsEl.textContent = `${navLabel} · ${logoLabel} · ${bottomLabel}`;
+    }
+
+    const titlebarEl = get("summary-titlebar");
+    if (titlebarEl) {
+      if (config.showTitleBar === false) {
+        titlebarEl.textContent = "已隐藏";
+      } else {
+        const visibility = ConfigApplier.resolveTitleBarButtonVisibility(
+          config,
+        );
+        const buttonCount = Object.values(visibility).filter(Boolean).length;
+        titlebarEl.textContent = `显示 · ${buttonCount} 个按钮`;
+      }
+    }
+  }
+}

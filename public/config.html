@@ -8,6 +8,14 @@
     <link rel="stylesheet" href="css/w10/components.css">
     <link rel="stylesheet" href="css/w10/bridge.css">
     <link rel="stylesheet" href="css/config.css">
+    <script>
+        // 首帧前恢复右侧栏折叠状态，避免加载时闪烁或误播动画
+        try {
+            if (window.localStorage.getItem("obs.config.asideHidden") === "1") {
+                document.documentElement.classList.add("aside-init-hidden");
+            }
+        } catch (error) {}
+    </script>
     <style>
         @font-face {
             font-family: 'Segoe MDL2 Assets';
@@ -37,6 +45,7 @@
             <span>OBS Windows 10 Background 配置</span>
         </div>
         <div class="config-topbar-actions">
+            <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-toggle-aside" title="隐藏右侧栏" aria-label="隐藏右侧栏" aria-pressed="true"><span class="btn-icon" id="btn-toggle-aside-icon">&#xE890;</span><span id="btn-toggle-aside-text">隐藏右侧栏</span></button>
             <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-copy-url"><span class="btn-icon">&#xE16D;</span><span>复制 OBS 浏览器源 URL</span></button>
             <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent w10-button--on-accent-emphasis" id="btn-save-topbar"><span class="btn-icon">&#xE74E;</span><span>保存配置</span></button>
         </div>
@@ -306,6 +315,109 @@
             </div>
 
         </div>
+
+        <!-- 右侧预览与状态栏 -->
+        <aside class="config-aside" id="config-aside" aria-label="实时预览与状态">
+            <div class="config-aside-inner">
+                <!-- 实时预览 -->
+                <section class="aside-card preview-card" id="preview-card">
+                    <div class="aside-card-header">
+                        <h3 class="aside-card-title"><span class="group-title-icon" aria-hidden="true">&#xE7B3;</span><span>实时预览</span></h3>
+                        <div class="aside-header-actions">
+                            <button class="aside-icon-btn w10-button w10-button--subtle w10-button--medium w10-button--motion" id="btn-expand-preview" title="放大预览" aria-label="放大预览"><span class="btn-icon">&#xE740;</span></button>
+                        </div>
+                    </div>
+                    <div class="preview-stage" id="preview-stage" data-bg="checker">
+                        <iframe class="preview-frame" id="preview-frame" src="/?preview=1" title="OBS 场景实时预览" tabindex="-1"></iframe>
+                    </div>
+                    <div class="preview-toolbar">
+                        <div class="preview-bg-options" role="group" aria-label="预览背景">
+                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--accent active" data-preview-bg="checker" title="透明棋盘格" aria-pressed="true">透明</button>
+                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="black" title="纯黑背景" aria-pressed="false">黑色</button>
+                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="green" title="绿幕背景" aria-pressed="false">绿幕</button>
+                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="light" title="浅色背景" aria-pressed="false">浅色</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- OBS 浏览器源 -->
+                <section class="aside-card" id="obs-source-card">
+                    <div class="aside-card-header">
+                        <h3 class="aside-card-title"><span class="group-title-icon" aria-hidden="true">&#xE774;</span><span>OBS 浏览器源</span></h3>
+                    </div>
+                    <div class="obs-url-row">
+                        <input type="text" class="obs-url config-input w10-input w10-input--medium w10-input--motion" id="obs-source-url" value="http://localhost:18080" readonly spellcheck="false" aria-label="OBS 浏览器源地址">
+                        <div class="obs-url-actions">
+                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-aside-copy-url" title="复制地址"><span class="btn-icon">&#xE16D;</span><span>复制</span></button>
+                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-aside-open-scene" title="在新窗口打开场景页"><span class="btn-icon">&#xE8A7;</span><span>打开</span></button>
+                        </div>
+                    </div>
+                    <div class="aside-hint">
+                        1. 复制上方地址，在 OBS 中添加“浏览器”源并粘贴<br>
+                        2. 浏览器源的宽度和高度设置为画布分辨率（推荐 1920×1080）
+                    </div>
+                </section>
+
+                <!-- 当前配置摘要 -->
+                <section class="aside-card" id="summary-card">
+                    <div class="aside-card-header">
+                        <h3 class="aside-card-title"><span class="group-title-icon" aria-hidden="true">&#xE8B7;</span><span>当前配置摘要</span></h3>
+                    </div>
+                    <dl class="summary-list">
+                        <div class="summary-row">
+                            <dt>当前配置</dt>
+                            <dd id="summary-profile">默认配置</dd>
+                        </div>
+                        <div class="summary-row">
+                            <dt>保存状态</dt>
+                            <dd id="summary-save-state">已同步</dd>
+                        </div>
+                        <div class="summary-row">
+                            <dt>主题颜色</dt>
+                            <dd><span class="summary-swatch" id="summary-theme-swatch"></span><span class="summary-mono" id="summary-theme-color">#006ECA</span></dd>
+                        </div>
+                        <div class="summary-row">
+                            <dt>侧栏背景</dt>
+                            <dd><span class="summary-swatch" id="summary-sidebar-swatch"></span><span class="summary-mono" id="summary-sidebar-color">#1A1A1A</span></dd>
+                        </div>
+                        <div class="summary-row">
+                            <dt>全局字体</dt>
+                            <dd id="summary-font" class="summary-ellipsis">默认字体</dd>
+                        </div>
+                        <div class="summary-row">
+                            <dt>侧栏图标</dt>
+                            <dd id="summary-icons">—</dd>
+                        </div>
+                        <div class="summary-row">
+                            <dt>标题栏</dt>
+                            <dd id="summary-titlebar">—</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+        </aside>
+    </div>
+
+    <!-- 放大预览浮层 -->
+    <div class="preview-modal" id="preview-modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="场景放大预览">
+        <div class="preview-modal-backdrop" data-close-preview-modal></div>
+        <div class="preview-modal-dialog" role="document">
+            <div class="preview-modal-header">
+                <span class="preview-modal-title">场景预览</span>
+                <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-close-preview-modal" title="关闭" aria-label="关闭预览"><span class="btn-icon">&#xE711;</span><span>关闭</span></button>
+            </div>
+            <div class="preview-stage preview-stage--large" id="preview-stage-large" data-bg="checker">
+                <iframe class="preview-frame" id="preview-frame-large" src="/?preview=1" title="OBS 场景放大预览" tabindex="-1"></iframe>
+            </div>
+            <div class="preview-modal-footer">
+                <div class="preview-bg-options" role="group" aria-label="放大预览背景">
+                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--accent active" data-preview-bg="checker" title="透明棋盘格" aria-pressed="true">透明</button>
+                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="black" title="纯黑背景" aria-pressed="false">黑色</button>
+                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="green" title="绿幕背景" aria-pressed="false">绿幕</button>
+                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="light" title="浅色背景" aria-pressed="false">浅色</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- 按正确的依赖顺序加载所有脚本模块 -->
@@ -321,6 +433,7 @@
     <script src="js/utils/config-applier.js"></script>
     <script src="js/utils/icon-picker.js"></script>
     <script src="js/utils/event-binder.js"></script>
+    <script src="js/utils/preview-panel.js"></script>
     <script src="js/config-manager.js"></script>
 </body>
 </html>

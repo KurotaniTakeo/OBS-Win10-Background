@@ -19,6 +19,8 @@ class ConfigManager {
     this.notificationManager = new NotificationManager();
     this.saveCooldownMs = 1000;
     this.pendingSaveTimer = null;
+    this.saveStatus = "saved";
+    this.lastSavedAt = null;
 
     this.defaultConfig = {
       isFirstLaunch: true,
@@ -66,6 +68,10 @@ class ConfigManager {
     this.iconPicker = eventBinder.iconPicker;
     eventBinder.bindConfigEvents();
     eventBinder.bindProfileEvents();
+    if (typeof PreviewPanel !== "undefined") {
+      this.previewPanel = new PreviewPanel(this);
+      this.previewPanel.init();
+    }
     ConfigApplier.applyConfig(this.config);
     this.initConfigShortcut();
     this.checkFirstLaunch();
@@ -112,7 +118,10 @@ class ConfigManager {
       }
       const configToSave = { ...this.config };
 
+      this.saveStatus = "saving";
       await this.apiService.saveConfig(configToSave);
+      this.saveStatus = "saved";
+      this.lastSavedAt = new Date();
 
       const { showNotification = true } = options;
       if (showNotification) {
@@ -124,6 +133,7 @@ class ConfigManager {
       }
     } catch (error) {
       console.error("❌ 配置保存失败:", error);
+      this.saveStatus = "error";
 
       const downloaded = this.apiService.downloadConfig({ ...this.config });
       if (downloaded) {
@@ -153,6 +163,7 @@ class ConfigManager {
       clearTimeout(this.pendingSaveTimer);
     }
 
+    this.saveStatus = "pending";
     this.pendingSaveTimer = setTimeout(() => {
       this.pendingSaveTimer = null;
       this.saveConfig({ showNotification: true });
@@ -298,6 +309,8 @@ class ConfigManager {
       console.log("✅ 已恢复默认配置:", result);
 
       await this.loadConfig();
+      this.saveStatus = "saved";
+      this.lastSavedAt = new Date();
       ConfigApplier.applyConfig(this.config);
       this.syncUIFromConfig();
       this.notificationManager.showSaveNotification(
@@ -537,6 +550,8 @@ class ConfigManager {
     try {
       const newConfig = await this.apiService.switchProfile(profileId);
       this.config = this.normalizeConfig(newConfig);
+      this.saveStatus = "saved";
+      this.lastSavedAt = new Date();
       ConfigApplier.applyConfig(this.config);
       this.syncUIFromConfig();
 

@@ -1108,7 +1108,353 @@ body {
   transform: translateY(0.5px);
 }
 
+/* ==================== 右侧预览与状态栏 ==================== */
+.config-aside {
+  --aside-width: clamp(380px, 30vw, 500px);
+  flex: 0 0 auto;
+  width: var(--aside-width);
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background-color: #151515;
+  box-shadow: inset 1px 0 0 var(--w10-color-border-subtle, #2b2b2b);
+  scrollbar-width: thin;
+  scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
+  transition:
+    width var(--w10-motion-duration-normal, 250ms)
+      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+    box-shadow var(--w10-motion-duration-normal, 250ms)
+      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+}
+
+.config-layout.aside-hidden .config-aside,
+.aside-init-hidden .config-aside {
+  width: 0;
+  box-shadow: inset 1px 0 0 transparent;
+  pointer-events: none;
+  transition:
+    width var(--w10-motion-duration-fast, 150ms)
+      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5)),
+    box-shadow var(--w10-motion-duration-fast, 150ms)
+      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5));
+}
+
+.config-aside::-webkit-scrollbar {
+  width: 10px;
+}
+
+.config-aside::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.config-aside::-webkit-scrollbar-thumb {
+  background-color: var(--w10-color-border-strong, #6d6d6d);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+.config-aside-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: var(--aside-width);
+  padding: 28px 24px 80px 24px;
+  box-sizing: border-box;
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity var(--w10-motion-duration-normal, 250ms)
+      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+    transform var(--w10-motion-duration-normal, 250ms)
+      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+}
+
+.config-layout.aside-hidden .config-aside-inner,
+.aside-init-hidden .config-aside-inner {
+  opacity: 0;
+  transform: translateX(24px);
+  transition:
+    opacity var(--w10-motion-duration-fast, 150ms)
+      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5)),
+    transform var(--w10-motion-duration-fast, 150ms)
+      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5));
+}
+
+.aside-card {
+  padding: 0;
+  box-sizing: border-box;
+  background-color: transparent;
+  border: none;
+}
+
+.aside-card[hidden] {
+  display: none;
+}
+
+.aside-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  margin-bottom: 10px;
+}
+
+.aside-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 400;
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.aside-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.aside-icon-btn {
+  width: var(--w10-control-height-md, 32px);
+  height: var(--w10-control-height-md, 32px);
+  padding: 0;
+  justify-content: center;
+}
+
+.aside-card .btn-icon,
+.preview-modal .btn-icon {
+  font-size: 16px;
+}
+
+.aside-hint {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+}
+
+/* 预览舞台与背景底衬 */
+.preview-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--w10-color-border, #3a3a3a);
+  background-color: #000000;
+}
+
+.preview-stage[data-bg="checker"] {
+  background-color: #2a2a2a;
+  background-image:
+    linear-gradient(45deg, #3d3d3d 25%, transparent 25%),
+    linear-gradient(-45deg, #3d3d3d 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #3d3d3d 75%),
+    linear-gradient(-45deg, transparent 75%, #3d3d3d 75%);
+  background-size: 20px 20px;
+  background-position:
+    0 0,
+    0 10px,
+    10px -10px,
+    -10px 0;
+}
+
+.preview-stage[data-bg="black"] {
+  background-color: #000000;
+}
+
+.preview-stage[data-bg="green"] {
+  background-color: #00b140;
+}
+
+.preview-stage[data-bg="light"] {
+  background-color: #e6e6e6;
+}
+
+.preview-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.preview-toolbar {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.preview-bg-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* OBS 浏览器源卡片 */
+.obs-url-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.obs-url {
+  width: 100%;
+  box-sizing: border-box;
+  cursor: default;
+}
+
+.obs-url-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 当前配置摘要 */
+.summary-list {
+  margin: 0;
+}
+
+.summary-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.summary-row dt {
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+}
+
+.summary-row dd {
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.summary-row dd.summary-ellipsis {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.summary-swatch {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background-color: #006eca;
+}
+
+.summary-mono {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+}
+
+#summary-save-state.is-pending {
+  color: #f0c674;
+}
+
+#summary-save-state.is-saving {
+  color: var(--w10-color-text-secondary, #c5c5c5);
+}
+
+#summary-save-state.is-error {
+  color: var(--w10-color-error-light, #ff5a67);
+}
+
+/* 放大预览浮层 */
+.preview-modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--w10-z-dialog, 1100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.preview-modal[hidden] {
+  display: none;
+}
+
+.preview-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.62);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.preview-modal-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(1600px, calc((100vh - 170px) * 16 / 9), 92vw);
+  padding: 16px;
+  box-sizing: border-box;
+  background-color: #1f1f1f;
+  border: 1px solid var(--w10-color-border, #3a3a3a);
+  box-shadow: var(--w10-shadow-flyout, 0 8px 24px rgba(0, 0, 0, 0.5));
+}
+
+.preview-modal-header,
+.preview-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.preview-modal-title {
+  font-size: 18px;
+  line-height: 24px;
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.preview-stage--large {
+  width: 100%;
+}
+
 /* 窄窗口下保持可用：顶栏标题可截断 */
+@media (max-width: 1200px) {
+  .config-aside {
+    display: none;
+  }
+
+  #btn-toggle-aside {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .config-aside,
+  .config-aside-inner {
+    transition-duration: 0.01ms;
+  }
+}
+
+@media (max-width: 860px) {
+  #btn-toggle-aside #btn-toggle-aside-text {
+    display: none;
+  }
+}
+
 @media (max-width: 720px) {
   .config-topbar {
     padding: 0 12px;
