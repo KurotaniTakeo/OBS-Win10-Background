@@ -93,6 +93,18 @@ class ConfigApplier {
     // 应用可见性设置
     ConfigApplier.setVisibility(".title-bar", config.showTitleBar);
     ConfigApplier.setVisibility(".footer-bar", config.showFooterBar !== false);
+    ConfigApplier.setVisibility(
+      ".logo-placeholder",
+      config.showLogoIcon !== false,
+    );
+    ConfigApplier.setVisibility(
+      ".nav-icons-container",
+      config.showNavIcons !== false,
+    );
+    ConfigApplier.setVisibility(
+      ".bottom-icon-container",
+      config.showBottomIcon !== false,
+    );
 
     // 应用icon配置
     const logoIcon = document.getElementById("logo-icon");

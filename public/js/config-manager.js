@@ -28,6 +28,9 @@ class ConfigManager {
       sidebarBgColor: "#1a1a1a",
       showTitleBar: true,
       showFooterBar: true,
+      showLogoIcon: true,
+      showNavIcons: true,
+      showBottomIcon: true,
       enableTitleBarFont: true,
       logoIcon: "",
       navIconsBlack: "",
@@ -371,9 +374,9 @@ class ConfigManager {
     }
 
     if (this.iconPicker) {
-      this.iconPicker.syncArrangerFromConfig("logo-icon-arranger", c.logoIcon || "");
+      this.iconPicker.syncSingleFromConfig("logo-icon-picker", c.logoIcon || "");
       this.iconPicker.syncArrangerFromConfig("nav-icons-arranger", c.navIconsBlack || "");
-      this.iconPicker.syncArrangerFromConfig("bottom-icon-arranger", c.bottomIcon || "");
+      this.iconPicker.syncSingleFromConfig("bottom-icon-picker", c.bottomIcon || "");
     }
 
     const titlebarButtonVisibility =
@@ -396,28 +399,36 @@ class ConfigManager {
     const windowTitleFontSize = get("window-title-font-size-input");
     if (windowTitleFontSize) windowTitleFontSize.value = c.windowTitleFontSize || 14;
 
-    const toggleTitlebar = get("toggle-titlebar");
-    if (toggleTitlebar) {
-      toggleTitlebar.classList.toggle("active", !!c.showTitleBar);
-      toggleTitlebar.setAttribute("aria-pressed", String(!!c.showTitleBar));
-      const details = get("titlebar-details");
-      if (details) details.classList.toggle("collapsed", !c.showTitleBar);
-    }
+    const syncToggle = (toggleId, visible, detailsId) => {
+      const toggle = get(toggleId);
+      if (!toggle) return;
+      toggle.classList.toggle("active", visible);
+      toggle.setAttribute("aria-pressed", String(visible));
+      if (!detailsId) return;
+      const details = get(detailsId);
+      if (details) details.classList.toggle("collapsed", !visible);
+      const section = toggle.closest(".config-section");
+      if (section) section.classList.toggle("is-collapsed", !visible);
+    };
 
-    const toggleTitlebarFont = get("toggle-titlebar-font");
-    if (toggleTitlebarFont) {
-      toggleTitlebarFont.classList.toggle("active", !!c.enableTitleBarFont);
-      toggleTitlebarFont.setAttribute("aria-pressed", String(!!c.enableTitleBarFont));
-      const fontDetails = get("titlebar-font-details");
-      if (fontDetails) fontDetails.classList.toggle("collapsed", !c.enableTitleBarFont);
-    }
-
-    const toggleFooterBar = get("toggle-footer-bar");
-    if (toggleFooterBar) {
-      const showFooterBar = c.showFooterBar !== false;
-      toggleFooterBar.classList.toggle("active", showFooterBar);
-      toggleFooterBar.setAttribute("aria-pressed", String(showFooterBar));
-    }
+    syncToggle("toggle-titlebar", !!c.showTitleBar, "titlebar-details");
+    syncToggle(
+      "toggle-titlebar-font",
+      !!c.enableTitleBarFont,
+      "titlebar-font-details",
+    );
+    syncToggle("toggle-footer-bar", c.showFooterBar !== false, null);
+    syncToggle(
+      "toggle-logo-icon",
+      c.showLogoIcon !== false,
+      "logo-icon-details",
+    );
+    syncToggle("toggle-nav-icons", c.showNavIcons !== false, "nav-icons-details");
+    syncToggle(
+      "toggle-bottom-icon",
+      c.showBottomIcon !== false,
+      "bottom-icon-details",
+    );
 
     console.log("🔄 配置项 UI 已同步");
   }

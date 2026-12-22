@@ -170,31 +170,30 @@ body {
 }
 
 .config-nav-item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 12px 20px 12px 15px;
+  padding: 11px 20px 11px 18px;
   background: none;
   border: none;
-  border-left: 3px solid transparent;
-  color: var(--w10-color-text-tertiary, #a6a6a6);
+  color: var(--w10-color-text-primary, #ffffff);
   font-family: inherit;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 15px;
+  line-height: 22px;
   font-weight: 400;
   cursor: default;
   transition:
     background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
   text-align: left;
   box-sizing: border-box;
 }
 
 .config-nav-item .nav-icon {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
-  font-size: 18px;
+  font-size: 20px;
   line-height: inherit;
   transform: translateY(0.5px);
   flex-shrink: 0;
@@ -244,13 +243,24 @@ body {
 }
 
 .config-nav-item.active {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: rgba(255, 255, 255, 0.04);
   color: var(--w10-color-text-primary, #ffffff);
-  border-left-color: var(--w10-color-accent, #006eca);
+}
+
+.config-nav-item.active::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background-color: var(--w10-color-accent, #006eca);
+  transform: translateY(-50%);
 }
 
 .config-nav-item[data-page="page-about"] {
-  margin-top: 12px;
+  margin-top: auto;
 }
 
 /* ========== 右侧内容区 ========== */
@@ -351,6 +361,11 @@ body {
   padding: 12px 0;
 }
 
+/* 折叠后不再保留标签与隐藏内容之间的空白，保持相邻设置项间距一致 */
+.config-section.is-collapsed > .config-label {
+  margin-bottom: 0;
+}
+
 /* ========== 配置提示文本 ========== */
 .config-hint {
   font-size: 14px;
@@ -369,35 +384,105 @@ body {
   display: block;
 }
 
-/* ========== 图标排列器 ========== */
+/* ========== 单图标字段（顶部 Logo / 底部图标） ========== */
+.icon-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.icon-field-preview {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background-color: var(--w10-color-bg-card, #1f1f1f);
+  border: var(--w10-stroke-width-thin, 1px) solid var(--w10-color-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.icon-field-preview-glyph {
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 24px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.icon-field-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.icon-field-reset[hidden] {
+  display: none;
+}
+
+/* ========== 多图标排列器 ========== */
 .icon-arranger-wrapper {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  min-height: 68px;
+  flex-direction: column;
+  gap: 10px;
   box-sizing: border-box;
-  background-color: #1e1e1e;
-  border: var(--w10-stroke-width, 2px) solid var(--w10-color-input-border-rest, #6d6d6d);
+  padding: 12px;
+  background-color: #1a1a1a;
+  border: var(--w10-stroke-width-thin, 1px) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
   transition: border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
 .icon-arranger-wrapper:hover {
-  border-color: var(--w10-color-input-border-hover, #a6a6a6);
+  border-color: var(--w10-color-border-strong, #6d6d6d);
 }
 
 .icon-arranger-wrapper:focus-within {
   border-color: var(--w10-color-accent, #0078d7);
 }
 
-.icon-arranger-placeholder {
+.icon-arranger-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.icon-arranger-empty {
   font-size: 14px;
+  line-height: 20px;
   color: var(--w10-color-text-tertiary, #a6a6a6);
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.icon-arranger-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.icon-arranger-meta {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+}
+
+.icon-arranger-add {
+  flex: 0 0 auto;
+}
+
+.icon-arranger-add-icon {
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1;
 }
 
 /* 图标卡片 */
@@ -442,37 +527,44 @@ body {
   pointer-events: none;
 }
 
-/* 卡片删除按钮 */
+/* 卡片移除按钮 */
 .icon-card-delete {
   position: absolute;
-  top: -8px;
-  right: -8px;
+  top: 2px;
+  right: 2px;
   z-index: 2;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   padding: 0;
   margin: 0;
-  display: none;
+  display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  background-color: var(--w10-color-error-strong, #e81123);
+  background-color: transparent;
   border: none;
   border-radius: var(--w10-radius-none, 0);
-  color: #ffffff;
-  font-family: var(--w10-font-family, "Segoe UI", sans-serif);
-  font-size: 12px;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  font-family: "Segoe UI", sans-serif;
+  font-size: 13px;
   line-height: 1;
   cursor: pointer;
+  opacity: 0.7;
+  transition:
+    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
 .icon-card:hover .icon-card-delete,
 .icon-card:focus-within .icon-card-delete {
-  display: flex;
+  color: var(--w10-color-text-primary, #ffffff);
+  opacity: 1;
 }
 
 .icon-card-delete:hover {
-  background-color: var(--w10-color-error-hover, #f13a4a);
+  background-color: var(--w10-color-error-strong, #e81123);
+  color: #ffffff;
 }
 
 .icon-card-delete:active {
@@ -484,51 +576,6 @@ body {
 }
 
 .icon-card-delete:focus-visible {
-  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
-  outline-offset: 1px;
-}
-
-/* 添加按钮 */
-.icon-arranger-add {
-  width: 48px;
-  height: 48px;
-  flex-shrink: 0;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  background: transparent;
-  border: var(--w10-stroke-width, 2px) dashed var(--w10-color-border-strong, #6d6d6d);
-  border-radius: var(--w10-radius-none, 0);
-  color: var(--w10-color-text-secondary, #c5c5c5);
-  font-family: "Segoe UI", sans-serif;
-  font-size: 24px;
-  font-weight: 300;
-  line-height: 1;
-  cursor: default;
-  transition:
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
-}
-
-.icon-arranger-add:hover {
-  border-color: var(--w10-color-accent, #006eca);
-  color: var(--w10-color-accent, #006eca);
-  background-color: var(--w10-color-reveal-bg, rgba(255, 255, 255, 0.06));
-}
-
-.icon-arranger-add:active {
-  background-color: var(--w10-color-control-fill-pressed, #1f1f1f);
-}
-
-.icon-arranger-add:focus {
-  outline: none;
-}
-
-.icon-arranger-add:focus-visible {
   outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
   outline-offset: 1px;
 }
@@ -577,6 +624,15 @@ body {
   box-sizing: border-box;
   scrollbar-width: thin;
   scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
+}
+
+.icon-picker-empty {
+  grid-column: 1 / -1;
+  padding: 24px 12px;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
 }
 
 .icon-picker-grid::-webkit-scrollbar {

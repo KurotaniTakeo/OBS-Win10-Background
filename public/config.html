@@ -151,19 +151,40 @@
                     </div>
 
                     <div class="config-section">
-                        <label class="config-label">顶部Logo Icon</label>
-                        <div id="logo-icon-arranger"></div>
+                        <label class="config-label">
+                            <div class="config-toggle">
+                                <span>顶部 Logo 图标</span>
+                                <button class="toggle-switch active" type="button" id="toggle-logo-icon" aria-pressed="true" aria-label="显示顶部 Logo 图标"></button>
+                            </div>
+                        </label>
+                        <div class="collapsible-content" id="logo-icon-details">
+                            <div id="logo-icon-picker"></div>
+                        </div>
                     </div>
 
                     <div class="config-section">
-                        <label class="config-label">导航栏Icon</label>
-                        <div id="nav-icons-arranger"></div>
-                        <div class="config-hint">拖拽卡片可调整顺序，不建议超过7个icon</div>
+                        <label class="config-label">
+                            <div class="config-toggle">
+                                <span>导航栏图标</span>
+                                <button class="toggle-switch active" type="button" id="toggle-nav-icons" aria-pressed="true" aria-label="显示导航栏图标"></button>
+                            </div>
+                        </label>
+                        <div class="collapsible-content" id="nav-icons-details">
+                            <div id="nav-icons-arranger"></div>
+                            <div class="config-hint">点击“添加图标”选择，拖动可调整顺序，建议不超过 7 个</div>
+                        </div>
                     </div>
 
                     <div class="config-section">
-                        <label class="config-label">底部Icon</label>
-                        <div id="bottom-icon-arranger"></div>
+                        <label class="config-label">
+                            <div class="config-toggle">
+                                <span>底部图标</span>
+                                <button class="toggle-switch active" type="button" id="toggle-bottom-icon" aria-pressed="true" aria-label="显示底部图标"></button>
+                            </div>
+                        </label>
+                        <div class="collapsible-content" id="bottom-icon-details">
+                            <div id="bottom-icon-picker"></div>
+                        </div>
                     </div>
                 </div>
 

@@ -186,7 +186,8 @@ class W10ColorPicker {
 
     const popup = document.createElement("div");
     popup.id = `${this.native.id}-color-picker-popup`;
-    popup.className = "w10-color-picker__popup w10-popup";
+    popup.className =
+      "w10-color-picker__popup w10-popup w10-flyout__surface w10-flyout__surface--acrylic";
     popup.setAttribute("role", "dialog");
     popup.setAttribute("aria-label", "选择颜色");
     popup.tabIndex = -1;

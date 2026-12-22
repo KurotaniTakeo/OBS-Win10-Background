@@ -17,6 +17,9 @@ class EventBinder {
     this.bindToggle("toggle-titlebar", "showTitleBar");
     this.bindToggle("toggle-footer-bar", "showFooterBar");
     this.bindToggle("toggle-titlebar-font", "enableTitleBarFont");
+    this.bindToggle("toggle-logo-icon", "showLogoIcon");
+    this.bindToggle("toggle-nav-icons", "showNavIcons");
+    this.bindToggle("toggle-bottom-icon", "showBottomIcon");
     this.bindPanelControls();
     this.bindNavCollapse();
     this.bindNavSwitching();
@@ -192,12 +195,12 @@ class EventBinder {
   }
 
   bindIconSettings() {
-    this.iconPicker.createArranger("logo-icon-arranger", "logoIcon", {
-      maxIcons: 1,
+    this.iconPicker.createSinglePicker("logo-icon-picker", "logoIcon", {
+      defaultCode: "E700",
     });
     this.iconPicker.createArranger("nav-icons-arranger", "navIconsBlack");
-    this.iconPicker.createArranger("bottom-icon-arranger", "bottomIcon", {
-      maxIcons: 1,
+    this.iconPicker.createSinglePicker("bottom-icon-picker", "bottomIcon", {
+      defaultCode: "E713",
     });
   }
 
@@ -467,21 +470,30 @@ class EventBinder {
   bindToggle(toggleId, configKey) {
     const toggle = document.getElementById(toggleId);
     if (toggle) {
-      const collapsibleId =
-        configKey === "showTitleBar"
-          ? "titlebar-details"
-          : configKey === "enableTitleBarFont"
-            ? "titlebar-font-details"
-            : null;
+      const collapsibleMap = {
+        showTitleBar: "titlebar-details",
+        enableTitleBarFont: "titlebar-font-details",
+        showLogoIcon: "logo-icon-details",
+        showNavIcons: "nav-icons-details",
+        showBottomIcon: "bottom-icon-details",
+      };
+      const collapsibleId = collapsibleMap[configKey] || null;
+      const syncCollapsedState = () => {
+        if (!collapsibleId) return;
+        const collapsible = document.getElementById(collapsibleId);
+        if (!collapsible) return;
+        const collapsed = !this.configManager.config[configKey];
+        collapsible.classList.toggle("collapsed", collapsed);
+        const section = toggle.closest(".config-section");
+        if (section) section.classList.toggle("is-collapsed", collapsed);
+      };
 
       if (this.configManager.config[configKey]) {
         toggle.classList.add("active");
       } else if (collapsibleId) {
-        const collapsible = document.getElementById(collapsibleId);
-        if (collapsible) {
-          collapsible.classList.add("collapsed");
-        }
+        toggle.classList.remove("active");
       }
+      syncCollapsedState();
       toggle.setAttribute("aria-pressed", String(toggle.classList.contains("active")));
 
       toggle.addEventListener("click", (e) => {
@@ -492,16 +504,7 @@ class EventBinder {
         this.configManager.config[configKey] =
           toggle.classList.contains("active");
 
-        if (collapsibleId) {
-          const collapsible = document.getElementById(collapsibleId);
-          if (collapsible) {
-            if (this.configManager.config[configKey]) {
-              collapsible.classList.remove("collapsed");
-            } else {
-              collapsible.classList.add("collapsed");
-            }
-          }
-        }
+        syncCollapsedState();
 
         this.configManager.scheduleSaveConfig();
       });
