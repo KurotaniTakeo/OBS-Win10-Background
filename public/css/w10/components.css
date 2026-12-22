@@ -1245,12 +1245,15 @@
   box-shadow: var(--w10-shadow-2);
 }
 
-/* Acrylic 材质（简化为单元素实现，含无 backdrop-filter / 减少透明度回退） */
+/* Acrylic 材质（单元素近似：底色 + 噪点 + backdrop-filter）
+ * 组件规则默认消费 --w10-color-acrylic-* 语义 token；项目可在具体表面声明
+ * 局部变量 --w10-acrylic-in-app-tint / --w10-acrylic-transient-tint 及对应
+ * -fallback 来调整透明度与回退色，不改变通用 token 语义。 */
 .w10-card--acrylic,
 .w10-flyout__surface--acrylic,
 .w10-popover__surface--acrylic {
   isolation: isolate;
-  background-color: var(--w10-color-acrylic-in-app);
+  background-color: var(--w10-acrylic-in-app-tint, var(--w10-color-acrylic-in-app));
   background-image: var(--w10-noise);
   background-repeat: repeat;
   background-size: 128px 128px;
@@ -1262,15 +1265,21 @@
 .w10-flyout__surface--acrylic,
 .w10-popover__surface--acrylic {
   border-color: var(--w10-color-border-transient);
-  background-color: var(--w10-color-acrylic-transient);
+  background-color: var(--w10-acrylic-transient-tint, var(--w10-color-acrylic-transient));
   box-shadow: var(--w10-shadow-flyout);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .w10-card--acrylic,
+  .w10-card--acrylic {
+    background-color: var(--w10-acrylic-in-app-fallback, var(--w10-color-acrylic-fallback));
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   .w10-flyout__surface--acrylic,
   .w10-popover__surface--acrylic {
-    background-color: var(--w10-color-acrylic-fallback);
+    background-color: var(--w10-acrylic-transient-fallback, var(--w10-color-acrylic-fallback-transient));
     background-image: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -1278,10 +1287,16 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .w10-card--acrylic,
+  .w10-card--acrylic {
+    background-color: var(--w10-acrylic-in-app-fallback, var(--w10-color-acrylic-fallback));
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
   .w10-flyout__surface--acrylic,
   .w10-popover__surface--acrylic {
-    background-color: var(--w10-color-acrylic-fallback);
+    background-color: var(--w10-acrylic-transient-fallback, var(--w10-color-acrylic-fallback-transient));
     background-image: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

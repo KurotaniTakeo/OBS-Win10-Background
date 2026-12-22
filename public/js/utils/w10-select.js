@@ -335,7 +335,7 @@ class W10ProfileSelect {
     const popup = document.createElement("div");
     popup.id = this._listboxId;
     popup.className =
-      "w10-select__popup w10-popup w10-select__popup--medium w10-select__popup--motion";
+      "w10-select__popup w10-popup w10-select__popup--medium w10-select__popup--motion w10-flyout__surface w10-flyout__surface--acrylic";
     popup.setAttribute("role", "listbox");
     popup.setAttribute("aria-label", "当前配置");
     popup.tabIndex = -1;

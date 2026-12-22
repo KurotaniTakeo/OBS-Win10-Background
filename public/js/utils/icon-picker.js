@@ -1621,7 +1621,8 @@ class IconPicker {
     this.closePicker();
 
     const picker = document.createElement("div");
-    picker.className = "icon-picker-popover w10-popup";
+    picker.className =
+      "icon-picker-popover w10-popup w10-popover__surface w10-popover__surface--acrylic";
     picker.setAttribute("role", "dialog");
     picker.setAttribute("aria-label", "选择图标");
     picker.tabIndex = -1;

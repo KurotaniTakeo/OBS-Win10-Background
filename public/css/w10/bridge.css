@@ -54,6 +54,25 @@
 }
 
 /* ==========================================================================
+   Acrylic 项目级局部参数（不修改通用 token 语义）
+   ========================================================================== */
+:root {
+  /* 左侧导航：半透明深色 + 噪点 + backdrop-filter，透出 .config-layout 的环境光 */
+  --w10-config-acrylic-nav-tint: rgba(24, 24, 24, 0.68);
+  --w10-config-acrylic-nav-fallback: #1a1a1a;
+  /* 浮层（配置下拉 / 图标选择器）：可见背景模糊，同时保持文字与图标清晰 */
+  --w10-config-acrylic-popup-tint: rgba(30, 30, 30, 0.68);
+  --w10-config-acrylic-popup-fallback: #2b2b2b;
+}
+
+/* 仅覆盖启用了组件库丙烯酸修饰类的下拉与图标选择器浮层 */
+.w10-select__popup.w10-flyout__surface--acrylic,
+.icon-picker-popover.w10-popover__surface--acrylic {
+  --w10-acrylic-transient-tint: var(--w10-config-acrylic-popup-tint);
+  --w10-acrylic-transient-fallback: var(--w10-config-acrylic-popup-fallback);
+}
+
+/* ==========================================================================
    对话框（.app-modal*）
    ========================================================================== */
 @keyframes appModalBackdropIn {
