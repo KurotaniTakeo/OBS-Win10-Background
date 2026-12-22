@@ -27,6 +27,7 @@ class ConfigManager {
       themeColor: "#006eca",
       sidebarBgColor: "#1a1a1a",
       showTitleBar: true,
+      showFooterBar: true,
       enableTitleBarFont: true,
       logoIcon: "",
       navIconsBlack: "",
@@ -34,7 +35,7 @@ class ConfigManager {
       windowTitle: "OBS Windows 10 Background",
       windowTitleFont:
         "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-      windowTitleFontSize: 22,
+      windowTitleFontSize: 14,
       titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
       titleBarButtonVisibility: {
         minimize: true,
@@ -393,7 +394,7 @@ class ConfigManager {
     if (windowTitleFont) windowTitleFont.value = c.windowTitleFont || "";
 
     const windowTitleFontSize = get("window-title-font-size-input");
-    if (windowTitleFontSize) windowTitleFontSize.value = c.windowTitleFontSize || 22;
+    if (windowTitleFontSize) windowTitleFontSize.value = c.windowTitleFontSize || 14;
 
     const toggleTitlebar = get("toggle-titlebar");
     if (toggleTitlebar) {
@@ -409,6 +410,13 @@ class ConfigManager {
       toggleTitlebarFont.setAttribute("aria-pressed", String(!!c.enableTitleBarFont));
       const fontDetails = get("titlebar-font-details");
       if (fontDetails) fontDetails.classList.toggle("collapsed", !c.enableTitleBarFont);
+    }
+
+    const toggleFooterBar = get("toggle-footer-bar");
+    if (toggleFooterBar) {
+      const showFooterBar = c.showFooterBar !== false;
+      toggleFooterBar.classList.toggle("active", showFooterBar);
+      toggleFooterBar.setAttribute("aria-pressed", String(showFooterBar));
     }
 
     console.log("🔄 配置项 UI 已同步");

@@ -11,6 +11,7 @@
     themeColor: "#006eca",
     sidebarBgColor: "#1a1a1a",
     showTitleBar: true,
+    showFooterBar: true,
     enableTitleBarFont: true,
     logoIcon: "",
     navIconsBlack: "",
@@ -18,7 +19,7 @@
     windowTitle: "OBS Windows 10 Background",
     windowTitleFont:
       "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-    windowTitleFontSize: 22,
+    windowTitleFontSize: 14,
     titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
     titleBarButtonVisibility: {
       minimize: true,

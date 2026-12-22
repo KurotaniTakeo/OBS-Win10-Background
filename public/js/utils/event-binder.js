@@ -15,6 +15,7 @@ class EventBinder {
     this.bindWindowTitleSettings();
     this.bindTitleBarButtonSettings();
     this.bindToggle("toggle-titlebar", "showTitleBar");
+    this.bindToggle("toggle-footer-bar", "showFooterBar");
     this.bindToggle("toggle-titlebar-font", "enableTitleBarFont");
     this.bindPanelControls();
     this.bindNavCollapse();
@@ -229,7 +230,7 @@ class EventBinder {
     );
     if (windowTitleFontSizeInput) {
       windowTitleFontSizeInput.value =
-        this.configManager.config.windowTitleFontSize || 22;
+        this.configManager.config.windowTitleFontSize || 14;
       windowTitleFontSizeInput.addEventListener("change", (e) => {
         this.configManager.config.windowTitleFontSize = parseInt(
           e.target.value,

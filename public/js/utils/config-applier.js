@@ -22,7 +22,7 @@ class ConfigApplier {
     if (config.fontFamily) {
       document.body.style.fontFamily = config.fontFamily;
 
-      // 应用到配置面板的所有文本元素（除了图标）
+      // 场景页图标的字体由 CSS 统一控制，这里只处理配置面板
       const configPanel = document.querySelector(".config-panel");
       if (configPanel) {
         configPanel.style.fontFamily = config.fontFamily;
@@ -92,6 +92,7 @@ class ConfigApplier {
 
     // 应用可见性设置
     ConfigApplier.setVisibility(".title-bar", config.showTitleBar);
+    ConfigApplier.setVisibility(".footer-bar", config.showFooterBar !== false);
 
     // 应用icon配置
     const logoIcon = document.getElementById("logo-icon");
@@ -117,9 +118,17 @@ class ConfigApplier {
         if (config.windowTitleFont) {
           windowTitle.style.fontFamily = config.windowTitleFont;
         }
-        if (config.windowTitleFontSize) {
-          windowTitle.style.fontSize = config.windowTitleFontSize + "px";
+        // 标题栏高度随画布缩放；字号按 1080p 设计尺寸换算，并限制在可读且不撑破标题栏的范围内
+        var configuredTitleSize = Number(config.windowTitleFontSize);
+        if (!isFinite(configuredTitleSize) || configuredTitleSize <= 0) {
+          configuredTitleSize = 14;
         }
+        var fittedTitleSize = Math.min(
+          18,
+          Math.max(11, configuredTitleSize),
+        );
+        windowTitle.style.fontSize =
+          "calc(" + fittedTitleSize + "px * var(--scene-scale, 1))";
       } else {
         windowTitle.style.fontFamily = "";
         windowTitle.style.fontSize = "";
@@ -160,22 +169,7 @@ class ConfigApplier {
         --theme-color-soft: ${softColor};
         --theme-color-shadow: ${shadowColor};
         --theme-text-color: ${textColor};
-      }
-      
-      .sidebar {
-        --sidebar-bg: ${ColorUtils.hexToRgba(color, 0.95)};
-        --sidebar-border: ${color};
-        border-right: 2px solid ${color};
-      }
-      
-      .logo-placeholder {
-        background: linear-gradient(135deg, ${color} 0%, ${darkColor} 100%);
-        border-bottom: 2px solid ${color};
-        color: ${textColor};
-      }
-      
-      .info-content {
-        color: ${color};
+        --logo-fg: ${textColor};
       }
       
       .config-header,
@@ -185,10 +179,6 @@ class ConfigApplier {
       
       .config-header-close {
         color: ${textColor};
-      }
-      
-      .footer-bar {
-        background: linear-gradient(90deg, ${color} 0%, transparent 100%);
       }
       
       .music-visualizer .bar {
@@ -205,35 +195,29 @@ class ConfigApplier {
    */
   static applySidebarBgColor(color) {
     const sidebar = document.querySelector(".sidebar");
-    if (sidebar) {
-      sidebar.style.backgroundColor = color;
-    }
+    if (!sidebar) return;
 
-    const brightness = ColorUtils.getColorBrightness(color);
-    const iconColor = brightness > 180 ? "#000000" : "#ffffff";
+    const normalizedColor = String(color || "").startsWith("#")
+      ? color
+      : ColorUtils.rgbToHex(String(color || ""));
+    const brightness = ColorUtils.getColorBrightness(normalizedColor);
+    const iconColor = brightness > 180 ? "#111111" : "#f5f5f5";
+    const iconRgb = ColorUtils.hexToRgb(iconColor);
+    const sidebarRgb = ColorUtils.hexToRgb(normalizedColor);
 
-    const navIcons = document.querySelectorAll(
-      ".nav-icon-btn, .bottom-icon-container",
+    // 颜色统一通过 CSS 变量下发，图标透明度、悬停与激活态由样式表控制
+    sidebar.style.setProperty("--sidebar-bg", normalizedColor);
+    sidebar.style.setProperty(
+      "--sidebar-bg-rgb",
+      `${sidebarRgb.r}, ${sidebarRgb.g}, ${sidebarRgb.b}`,
     );
-    navIcons.forEach((icon) => {
-      icon.style.color = iconColor;
-      const infoContent = icon.querySelector(".info-content");
-      if (infoContent) {
-        infoContent.style.color = iconColor;
-      }
-    });
+    sidebar.style.setProperty("--sidebar-fg", iconColor);
+    sidebar.style.setProperty(
+      "--sidebar-fg-rgb",
+      `${iconRgb.r}, ${iconRgb.g}, ${iconRgb.b}`,
+    );
 
-    const infoBoxes = document.querySelectorAll(".info-box .info-content");
-    infoBoxes.forEach((box) => {
-      box.style.color = iconColor;
-    });
-
-    const logoIcon = document.querySelector(".logo-placeholder");
-    if (logoIcon) {
-      logoIcon.style.color = brightness > 200 ? "#000000" : "#ffffff";
-    }
-
-    console.log(`🎨 侧栏背景色已应用: ${color}, Icon颜色: ${iconColor}`);
+    console.log(`🎨 侧栏背景色已应用: ${normalizedColor}, Icon颜色: ${iconColor}`);
   }
 
   /**
@@ -279,30 +263,10 @@ class ConfigApplier {
 
     icons.forEach((icon, index) => {
       const button = document.createElement("button");
+      button.type = "button";
       button.className = "nav-icon-btn";
       button.id = `nav-icon-dynamic-${index}`;
       button.textContent = ConfigApplier._decodeHtmlEntity(icon);
-      button.style.fontFamily = "'Segoe MDL2 Assets', 'Segoe UI', sans-serif";
-      button.style.fontSize = "36px";
-      button.style.color = "#ffffff";
-      button.style.backgroundColor = "transparent";
-      button.style.border = "none";
-      button.style.cursor = "pointer";
-      button.style.width = "80px";
-      button.style.height = "80px";
-      button.style.display = "flex";
-      button.style.alignItems = "center";
-      button.style.justifyContent = "center";
-      button.style.transition = "all 0.2s ease";
-      button.style.borderRadius = "0";
-
-      button.addEventListener("mouseenter", () => {
-        button.style.backgroundColor = "rgba(0, 212, 255, 0.1)";
-      });
-      button.addEventListener("mouseleave", () => {
-        button.style.backgroundColor = "transparent";
-      });
-
       container.appendChild(button);
     });
 
@@ -322,18 +286,21 @@ class ConfigApplier {
         code: "E921",
         entity: "&#xE921;",
         title: "Minimize",
+        svg: '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0 5h10" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
       },
       {
         key: "maximize",
         code: "E923",
         entity: "&#xE923;",
         title: "Maximize/Restore",
+        svg: '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
       },
       {
         key: "close",
         code: "E8BB",
         entity: "&#xE8BB;",
         title: "Close",
+        svg: '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0.5 0.5l9 9M9.5 0.5l-9 9" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
       },
     ];
   }
@@ -422,10 +389,11 @@ class ConfigApplier {
       if (!visibility[def.key]) return;
 
       const button = document.createElement("button");
+      button.type = "button";
       button.className = "control-button";
       button.id = `titlebar-btn-${def.key}`;
       button.dataset.action = def.key;
-      button.innerHTML = def.entity;
+      button.innerHTML = def.svg || def.entity;
       button.title = def.title;
 
       controlButtons.appendChild(button);

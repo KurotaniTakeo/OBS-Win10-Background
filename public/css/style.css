@@ -1,899 +1,374 @@
-/* --- 全局样式重置 --- */
-body,
-html {
+/* ==========================================================================
+   OBS 场景页
+   基准画布 1920×1080：侧栏 80px、顶栏 45px，剩余直播区域 1840×1035（16:9）。
+   所有外框尺寸由 scene-layout.js 写入的 CSS 变量驱动。
+   ========================================================================== */
+
+:root {
+  --scene-scale: 1;
+  --sidebar-w: 80px;
+  --titlebar-h: 45px;
+  --live-x: 80px;
+  --live-y: 45px;
+  --live-w: 1840px;
+  --live-h: 1035px;
+  --scene-hairline: 1px;
+
+  --theme-color: #006eca;
+  --theme-color-dark: #005ab6;
+  --logo-fg: #ffffff;
+
+  --sidebar-bg: #1a1a1a;
+  --sidebar-bg-rgb: 26, 26, 26;
+  --sidebar-fg: #f5f5f5;
+  --sidebar-fg-rgb: 245, 245, 245;
+  --scene-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2' intercept='-0.5'/%3E%3CfeFuncG type='linear' slope='2' intercept='-0.5'/%3E%3CfeFuncB type='linear' slope='2' intercept='-0.5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 100vh;
-  overflow: hidden;
-  font-family:
-    "Segoe UI",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Helvetica Neue",
-    sans-serif;
-  background-color: transparent;
-  font-size: 18px;
-}
-
-/* Remove all shadow effects globally */
-* {
-  box-shadow: none !important;
-}
-
-.title-bar {
-  position: fixed;
-  top: 0;
-  left: 80px;
-  right: 0;
-  height: 60px;
-  background-color: #2d2d2d;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0 15px;
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  z-index: 99;
-  transform: translateY(0);
-  opacity: 1;
-  transition:
-    transform 0.25s ease,
-    opacity 0.25s ease;
-}
-
-.title-bar.hidden {
-  transform: translateY(-100%);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.title-bar .title {
-  color: white;
-  font-family:
-    "Segoe UI",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Helvetica Neue",
-    sans-serif;
-  font-size: 14px;
-  font-weight: 500;
-  flex: 1;
-  margin-right: 10px;
-  margin-left: 20px;
-}
-
-.title-bar .control-buttons {
-  display: flex;
-  gap: 15px;
-}
-
-.title-bar .control-button {
-  width: 40px;
-  height: 40px;
-  background: none;
-  border: none;
-  color: white;
-  font-size: 24px;
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
-  font-weight: 400;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.2s ease;
-  line-height: 1;
-}
-
-.title-bar .control-button:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-/* --- 主要容器 --- */
-.background-container {
-  width: calc(100% - 80px);
-  height: calc(100% - 60px);
-  background-color: transparent;
-  position: fixed;
-  overflow: hidden;
-  margin-top: 60px;
-  margin-left: 80px;
-  top: 0;
-  left: 0;
-  transition:
-    margin-top 0.25s ease,
-    height 0.25s ease;
-}
-
-body.titlebar-hidden .background-container {
   height: 100%;
-  margin-top: 0;
+  overflow: hidden;
+  background-color: transparent;
 }
 
-/* --- 左侧导航栏（NavigationView风格，改为正方形按钮） --- */
+body {
+  position: relative;
+  font-family:
+    "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI",
+    "Microsoft YaHei UI", "Microsoft YaHei", -apple-system,
+    BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  font-size: calc(14px * var(--scene-scale));
+  color: #f3f3f3;
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* --- 直播画面透明区域（不添加边框、圆角、阴影或任何覆盖物） --- */
+.live-area {
+  position: fixed;
+  left: var(--live-x);
+  top: var(--live-y);
+  width: var(--live-w);
+  height: var(--live-h);
+  background: transparent;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* --- 页面底部装饰条（可在外观设置中关闭） --- */
+.footer-bar {
+  position: fixed;
+  left: var(--sidebar-w);
+  right: 0;
+  bottom: 0;
+  height: calc(6px * var(--scene-scale));
+  background: linear-gradient(90deg, var(--theme-color) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 30;
+}
+
+/* --- 左侧导航栏 --- */
 .sidebar {
   position: fixed;
   top: 0;
   left: 0;
-  width: 80px;
-  height: 100vh;
-  background-color: #1a1a1a;
+  width: var(--sidebar-w);
+  height: 100%;
+  background-color: var(--sidebar-bg);
+  /* 与配置页导航一致的亚克力观感：主题环境光 + 细噪点 */
+  background-image:
+    var(--scene-noise),
+    linear-gradient(
+      rgba(var(--sidebar-bg-rgb), 0.72),
+      rgba(var(--sidebar-bg-rgb), 0.72)
+    ),
+    radial-gradient(
+      ellipse calc(380px * var(--scene-scale)) calc(340px * var(--scene-scale))
+        at calc(24px * var(--scene-scale)) 10%,
+      var(--theme-color-shadow, rgba(0, 110, 202, 0.4)) 0%,
+      rgba(0, 0, 0, 0) 70%
+    ),
+    radial-gradient(
+      circle calc(300px * var(--scene-scale))
+        at calc(120px * var(--scene-scale)) 82%,
+      var(--theme-color-soft, rgba(0, 110, 202, 0.36)) 0%,
+      rgba(0, 0, 0, 0) 72%
+    ),
+    radial-gradient(
+      circle calc(240px * var(--scene-scale))
+        at calc(110px * var(--scene-scale)) 46%,
+      rgba(255, 255, 255, 0.07) 0%,
+      rgba(255, 255, 255, 0) 72%
+    );
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-size:
+    calc(128px * var(--scene-scale)) calc(128px * var(--scene-scale)),
+    auto,
+    auto,
+    auto,
+    auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  border-right: 2px solid #006eca;
-  z-index: 100;
-  transition:
-    background-color 0.3s ease,
-    border-color 0.3s ease;
+  border-right: var(--scene-hairline) solid
+    rgba(var(--sidebar-fg-rgb), 0.07);
+  box-shadow: inset calc(-1px * var(--scene-scale)) 0 0 rgba(0, 0, 0, 0.24);
+  z-index: 20;
 }
 
 .logo-placeholder {
+  flex: 0 0 auto;
   width: 100%;
-  height: 60px;
-  background: linear-gradient(135deg, #006eca 0%, #005ab6 100%);
-  color: #ffffff;
-  font-size: 32px;
-  font-weight: 600;
+  height: var(--titlebar-h);
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(
+    145deg,
+    var(--theme-color) 0%,
+    var(--theme-color-dark) 100%
+  );
+  color: var(--logo-fg);
+  opacity: 1;
+  font-family: "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif;
+  font-size: calc(24px * var(--scene-scale));
+  font-weight: 400;
+  line-height: 1;
   display: flex;
-  justify-content: center;
   align-items: center;
-  border-bottom: 2px solid #006eca;
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
-  transition:
-    border-color 0.3s ease,
-    color 0.3s ease;
+  justify-content: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-.info-box {
-  width: 100%;
-  height: 80px;
-  padding: 0;
-  text-align: center;
-  color: #ffffff;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  transition: background-color 0.2s ease;
+.nav-icons-container {
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
+  width: 100%;
+  padding-top: 0;
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.nav-icon-btn {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  height: calc(52px * var(--scene-scale));
+  margin: 0;
+  padding: 0 calc(3px * var(--scene-scale)) 0 0;
+  border: none;
+  border-left: calc(3px * var(--scene-scale)) solid transparent;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--sidebar-fg);
+  opacity: 0.64;
+  font-family: "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif;
+  font-size: calc(26px * var(--scene-scale));
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.nav-icon-btn + .nav-icon-btn {
+  margin-top: calc(4px * var(--scene-scale));
+}
+
+.nav-icon-btn:hover {
+  background-color: rgba(var(--sidebar-fg-rgb), 0.06);
+  opacity: 0.92;
+}
+
+.nav-icon-btn:active {
+  background-color: rgba(var(--sidebar-fg-rgb), 0.09);
+}
+
+.nav-icon-btn:first-child {
+  background-color: rgba(var(--sidebar-fg-rgb), 0.08);
+  border-left-color: var(--theme-color);
+  opacity: 1;
+}
+
+.nav-icon-btn:first-child:hover {
+  background-color: rgba(var(--sidebar-fg-rgb), 0.11);
+}
+
+.info-box-2 {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: calc(8px * var(--scene-scale));
+  background-color: transparent;
+}
+
+.bottom-icon-container {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  height: calc(52px * var(--scene-scale));
+  margin: 0;
+  padding: 0 calc(3px * var(--scene-scale)) 0 0;
+  border: none;
+  border-left: calc(3px * var(--scene-scale)) solid transparent;
+  background-color: transparent;
+  color: var(--sidebar-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    opacity 0.15s ease;
 }
 
-.info-box:hover {
-  background-color: rgba(255, 255, 255, 0.06);
+.bottom-icon-container:hover {
+  background-color: rgba(var(--sidebar-fg-rgb), 0.06);
 }
 
-.info-title {
-  display: none;
+.bottom-icon-container:active {
+  background-color: rgba(var(--sidebar-fg-rgb), 0.09);
 }
 
 .info-content {
   display: block;
-  font-size: 36px;
-  font-weight: 600;
-  margin-top: 0;
-  color: #ffffff;
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
-  line-height: 1;
-  transition: color 0.3s ease;
-}
-.info-box-2 {
-  width: 100%;
-  flex-grow: 1;
-  background-color: transparent;
-  margin-top: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-/* 动态导航icon容器 */
-.nav-icons-container {
-  display: flex;
-  flex-direction: column;
-  width: 80px;
-  gap: 0;
-}
-
-.nav-icon-btn {
-  width: 80px;
-  height: 80px;
-  padding: 0;
   margin: 0;
-  border: none;
-  background-color: transparent;
-  color: #ffffff;
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
-  font-size: 36px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  border-radius: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.nav-icon-btn:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
-/* 底部icon容器 */
-.bottom-icon-container {
-  width: 80px;
-  height: 80px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: transparent;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  margin-top: auto;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  transition:
-    background-color 0.2s ease,
-    color 0.3s ease;
-}
-
-.bottom-icon-container:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
-.bottom-icon-container:active {
-  background-color: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font-family: "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif;
+  font-size: calc(24px * var(--scene-scale));
+  font-weight: 400;
+  line-height: 1;
 }
 
 .bottom-icon-container .info-content {
-  font-size: 36px;
-  color: #ffffff;
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
-  transition: color 0.3s ease;
+  opacity: 0.64;
+  transition: opacity 0.15s ease;
 }
 
-/* --- 底部装饰条 --- */
-.footer-bar {
+.bottom-icon-container:hover .info-content {
+  opacity: 0.92;
+}
+
+/* --- 顶部标题栏 --- */
+.title-bar {
   position: fixed;
-  bottom: 0;
-  left: 80px;
+  top: 0;
+  left: var(--sidebar-w);
   right: 0;
-  height: 6px;
-  background: linear-gradient(90deg, #006eca 0%, transparent 100%);
-  z-index: 98;
-}
-
-/* --- 配置面板（隐藏在OBS中） --- */
-.config-panel {
-  position: fixed;
-  top: 60px;
-  right: 0;
-  width: 380px;
-  height: calc(100vh - 60px);
-  background: #191919;
-  border-left: 1px solid var(--theme-color, #006eca);
-  box-shadow: -2px 0 20px rgba(0, 0, 0, 0.5);
-  overflow: hidden;
-  z-index: 10000;
-  transform: translateX(100%);
-  transition:
-    transform 0.3s ease,
-    top 0.25s ease,
-    height 0.25s ease;
-}
-
-body.titlebar-hidden .config-panel {
-  top: 0;
-  height: 100vh;
-}
-
-.config-panel-resizer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 6px;
-  height: 100%;
-  cursor: ew-resize;
-  background: transparent;
-  z-index: 10001;
-}
-
-.config-panel-resizer:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.config-panel.show {
-  transform: translateX(0);
-}
-
-.config-header {
-  position: sticky;
-  top: 0;
-  height: 60px;
-  padding: 0 16px;
-  background: linear-gradient(
-    135deg,
-    var(--theme-color, #006eca) 0%,
-    var(--theme-color-dark, #005ab6) 100%
+  height: var(--titlebar-h);
+  padding: 0 0 0 calc(24px * var(--scene-scale));
+  background-color: #202020;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.035) 0%,
+    rgba(255, 255, 255, 0) 60%
   );
-  color: #ffffff;
-  font-size: 20px;
-  font-weight: 600;
-  border-bottom: 1px solid var(--theme-color, #006eca);
-  z-index: 10;
+  border-bottom: var(--scene-hairline) solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  transition: color 0.3s ease;
-}
-
-/* 关闭按钮icon */
-.config-header-close {
-  background: transparent;
-  border: none;
+  color: #f3f3f3;
   font-family: inherit;
-  font-size: 16px;
-  cursor: pointer;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  color: #999999;
-  width: 32px;
-  height: 32px;
-  line-height: 1;
-}
-
-.config-header-close:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-}
-
-/* 配置分组样式 */
-.config-section-group {
-  border-bottom: 2px solid rgba(255, 255, 255, 0.08);
-}
-
-.config-group-title {
-  padding: 16px 20px 12px 20px;
-  font-size: 16px;
-  font-weight: 700;
-  color: #ffffff;
-  background-color: #1e1e1e;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.group-title-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI";
-  font-size: 18px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.group-title-icon:empty {
-  display: none;
-  margin: 0;
-}
-
-.config-section {
-  padding: 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.config-section:last-child {
-  border-bottom: none;
-}
-
-/* 配置提示文本 */
-.config-hint {
-  font-size: 13px;
-  color: #888888;
-  margin-top: 6px;
-  line-height: 1.4;
-}
-
-.config-label {
-  font-size: 15px;
-  font-weight: 600;
-  color: #ffffff;
-  margin-bottom: 8px;
-  display: block;
-}
-
-.config-input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 3px solid #666666;
-  border-radius: 0;
-  font-size: 15px;
-  box-sizing: border-box;
-  font-family: inherit;
-  background-color: #1e1e1e;
-  color: #ffffff;
-}
-
-.config-input:focus {
-  outline: none;
-  border-color: #666666;
-  background-color: rgb(20, 20, 20);
-  box-shadow: none;
-}
-
-/* Icon输入框特殊样式 */
-#logo-icon-input,
-#nav-icons-input,
-#bottom-icon-input,
-#titlebar-buttons-input {
-  font-family: "Segoe MDL2 Assets", monospace, "Segoe UI";
-  font-size: 20px;
-  text-align: left;
-}
-
-/* 颜色选择器容器 */
-.color-picker-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-.color-picker-value {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  background-color: #1e1e1e;
-  border: 3px solid #666666;
-  color: #ffffff;
-  font-family: monospace;
-  font-size: 14px;
-  border-radius: 0;
-  min-height: 20px;
-  cursor: default;
-}
-
-.color-picker-value:focus {
-  outline: none;
-  border-color: #666666;
-  background-color: rgb(20, 20, 20);
-  box-shadow: none;
-}
-
-.color-format-toggle {
-  width: 56px;
-  height: 44px;
-  padding: 0;
-  background-color: #2d2d2d;
-  border: 3px solid #666666;
-  border-radius: 0;
-  color: #e0e0e0;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-}
-
-.color-format-toggle:hover {
-  background-color: #3a3a3a;
-  border-color: #666666;
-  color: #ffffff;
-}
-
-.color-format-toggle:active {
-  background-color: var(--theme-color, #006eca);
-  border-color: #666666;
-  color: #ffffff;
-}
-
-.config-toggle {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #ffffff;
-}
-
-.toggle-switch {
-  width: 50px;
-  height: 26px;
-  background-color: #5a5a5a;
-  border: 3px solid #666666;
-  border-radius: 0;
-  position: relative;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  padding: 0;
-  flex-shrink: 0;
-}
-
-.toggle-switch:focus {
-  outline: none;
-}
-
-.toggle-switch.active {
-  background-color: var(--theme-color, #006eca);
-}
-
-.toggle-switch::after {
-  content: "";
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  background-color: #ffffff;
-  top: 2px;
-  left: 2px;
-  transition: left 0.2s ease;
-  border-radius: 0;
-}
-
-.toggle-switch.active::after {
-  background-color: #ffffff;
-  left: 28px;
-}
-
-.config-close {
-  position: fixed;
-  top: 20px;
-  right: 20px;
-  background: none;
-  border: none;
-  font-size: 24px;
-  cursor: pointer;
-  color: #ffffff;
-  z-index: 10001;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.2s;
-}
-
-.config-close:hover {
-  color: var(--theme-color, #006eca);
-}
-
-/* --- 配置面板保存按钮样式 --- */
-.save-config-btn {
-  width: 100%;
-  padding: 12px 16px;
-  background: var(--theme-color, #006eca);
-  color: white;
-  border: 3px solid #666666;
-  border-radius: 0;
-  font-weight: 500;
-  cursor: pointer;
-  font-size: 15px;
-  transition: all 0.2s ease;
-}
-
-.save-config-btn:hover {
-  background: var(--theme-color-dark, #005ab6);
-  border-color: #666666;
-}
-
-.save-config-btn:active {
-  opacity: 0.8;
-}
-
-.save-config-btn:focus {
-  outline: none;
-}
-/* 折叠内容 */
-.collapsible-content {
-  max-height: 1000px;
-  overflow: hidden;
-  transition:
-    max-height 0.3s ease,
-    opacity 0.3s ease;
+  z-index: 21;
   opacity: 1;
+  visibility: visible;
+  transition: opacity 0.16s ease;
 }
 
-.collapsible-content.collapsed {
-  max-height: 0;
+.title-bar.hidden {
   opacity: 0;
-}
-
-/* ========== 选项卡样式 ========== */
-.config-tabs {
-  display: flex;
-  gap: 5px;
-  flex: 1;
-}
-
-.config-tab {
-  padding: 8px 16px;
-  background: none;
-  border: none;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 15px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border-bottom: 2px solid transparent;
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.config-tab-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI";
-  font-size: 18px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.config-tab-icon:empty {
-  display: none;
-  margin: 0;
-}
-
-.config-tab:hover {
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.config-tab.active {
-  color: #ffffff;
-  border-bottom-color: #ffffff;
-}
-
-.config-tab-content {
-  display: none;
-  padding: 20px;
-  padding-bottom: 100px;
-  overflow-y: auto;
-  height: calc(100% - 60px);
-}
-
-.config-tab-content.active {
-  display: block;
-}
-
-/* 保存按钮区域 - 增加下方留白 */
-.save-config-section {
-  margin-bottom: 40px !important;
-}
-
-/* ========== 关于页面样式 ========== */
-.about-container {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  color: #e0e0e0;
-}
-
-.about-header {
-  text-align: center;
-  margin-bottom: 30px;
-  padding-bottom: 20px;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.08);
-}
-
-.about-header h2 {
-  margin: 0 0 10px 0;
-  font-size: 24px;
-  color: var(--theme-color, #006eca);
-  font-weight: 600;
-}
-
-.about-version {
-  margin: 0;
-  font-size: 14px;
-  color: #888;
-}
-
-.about-section {
-  margin-bottom: 25px;
-}
-
-.about-section h3 {
-  margin: 0 0 12px 0;
-  font-size: 16px;
-  color: #ffffff;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.about-section p {
-  margin: 8px 0;
-  font-size: 14px;
-  color: #b0b0b0;
-  line-height: 1.6;
-}
-
-.about-link {
-  color: var(--theme-color, #006eca);
-  text-decoration: none;
-  transition: color 0.2s ease;
-}
-
-.about-link:hover {
-  color: var(--theme-color-dark, #005ab6);
-  text-decoration: underline;
-}
-
-.about-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.about-btn {
-  padding: 12px 16px;
-  background: #2d2d2d;
-  border: 3px solid #666666;
-  border-radius: 0;
-  color: #e0e0e0;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.btn-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI";
-  font-size: 18px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.btn-icon:empty {
-  display: none;
-  margin: 0;
-}
-
-.about-btn:hover {
-  background: #3a3a3a;
-  border-color: #666666;
-  color: #ffffff;
-}
-
-.about-btn:active {
-  background: var(--theme-color, #006eca);
-  border-color: #666666;
-}
-
-.about-btn-danger {
-  border: 3px solid #666666;
-}
-
-.about-btn-danger:hover {
-  background: #3a3a3a;
-  border-color: #666666;
-  color: #ff6b7a;
-}
-
-.about-btn-danger:active {
-  background: #e81123;
-  border-color: #666666;
-  color: #ffffff;
-}
-
-.about-footer {
-  margin-top: auto;
-  padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  text-align: center;
-}
-
-.about-footer p {
-  margin: 0;
-  font-size: 12px;
-  color: #666;
-}
-
-/* ==================== 配置管理样式 ==================== */
-.profile-selector-wrapper {
-  position: relative;
-}
-
-.profile-selector {
-  width: 100%;
-  padding: 10px 36px 10px 12px;
-  background: #2d2d2d;
-  border: 2px solid #666666;
-  border-radius: 0;
-  color: #e0e0e0;
-  font-size: 14px;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  transition: all 0.2s ease;
-}
-
-.profile-selector:hover {
-  background: #3a3a3a;
-  border-color: #999999;
-}
-
-.profile-selector:focus {
-  outline: none;
-  border-color: var(--theme-color, #006eca);
-  background: #3a3a3a;
-}
-
-/* 下拉箭头 */
-.profile-selector-wrapper::after {
-  content: "\E70D";
-  font-family: "Segoe MDL2 Assets";
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
+  visibility: hidden;
   pointer-events: none;
-  color: #999;
-  font-size: 12px;
 }
 
-/* 配置操作按钮容器 */
-.profile-actions {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-
-/* 配置操作按钮 */
-.profile-action-btn {
-  padding: 10px 12px;
-  background: #2d2d2d;
-  border: 2px solid #666666;
-  border-radius: 0;
-  color: #e0e0e0;
-  font-size: 13px;
+.title-bar .title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0 calc(12px * var(--scene-scale)) 0 0;
+  color: rgba(255, 255, 255, 0.92);
+  font-family: inherit;
+  font-size: calc(13px * var(--scene-scale));
   font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  letter-spacing: 0.1px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title-bar .control-buttons {
+  align-self: stretch;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+}
+
+.title-bar .control-button {
+  width: calc(52px * var(--scene-scale));
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0;
+  line-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  cursor: default;
+  transition:
+    background-color 0.1s ease,
+    color 0.1s ease;
 }
 
-.profile-action-btn .btn-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI";
-  font-size: 16px;
-  line-height: 1;
+.title-bar .control-button svg {
+  display: block;
+  flex: 0 0 auto;
+  width: calc(12px * var(--scene-scale));
+  height: calc(12px * var(--scene-scale));
 }
 
-.profile-action-btn:hover:not(:disabled) {
-  background: #3a3a3a;
-  border-color: #999999;
+.title-bar .control-button:hover {
+  background-color: rgba(255, 255, 255, 0.09);
   color: #ffffff;
 }
 
-.profile-action-btn:active:not(:disabled) {
-  background: var(--theme-color, #006eca);
-  border-color: var(--theme-color, #006eca);
+.title-bar .control-button:active {
+  background-color: rgba(255, 255, 255, 0.05);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.title-bar .control-button[data-action="close"]:hover {
+  background-color: #e81123;
   color: #ffffff;
 }
 
-.profile-action-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* 删除按钮特殊样式 */
-.profile-action-btn-danger {
-  border-color: #666666;
-}
-
-.profile-action-btn-danger:hover:not(:disabled) {
-  background: #3a3a3a;
-  border-color: #999999;
-  color: #ff6b7a;
-}
-
-.profile-action-btn-danger:active:not(:disabled) {
-  background: #e81123;
-  border-color: #e81123;
+.title-bar .control-button[data-action="close"]:active {
+  background-color: #f1707a;
   color: #ffffff;
 }
