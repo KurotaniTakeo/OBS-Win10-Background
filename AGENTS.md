@@ -9,7 +9,7 @@ Plain HTML/CSS/JS frontend + a Node.js config server.
 
 ```bash
 npm install                 # needed — has adm-zip dependency
-node src/server.js          # starts on port 3000, tries up to 3010 if busy
+node src/server.js          # starts on port 18080, tries up to 18089 if busy
 ```
 
 On Windows you can also double-click `启动服务器.bat`.
@@ -81,7 +81,7 @@ Only `Ctrl+S` is implemented. The README lists older shortcuts (Ctrl+K, Esc, etc
 
 - **Segoe MDL2 Assets** font is Windows-only; icons use its unicode codepoints
 - Server auto-opens browser to `/config` on start (Cross-platform: `start`/`open`/`xdg-open`)
-- Port fallback: tries `PORT` env var, then 3000, incrementing up to 10 attempts
+- Port fallback: tries `PORT` env var, then 18080, incrementing up to 10 attempts (`EADDRINUSE` and `EACCES`)
 - No tests, no linter, no typechecker, no CI configured in this repo
 - CSS variable `background-color: transparent` is required for OBS chroma key
 - `configs/` dir and `configs/config.json` are gitignored; only `configs/config.default.json` is tracked

@@ -29,7 +29,7 @@
         window.location.protocol === "https:");
     return isHttp
       ? window.location.origin + "/api"
-      : "http://localhost:3000/api";
+      : "http://localhost:18080/api";
   }
 
   async function loadConfig() {

@@ -27,7 +27,7 @@ const { handleStaticFile } = require("./middleware/static");
 const ROOT_DIR = path.resolve(__dirname, "..");
 
 // 服务器配置
-const DEFAULT_PORT = 3000;
+const DEFAULT_PORT = 18080;
 const MAX_PORT_TRIES = 10;
 const BASE_PORT = Number(process.env.PORT) || DEFAULT_PORT;
 let currentPort = BASE_PORT;
@@ -173,6 +173,9 @@ const server = http.createServer((req, res) => {
  * @param {number} attempt - 尝试次数
  */
 function startServer(port, attempt = 0) {
+  // 清理上一次失败尝试残留的 listening 监听器，避免累积触发 MaxListeners 警告
+  server.removeAllListeners("listening");
+
   server.listen(port, () => {
     const url = `http://localhost:${port}`;
 
@@ -206,16 +209,20 @@ function startServer(port, attempt = 0) {
   });
 
   server.once("error", (error) => {
-    if (error.code === "EADDRINUSE") {
+    if (error.code === "EADDRINUSE" || error.code === "EACCES") {
       if (attempt + 1 >= MAX_PORT_TRIES) {
+        const reason =
+          error.code === "EADDRINUSE" ? "被占用" : "被系统保留或无权限";
         console.error(
-          `❌ 端口 ${port} 被占用，且已尝试 ${MAX_PORT_TRIES} 个端口仍不可用。请关闭占用端口的进程后重试。`,
+          `❌ 端口 ${port} ${reason}，且已尝试 ${MAX_PORT_TRIES} 个端口仍不可用。请关闭占用端口的进程或更换端口后重试。`,
         );
         process.exit(1);
       }
 
       const nextPort = port + 1;
-      console.warn(`⚠️ 端口 ${port} 被占用，尝试切换到 ${nextPort}...`);
+      const reason =
+        error.code === "EADDRINUSE" ? "被占用" : "被系统保留或无权限";
+      console.warn(`⚠️ 端口 ${port} ${reason}，尝试切换到 ${nextPort}...`);
       currentPort = nextPort;
       startServer(nextPort, attempt + 1);
       return;

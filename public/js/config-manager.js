@@ -13,7 +13,7 @@ class ConfigManager {
         window.location.protocol === "https:");
     const apiBaseUrl = isHttp
       ? `${window.location.origin}/api`
-      : "http://localhost:3000/api";
+      : "http://localhost:18080/api";
 
     this.apiService = new ApiService(apiBaseUrl);
     this.notificationManager = new NotificationManager();
