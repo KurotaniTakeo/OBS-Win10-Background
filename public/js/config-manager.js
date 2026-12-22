@@ -387,6 +387,7 @@ class ConfigManager {
     const toggleTitlebar = get("toggle-titlebar");
     if (toggleTitlebar) {
       toggleTitlebar.classList.toggle("active", !!c.showTitleBar);
+      toggleTitlebar.setAttribute("aria-pressed", String(!!c.showTitleBar));
       const details = get("titlebar-details");
       if (details) details.classList.toggle("collapsed", !c.showTitleBar);
     }
@@ -394,6 +395,7 @@ class ConfigManager {
     const toggleTitlebarFont = get("toggle-titlebar-font");
     if (toggleTitlebarFont) {
       toggleTitlebarFont.classList.toggle("active", !!c.enableTitleBarFont);
+      toggleTitlebarFont.setAttribute("aria-pressed", String(!!c.enableTitleBarFont));
       const fontDetails = get("titlebar-font-details");
       if (fontDetails) fontDetails.classList.toggle("collapsed", !c.enableTitleBarFont);
     }
@@ -460,14 +462,10 @@ class ConfigManager {
 
     if (renameBtn) {
       renameBtn.disabled = isDefault;
-      renameBtn.style.opacity = isDefault ? "0.5" : "1";
-      renameBtn.style.cursor = isDefault ? "not-allowed" : "pointer";
     }
 
     if (deleteBtn) {
       deleteBtn.disabled = isDefault;
-      deleteBtn.style.opacity = isDefault ? "0.5" : "1";
-      deleteBtn.style.cursor = isDefault ? "not-allowed" : "pointer";
     }
   }
 

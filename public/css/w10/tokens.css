@@ -1,0 +1,405 @@
+/* ==========================================================================
+   Windows10-UI · Tokens（纯 CSS 复刻）
+   来源参考库：D:\MyCodes\CSS test\Windows10-UI
+   参考提交：5ac845a786ab5d250bd8b6a61b8cf12166835d44 (2026-11-18)
+   参考文件：
+     packages/core/src/styles/tokens.css
+     packages/core/src/styles/themes.css
+   说明：
+     - 保留参考库的原始值层 + 语义层结构，配置页固定使用 dark 语义。
+     - 不包含全局 reset；作用域重置见 components.css。
+     - 末尾的“主题色桥接”把既有 --theme-color / --theme-text-color 系列
+       映射到组件库强调色 token，使切换主题色时按钮/开关/焦点同步变化。
+   ========================================================================== */
+
+/* --- Primitive Tokens（原始值层：不随主题变化） --- */
+:root {
+  /* 基础色板 */
+  --w10-white: #ffffff;
+  --w10-black: #000000;
+
+  --w10-gray-50: #fafafa;
+  --w10-gray-100: #f2f2f2;
+  --w10-gray-200: #e5e5e5;
+  --w10-gray-300: #cccccc;
+  --w10-gray-400: #a6a6a6;
+  --w10-gray-500: #767676;
+  --w10-gray-600: #4d4d4d;
+  --w10-gray-700: #333333;
+  --w10-gray-800: #1f1f1f;
+  --w10-gray-900: #000000;
+
+  /* 强调色（Windows 蓝 #0078D7） */
+  --w10-accent: #0078d7;
+  --w10-accent-dark1: #005a9e;
+  --w10-accent-dark2: #004578;
+  --w10-accent-dark3: #003a5c;
+  --w10-accent-light1: #2b88d8;
+  --w10-accent-light2: #5ea0ef;
+  --w10-accent-light3: #c7e0f4;
+
+  /* 语义色 */
+  --w10-success: #107c10;
+  --w10-success-light: #4cc24c;
+  --w10-warning: #d83b01;
+  --w10-warning-light: #f7630c;
+  --w10-error: #e81123;
+  --w10-error-light: #ff5a67;
+  --w10-info: #0078d7;
+
+  /* 字体 */
+  --w10-font-family:
+    "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --w10-font-size-caption: 12px;
+  --w10-font-size-body: 14px;
+  --w10-font-size-subtitle: 20px;
+  --w10-font-size-title: 28px;
+  --w10-font-size-title-large: 40px;
+  --w10-font-size-display: 68px;
+  --w10-line-height-caption: 16px;
+  --w10-line-height-body: 20px;
+  --w10-line-height-subtitle: 28px;
+  --w10-line-height-title: 36px;
+  --w10-line-height-title-large: 52px;
+  --w10-line-height-display: 92px;
+  --w10-font-weight-normal: 400;
+  --w10-font-weight-semibold: 600;
+  --w10-font-weight-light: 300;
+
+  /* 间距 */
+  --w10-space-1: 4px;
+  --w10-space-2: 8px;
+  --w10-space-3: 12px;
+  --w10-space-4: 16px;
+  --w10-space-6: 24px;
+  --w10-space-8: 32px;
+
+  /* 圆角（Win10 以直角/2px 为主） */
+  --w10-radius-none: 0;
+  --w10-radius-sm: 2px;
+  --w10-radius-md: 4px;
+
+  /* 控件尺寸 */
+  --w10-control-height-sm: 24px;
+  --w10-control-height-md: 32px;
+  --w10-control-height-lg: 40px;
+
+  /* 浮层尺寸 */
+  --w10-tooltip-max-width: 320px;
+  --w10-flyout-max-width: 400px;
+
+  /* 描边宽度 */
+  --w10-stroke-width: 2px;
+  --w10-stroke-width-thin: 1px;
+  --w10-stroke-width-control: 2px;
+
+  /* 动效 */
+  --w10-ease: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --w10-ease-in: cubic-bezier(0.7, 0, 1, 0.5);
+  --w10-ease-out: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --w10-motion-duration-faster: 80ms;
+  --w10-motion-duration-fast: 150ms;
+  --w10-motion-duration-normal: 250ms;
+  --w10-motion-duration-slow: 350ms;
+
+  /* 阴影（克制） */
+  --w10-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.14);
+  --w10-shadow-2: 0 2px 6px rgba(0, 0, 0, 0.16);
+  --w10-shadow-3: 0 4px 12px rgba(0, 0, 0, 0.18);
+  --w10-shadow-4: 0 8px 24px rgba(0, 0, 0, 0.22);
+  /* 浮层：三层叠加 */
+  --w10-shadow-flyout:
+    0 2px 4px rgba(0, 0, 0, 0.3),
+    0 6px 14px rgba(0, 0, 0, 0.2),
+    0 14px 38px rgba(0, 0, 0, 0.16);
+  --w10-shadow-flyout-hidden:
+    0 2px 4px rgba(0, 0, 0, 0),
+    0 6px 14px rgba(0, 0, 0, 0),
+    0 14px 38px rgba(0, 0, 0, 0);
+
+  /* 层级 */
+  --w10-z-flyout: 1000;
+  --w10-z-dialog: 1100;
+  --w10-z-tooltip: 1200;
+
+  /* Acrylic 材质 */
+  --w10-acrylic-blur: 30px;
+  --w10-acrylic-saturation: 125%;
+  --w10-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2' intercept='-0.5'/%3E%3CfeFuncG type='linear' slope='2' intercept='-0.5'/%3E%3CfeFuncB type='linear' slope='2' intercept='-0.5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+}
+
+/* Windows 缩放 125% / 150% -> 3px，175% 以上 -> 4px */
+@media (min-resolution: 1.25dppx) {
+  :root {
+    --w10-stroke-width: 3px;
+    --w10-stroke-width-thin: 2px;
+  }
+}
+
+@media (min-resolution: 1.75dppx) {
+  :root {
+    --w10-stroke-width: 4px;
+    --w10-stroke-width-thin: 2px;
+  }
+}
+
+/* --- Semantic Theme Tokens · Light（默认，供参考库完整语义保留） --- */
+:root,
+[data-w10-theme="light"] {
+  color-scheme: light;
+
+  --w10-color-bg-base: #ffffff;
+  --w10-color-bg-alt: #f2f2f2;
+  --w10-color-bg-tertiary: #e5e5e5;
+  --w10-color-bg-card: #ffffff;
+  --w10-color-acrylic-in-app: rgba(252, 252, 252, 0.85);
+  --w10-color-acrylic-transient: rgba(242, 242, 242, 0.91);
+  --w10-color-acrylic-transient-thin: rgba(252, 252, 252, 0.15);
+  --w10-color-acrylic-fallback: #f2f2f2;
+  --w10-color-acrylic-fallback-transient: #f2f2f2;
+  --w10-color-acrylic-fallback-transient-thin: #fcfcfc;
+  --w10-color-bg-acrylic: var(--w10-color-acrylic-in-app);
+  --w10-color-smoke: rgba(0, 0, 0, 0.3);
+
+  --w10-color-border-subtle: #e5e5e5;
+  --w10-color-border: #cccccc;
+  --w10-color-border-strong: #767676;
+  --w10-color-border-transient: rgba(0, 0, 0, 0.14);
+
+  --w10-color-text-primary: #000000;
+  --w10-color-text-secondary: #5d5d5d;
+  --w10-color-text-tertiary: #767676;
+  --w10-color-text-disabled: #a6a6a6;
+  --w10-color-text-on-accent: #ffffff;
+
+  --w10-color-accent: #0078d7;
+  --w10-color-accent-hover: #0067c0;
+  --w10-color-accent-pressed: #005a9e;
+  --w10-color-accent-light: #c7e0f4;
+
+  --w10-color-focus: #000000;
+
+  --w10-color-success: #107c10;
+  --w10-color-warning: #d83b01;
+  --w10-color-error: #e81123;
+  --w10-color-info: #0078d7;
+
+  --w10-color-control-fill-rest: #e1e1e1;
+  --w10-color-control-fill-hover: #e5e5e5;
+  --w10-color-control-fill-pressed: #cccccc;
+  --w10-color-control-fill-disabled: #f2f2f2;
+
+  --w10-color-control-border-rest: transparent;
+  --w10-color-control-border-hover: #999999;
+  --w10-color-control-border-pressed: #999999;
+  --w10-color-control-border-disabled: transparent;
+  --w10-color-control-pressed: #999999;
+
+  --w10-color-input-border-rest: #767676;
+  --w10-color-input-border-hover: #4d4d4d;
+  --w10-color-input-bg-focus: #ffffff;
+  --w10-color-input-text-focus: #000000;
+
+  --w10-color-combobox-border-rest: #767676;
+  --w10-color-combobox-border-hover: #4d4d4d;
+  --w10-color-combobox-fill-pressed: #cccccc;
+  --w10-color-flyout-bg: #f2f2f2;
+  --w10-color-flyout-border: var(--w10-color-border);
+  --w10-color-tooltip-bg: var(--w10-color-flyout-bg);
+  --w10-color-tooltip-border: var(--w10-color-flyout-border);
+
+  --w10-color-selection-border-rest: #767676;
+  --w10-color-selection-border-hover: #4d4d4d;
+  --w10-color-selection-border-pressed: #000000;
+  --w10-color-selection-border-disabled: #a6a6a6;
+  --w10-color-selection-bg-checked: var(--w10-color-accent);
+  --w10-color-selection-bg-checked-hover: var(--w10-color-accent-hover);
+  --w10-color-selection-bg-checked-pressed: var(--w10-color-accent-pressed);
+  --w10-color-selection-bg-checked-disabled: #a6a6a6;
+  --w10-color-selection-glyph: #ffffff;
+  --w10-color-selection-glyph-disabled: #ffffff;
+  --w10-color-selection-fill-pressed: #e5e5e5;
+  --w10-color-selection-dot-rest: #333333;
+  --w10-color-selection-dot-hover: #000000;
+  --w10-color-selection-dot-pressed: #666666;
+  --w10-color-selection-dot-disabled: #e1e1e1;
+
+  --w10-color-switch-track-off-border: #767676;
+  --w10-color-switch-track-on: var(--w10-color-accent);
+  --w10-color-switch-track-on-hover: var(--w10-color-accent-hover);
+  --w10-color-switch-track-on-pressed: var(--w10-color-accent-pressed);
+  --w10-color-switch-knob-off: #767676;
+  --w10-color-switch-knob-on: #ffffff;
+  --w10-color-switch-track-off-border-disabled: #a6a6a6;
+  --w10-color-switch-track-on-disabled: #a6a6a6;
+  --w10-color-switch-knob-off-disabled: #a6a6a6;
+  --w10-color-switch-knob-on-disabled: #ffffff;
+
+  --w10-color-spin-bg-hover: var(--w10-color-control-fill-hover);
+  --w10-color-spin-bg-pressed: var(--w10-color-control-fill-pressed);
+  --w10-color-spin-glyph: var(--w10-color-text-secondary);
+  --w10-color-spin-glyph-disabled: var(--w10-color-text-disabled);
+
+  --w10-color-slider-track: #999999;
+  --w10-color-slider-track-disabled: #cccccc;
+  --w10-color-slider-fill: var(--w10-color-accent);
+  --w10-color-slider-fill-disabled: #a6a6a6;
+  --w10-color-slider-thumb: var(--w10-color-accent);
+  --w10-color-slider-thumb-hover: var(--w10-color-text-on-accent);
+  --w10-color-slider-thumb-pressed: var(--w10-color-slider-track);
+  --w10-color-slider-thumb-disabled: #a6a6a6;
+  --w10-color-slider-thumb-border: var(--w10-color-control-border-hover);
+
+  --w10-color-rating-star-rest: #999999;
+  --w10-color-rating-star-fill: var(--w10-color-accent);
+  --w10-color-rating-star-fill-hover: var(--w10-color-accent-hover);
+  --w10-color-rating-star-fill-pressed: var(--w10-color-accent-pressed);
+  --w10-color-rating-star-disabled: #cccccc;
+  --w10-color-rating-star-fill-disabled: #a6a6a6;
+
+  --w10-color-reveal-bg: rgba(0, 0, 0, 0.06);
+}
+
+/* --- Semantic Theme Tokens · Dark（配置页固定使用） --- */
+[data-w10-theme="dark"] {
+  color-scheme: dark;
+
+  --w10-color-bg-base: #000000;
+  --w10-color-bg-alt: #1f1f1f;
+  --w10-color-bg-tertiary: #2b2b2b;
+  --w10-color-bg-card: #1f1f1f;
+  --w10-color-acrylic-in-app: rgba(32, 32, 32, 0.85);
+  --w10-color-acrylic-transient: rgba(43, 43, 43, 0.95);
+  --w10-color-acrylic-transient-thin: rgba(44, 44, 44, 0.38);
+  --w10-color-acrylic-fallback: #1f1f1f;
+  --w10-color-acrylic-fallback-transient: #2b2b2b;
+  --w10-color-acrylic-fallback-transient-thin: #2c2c2c;
+  --w10-color-bg-acrylic: var(--w10-color-acrylic-in-app);
+  --w10-color-smoke: rgba(0, 0, 0, 0.5);
+
+  --w10-color-border-subtle: #2b2b2b;
+  --w10-color-border: #3a3a3a;
+  --w10-color-border-strong: #6d6d6d;
+  --w10-color-border-transient: rgba(0, 0, 0, 0.36);
+
+  --w10-color-text-primary: #ffffff;
+  --w10-color-text-secondary: #c5c5c5;
+  --w10-color-text-tertiary: #a6a6a6;
+  --w10-color-text-disabled: #6d6d6d;
+  --w10-color-text-on-accent: #ffffff;
+
+  --w10-color-accent: #0078d7;
+  --w10-color-accent-hover: #1a86d9;
+  --w10-color-accent-pressed: #005a9e;
+  --w10-color-accent-light: #004578;
+
+  --w10-color-focus: #ffffff;
+
+  --w10-color-success: #4cc24c;
+  --w10-color-warning: #f7630c;
+  --w10-color-error: #ff5a67;
+  --w10-color-info: #5ea0ef;
+
+  --w10-color-control-fill-rest: #333333;
+  --w10-color-control-fill-hover: #3d3d3d;
+  --w10-color-control-fill-pressed: #1f1f1f;
+  --w10-color-control-fill-disabled: #1f1f1f;
+
+  --w10-color-control-border-rest: transparent;
+  --w10-color-control-border-hover: #666666;
+  --w10-color-control-border-pressed: #666666;
+  --w10-color-control-border-disabled: transparent;
+  --w10-color-control-pressed: #666666;
+
+  --w10-color-input-border-rest: #6d6d6d;
+  --w10-color-input-border-hover: #a6a6a6;
+  --w10-color-input-bg-focus: #ffffff;
+  --w10-color-input-text-focus: #000000;
+
+  --w10-color-combobox-border-rest: #999999;
+  --w10-color-combobox-border-hover: #cccccc;
+  --w10-color-combobox-fill-pressed: #333333;
+  --w10-color-flyout-bg: #2b2b2b;
+  --w10-color-flyout-border: var(--w10-color-border);
+  --w10-color-tooltip-bg: var(--w10-color-flyout-bg);
+  --w10-color-tooltip-border: var(--w10-color-flyout-border);
+
+  --w10-color-selection-border-rest: #6d6d6d;
+  --w10-color-selection-border-hover: #a6a6a6;
+  --w10-color-selection-border-pressed: #ffffff;
+  --w10-color-selection-border-disabled: #4d4d4d;
+  --w10-color-selection-bg-checked: var(--w10-color-accent);
+  --w10-color-selection-bg-checked-hover: var(--w10-color-accent-hover);
+  --w10-color-selection-bg-checked-pressed: var(--w10-color-accent-pressed);
+  --w10-color-selection-bg-checked-disabled: #6d6d6d;
+  --w10-color-selection-glyph: #ffffff;
+  --w10-color-selection-glyph-disabled: #000000;
+  --w10-color-selection-fill-pressed: #3d3d3d;
+  --w10-color-selection-dot-rest: #cccccc;
+  --w10-color-selection-dot-hover: #ffffff;
+  --w10-color-selection-dot-pressed: #999999;
+  --w10-color-selection-dot-disabled: #1f1f1f;
+
+  --w10-color-switch-track-off-border: #6d6d6d;
+  --w10-color-switch-track-on: var(--w10-color-accent);
+  --w10-color-switch-track-on-hover: var(--w10-color-accent-hover);
+  --w10-color-switch-track-on-pressed: var(--w10-color-accent-pressed);
+  --w10-color-switch-knob-off: #6d6d6d;
+  --w10-color-switch-knob-on: #ffffff;
+  --w10-color-switch-track-off-border-disabled: #4d4d4d;
+  --w10-color-switch-track-on-disabled: #4d4d4d;
+  --w10-color-switch-knob-off-disabled: #4d4d4d;
+  --w10-color-switch-knob-on-disabled: #1f1f1f;
+
+  --w10-color-spin-bg-hover: var(--w10-color-control-fill-hover);
+  --w10-color-spin-bg-pressed: var(--w10-color-control-fill-pressed);
+  --w10-color-spin-glyph: var(--w10-color-text-secondary);
+  --w10-color-spin-glyph-disabled: var(--w10-color-text-disabled);
+
+  --w10-color-slider-track: #9e9e9e;
+  --w10-color-slider-track-disabled: #4d4d4d;
+  --w10-color-slider-fill: var(--w10-color-accent);
+  --w10-color-slider-fill-disabled: #6d6d6d;
+  --w10-color-slider-thumb: var(--w10-color-accent);
+  --w10-color-slider-thumb-hover: var(--w10-color-text-on-accent);
+  --w10-color-slider-thumb-pressed: var(--w10-color-slider-track);
+  --w10-color-slider-thumb-disabled: #6d6d6d;
+  --w10-color-slider-thumb-border: transparent;
+
+  --w10-color-rating-star-rest: #666666;
+  --w10-color-rating-star-fill: var(--w10-color-accent);
+  --w10-color-rating-star-fill-hover: var(--w10-color-accent-hover);
+  --w10-color-rating-star-fill-pressed: var(--w10-color-accent-pressed);
+  --w10-color-rating-star-disabled: #4d4d4d;
+  --w10-color-rating-star-fill-disabled: #6d6d6d;
+
+  --w10-color-reveal-bg: rgba(255, 255, 255, 0.06);
+}
+
+/* ==========================================================================
+   主题色桥接（项目扩展）
+   既有 ConfigApplier.applyThemeColor() 会在 :root 写入：
+     --theme-color / --theme-color-dark / --theme-color-hover /
+     --theme-color-soft / --theme-color-shadow / --theme-text-color
+   这里把组件库强调色语义映射到这些变量，必须在语义层之后声明。
+   ========================================================================== */
+:root {
+  --w10-color-accent: var(--theme-color, #0078d7);
+  --w10-color-accent-hover: var(--theme-color-hover, #1a86d9);
+  --w10-color-accent-pressed: var(--theme-color-dark, #005a9e);
+  --w10-color-accent-light: var(--theme-color-soft, #004578);
+  --w10-color-text-on-accent: var(--theme-text-color, #ffffff);
+
+  /* 深色强调背景（顶栏等）上的焦点环颜色，亮色主题色时自动反转为深色 */
+  --w10-color-focus-on-accent: var(--theme-text-color, #ffffff);
+
+  /* 危险操作扩展 token（参考库 W10Button 未内置 danger 变体） */
+  --w10-color-error-strong: var(--w10-error, #e81123);
+  --w10-color-error-hover: #f13a4a;
+  --w10-color-error-pressed: #c50f1f;
+  --w10-color-danger-tint: rgba(232, 17, 35, 0.16);
+  --w10-color-danger-tint-hover: rgba(232, 17, 35, 0.26);
+
+  /* 配置页通知层级（沿用既有 toast 位于对话框之上） */
+  --w10-z-toast: 10003;
+}

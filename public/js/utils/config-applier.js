@@ -145,6 +145,8 @@ class ConfigApplier {
     }
 
     const darkColor = ColorUtils.adjustColor(color, -20);
+    const hoverColor = ColorUtils.adjustColor(color, 14);
+    const softColor = ColorUtils.hexToRgba(color, 0.36);
     const shadowColor = ColorUtils.hexToRgba(color, 0.4);
     const brightness = ColorUtils.getColorBrightness(color);
     const textColor = brightness > 128 ? "#000000" : "#ffffff";
@@ -154,6 +156,8 @@ class ConfigApplier {
       :root {
         --theme-color: ${color};
         --theme-color-dark: ${darkColor};
+        --theme-color-hover: ${hoverColor};
+        --theme-color-soft: ${softColor};
         --theme-color-shadow: ${shadowColor};
         --theme-text-color: ${textColor};
       }

@@ -1,9 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-w10-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>配置 - OBS Windows 10 Background</title>
+    <link rel="stylesheet" href="css/w10/tokens.css">
+    <link rel="stylesheet" href="css/w10/components.css">
+    <link rel="stylesheet" href="css/w10/bridge.css">
     <link rel="stylesheet" href="css/config.css">
     <style>
         @font-face {
@@ -34,8 +37,8 @@
             <span>OBS Windows 10 Background 配置</span>
         </div>
         <div class="config-topbar-actions">
-            <button class="config-topbar-btn" id="btn-copy-url"><span class="btn-icon">&#xE16D;</span><span>复制 OBS 浏览器源 URL</span></button>
-            <button class="config-topbar-btn" id="btn-save-topbar"><span class="btn-icon">&#xE74E;</span><span>保存配置</span></button>
+            <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-copy-url"><span class="btn-icon">&#xE16D;</span><span>复制 OBS 浏览器源 URL</span></button>
+            <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent w10-button--on-accent-emphasis" id="btn-save-topbar"><span class="btn-icon">&#xE74E;</span><span>保存配置</span></button>
         </div>
     </div>
 
@@ -71,7 +74,7 @@
 
                 <!-- 复制OBS URL -->
                 <div class="copy-url-section config-section">
-                    <button class="about-btn" id="btn-copy-url-appearance" style="width: 100%;">
+                    <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-copy-url-appearance" style="width: 100%;">
                         <span class="btn-icon">&#xE16D;</span><span>复制 OBS 浏览器源 URL</span>
                     </button>
                     <div class="config-hint">1. 点击复制URL地址<br>2. 在OBS中添加"浏览器"源并粘贴此URL<br>3. 浏览器源的高度和宽度设置为您的OBS画布分辨率</div>
@@ -93,10 +96,10 @@
 
                     <div class="config-section">
                         <div class="profile-actions">
-                            <button class="profile-action-btn" id="btn-new-profile" title="新建配置"><span class="btn-icon">&#xE710;</span><span>新建</span></button>
-                            <button class="profile-action-btn" id="btn-rename-profile" title="重命名配置"><span class="btn-icon">&#xE8AC;</span><span>重命名</span></button>
-                            <button class="profile-action-btn" id="btn-duplicate-profile" title="复制配置"><span class="btn-icon">&#xE8C8;</span><span>复制</span></button>
-                            <button class="profile-action-btn profile-action-btn-danger" id="btn-delete-profile" title="删除配置"><span class="btn-icon">&#xE74D;</span><span>删除</span></button>
+                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-new-profile" title="新建配置"><span class="btn-icon">&#xE710;</span><span>新建</span></button>
+                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-rename-profile" title="重命名配置"><span class="btn-icon">&#xE8AC;</span><span>重命名</span></button>
+                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-duplicate-profile" title="复制配置"><span class="btn-icon">&#xE8C8;</span><span>复制</span></button>
+                            <button class="profile-action-btn profile-action-btn-danger w10-button w10-button--danger w10-button--medium w10-button--motion" id="btn-delete-profile" title="删除配置"><span class="btn-icon">&#xE74D;</span><span>删除</span></button>
                         </div>
                         <div class="config-hint">默认配置不可删除和重命名</div>
                     </div>
@@ -107,21 +110,21 @@
                         <label class="config-label">主题颜色</label>
                         <div class="color-picker-wrapper">
                             <input type="color" class="config-input config-color-input" id="theme-color" value="#006eca">
-                            <input type="text" class="color-picker-value" id="theme-color-value" value="#006eca" placeholder="输入颜色代码">
-                            <button class="color-format-toggle" id="theme-color-toggle" data-format="hex" title="切换颜色格式">HEX</button>
+                            <input type="text" class="color-picker-value w10-input w10-input--medium w10-input--motion" id="theme-color-value" value="#006eca" placeholder="输入颜色代码">
+                            <button class="color-format-toggle w10-button w10-button--standard w10-button--small w10-button--motion" id="theme-color-toggle" data-format="hex" title="切换颜色格式">HEX</button>
                         </div>
                         <div class="config-hint">主题色会应用到配置页标题栏等元素上。<br>不建议使用过浅或者比背景色更深的颜色。</div>
                     </div>
 
                     <div class="config-section">
                         <label class="config-label">字体名称</label>
-                        <input type="text" class="config-input" id="font-family" placeholder="例如: Segoe UI, Microsoft YaHei UI, sans-serif">
+                        <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="font-family" placeholder="例如: Segoe UI, Microsoft YaHei UI, sans-serif">
                         <div class="config-hint">全局后备字体（Fallback Font）。</div>
                     </div>
                 </div>
 
                 <div class="config-section save-config-section">
-                    <button class="save-config-btn" id="save-config-btn-appearance">保存配置</button>
+                    <button class="save-config-btn w10-button w10-button--accent w10-button--large w10-button--motion" id="save-config-btn-appearance">保存配置</button>
                 </div>
             </div>
 
@@ -134,8 +137,8 @@
                         <label class="config-label">侧栏背景色</label>
                         <div class="color-picker-wrapper">
                             <input type="color" class="config-input config-color-input" id="sidebar-bg-color" value="#1a1a1a">
-                            <input type="text" class="color-picker-value" id="sidebar-bg-color-value" value="#1a1a1a" placeholder="输入颜色代码">
-                            <button class="color-format-toggle" id="sidebar-bg-color-toggle" data-format="hex" title="切换颜色格式">HEX</button>
+                            <input type="text" class="color-picker-value w10-input w10-input--medium w10-input--motion" id="sidebar-bg-color-value" value="#1a1a1a" placeholder="输入颜色代码">
+                            <button class="color-format-toggle w10-button w10-button--standard w10-button--small w10-button--motion" id="sidebar-bg-color-toggle" data-format="hex" title="切换颜色格式">HEX</button>
                         </div>
                         <div class="config-hint">侧栏的背景颜色。</div>
                     </div>
@@ -160,7 +163,7 @@
                 </div>
 
                 <div class="config-section save-config-section">
-                    <button class="save-config-btn" id="save-config-btn-sidebar">保存配置</button>
+                    <button class="save-config-btn w10-button w10-button--accent w10-button--large w10-button--motion" id="save-config-btn-sidebar">保存配置</button>
                 </div>
             </div>
 
@@ -173,7 +176,7 @@
                         <label class="config-label">
                             <div class="config-toggle">
                                 <span>显示标题栏</span>
-                                <button class="toggle-switch active" id="toggle-titlebar"></button>
+                                <button class="toggle-switch active" type="button" id="toggle-titlebar" aria-pressed="true" aria-label="显示标题栏"></button>
                             </div>
                         </label>
                     </div>
@@ -181,14 +184,14 @@
                     <div class="collapsible-content" id="titlebar-details">
                         <div class="config-section">
                             <label class="config-label">窗口标题</label>
-                            <input type="text" class="config-input" id="window-title-input" placeholder="例如: OBS Windows 10 Background">
+                            <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="window-title-input" placeholder="例如: OBS Windows 10 Background">
                         </div>
 
                         <div class="config-section">
                             <label class="config-label">
                                 <div class="config-toggle">
                                     <span>启用单独字体设置</span>
-                                    <button class="toggle-switch" id="toggle-titlebar-font"></button>
+                                    <button class="toggle-switch" type="button" id="toggle-titlebar-font" aria-pressed="false" aria-label="启用单独字体设置"></button>
                                 </div>
                             </label>
                         </div>
@@ -196,12 +199,12 @@
                         <div class="collapsible-content" id="titlebar-font-details">
                             <div class="config-section">
                                 <label class="config-label">标题栏字体</label>
-                                <input type="text" class="config-input" id="window-title-font-input" placeholder="例如: Segoe UI, Arial, sans-serif">
+                                <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="window-title-font-input" placeholder="例如: Segoe UI, Arial, sans-serif">
                             </div>
 
                             <div class="config-section">
                                 <label class="config-label">标题栏字体大小</label>
-                                <input type="number" class="config-input" id="window-title-font-size-input" placeholder="22" value="22" min="8" max="32">
+                                <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="window-title-font-size-input" placeholder="22" value="22" min="8" max="32">
                             </div>
                         </div>
 
@@ -230,7 +233,7 @@
                 </div>
 
                 <div class="config-section save-config-section">
-                    <button class="save-config-btn" id="save-config-btn">保存配置</button>
+                    <button class="save-config-btn w10-button w10-button--accent w10-button--large w10-button--motion" id="save-config-btn">保存配置</button>
                 </div>
             </div>
 
@@ -262,11 +265,11 @@
                     <div class="about-section">
                         <h3>快速操作</h3>
                         <div class="about-buttons">
-                            <button class="about-btn" id="btn-help">使用说明</button>
-                            <button class="about-btn" id="btn-changelog">更新说明</button>
-                            <button class="about-btn" id="btn-check-update">手动检测更新</button>
-                            <button class="about-btn" id="btn-download-font">下载 Segoe 字体</button>
-                            <button class="about-btn about-btn-danger" id="btn-reset">恢复默认配置</button>
+                            <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-help">使用说明</button>
+                            <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-changelog">更新说明</button>
+                            <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-check-update">手动检测更新</button>
+                            <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-download-font">下载 Segoe 字体</button>
+                            <button class="about-btn about-btn-danger w10-button w10-button--danger w10-button--large w10-button--motion" id="btn-reset">恢复默认配置</button>
                         </div>
                     </div>
 
@@ -280,6 +283,9 @@
     </div>
 
     <!-- 按正确的依赖顺序加载所有脚本模块 -->
+    <script src="js/utils/w10-popup.js"></script>
+    <script src="js/utils/w10-select.js"></script>
+    <script src="js/utils/w10-number-input.js"></script>
     <script src="js/utils/color-utils.js"></script>
     <script src="js/utils/notification-manager.js"></script>
     <script src="js/utils/dialog-manager.js"></script>

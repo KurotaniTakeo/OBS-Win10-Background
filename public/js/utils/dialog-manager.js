@@ -95,330 +95,12 @@ class DialogManager {
     return html;
   }
 
+  /**
+   * 对话框 / 通知样式已迁移为静态 CSS（public/css/w10/bridge.css），
+   * 由配置页随其他 w10 样式一起加载。保留该方法以兼容既有公共 API。
+   */
   static ensureModalStyles() {
-    if (document.getElementById("app-modal-styles")) {
-      return;
-    }
-
-    const style = document.createElement("style");
-    style.id = "app-modal-styles";
-    style.textContent = `
-      @keyframes appModalBackdropIn {
-        from { opacity: 0; background: rgba(0, 0, 0, 0); }
-        to { opacity: 1; background: rgba(0, 0, 0, 0.7); }
-      }
-      @keyframes appModalContentIn {
-        from { transform: translateY(10px) scale(0.98); opacity: 0; }
-        to { transform: translateY(0) scale(1); opacity: 1; }
-      }
-      @keyframes appModalBackdropOut {
-        from { opacity: 1; background: rgba(0, 0, 0, 0.7); }
-        to { opacity: 0; background: rgba(0, 0, 0, 0); }
-      }
-      @keyframes appModalContentOut {
-        from { transform: translateY(0) scale(1); opacity: 1; }
-        to { transform: translateY(6px) scale(0.98); opacity: 0; }
-      }
-
-      /* 统一通知/弹窗基础样式 */
-      .app-toast {
-        position: fixed;
-        top: 20px;
-        right: -400px;
-        width: 380px;
-        background: #2d2d2d;
-        border-left: 4px solid var(--toast-accent, #006eca);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-        z-index: 10003;
-        transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1), top 0.3s ease;
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-        overflow: hidden;
-      }
-      .app-toast.show {
-        right: 20px;
-      }
-      .app-toast-icon {
-        width: 32px;
-        height: 32px;
-        color: white;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 18px;
-        font-weight: bold;
-        flex-shrink: 0;
-        margin-right: 12px;
-        font-family: 'Segoe MDL2 Assets', 'Segoe UI', sans-serif;
-      }
-      .app-toast-title {
-        font-size: 14px;
-        font-weight: 600;
-        color: #ffffff;
-        margin-bottom: 6px;
-        line-height: 1.3;
-      }
-      .app-toast-message {
-        font-size: 13px;
-        color: #e0e0e0;
-        line-height: 1.4;
-        word-wrap: break-word;
-      }
-      .app-toast-hint {
-        font-size: 12px;
-        color: #b0b0b0;
-        margin-top: 6px;
-      }
-      .app-toast-url {
-        font-size: 11px;
-        color: #b0b0b0;
-        margin-top: 6px;
-        padding: 6px 8px;
-        background: #1e1e1e;
-        border: 1px solid #3a3a3a;
-        font-family: 'Courier New', monospace;
-        word-break: break-all;
-      }
-      .app-toast-close {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        width: 24px;
-        height: 24px;
-        background: transparent;
-        border: none;
-        color: #999;
-        font-size: 16px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.2s ease;
-        line-height: 1;
-        padding: 0;
-      }
-      .app-toast-close:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
-      }
-      .app-toast-progress {
-        position: absolute;
-        bottom: 0;
-        right: 0;
-        height: 3px;
-        width: 100%;
-        background: var(--toast-accent, #006eca);
-        transform-origin: right;
-      }
-
-      /* 模态弹窗（居中对话框） */
-      .app-modal {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 10002;
-        animation: appModalBackdropIn 0.25s ease forwards;
-      }
-      .app-modal.closing {
-        animation: appModalBackdropOut 0.2s ease forwards;
-      }
-      .app-modal-content {
-        background: #1e1e1e;
-        border-radius: 0;
-        width: 90%;
-        max-width: 800px;
-        max-height: 80vh;
-        display: flex;
-        flex-direction: column;
-        border: 1px solid #3a3a3a;
-        opacity: 0;
-        transform: translateY(10px) scale(0.98);
-        animation: appModalContentIn 0.25s ease forwards;
-      }
-      .app-modal.closing .app-modal-content {
-        animation: appModalContentOut 0.2s ease forwards;
-      }
-      .app-modal-header {
-        padding: 14px 20px;
-        border-bottom: 1px solid #3a3a3a;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: #1e1e1e;
-      }
-      .app-modal-header h2,
-      .app-modal-header h3 {
-        margin: 0;
-        color: var(--theme-color, #006eca);
-        font-size: 16px;
-        font-weight: 600;
-      }
-      .app-modal-close {
-        background: transparent;
-        border: none;
-        color: #999999;
-        font-size: 16px;
-        cursor: pointer;
-        width: 32px;
-        height: 32px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.2s ease;
-        line-height: 1;
-        padding: 0;
-        font-family: 'Segoe UI', sans-serif;
-      }
-      .app-modal-close:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #ffffff;
-      }
-      .app-modal-body {
-        color: #e0e0e0;
-        line-height: 1.6;
-        padding: 20px 24px;
-        overflow-y: auto;
-        flex: 1;
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
-        font-size: 13px;
-      }
-      .app-modal-body h1 {
-        color: var(--theme-color, #006eca);
-        margin: 0 0 16px 0;
-        border-bottom: 1px solid #3a3a3a;
-        padding-bottom: 8px;
-        font-size: 20px;
-        font-weight: 600;
-      }
-      .app-modal-body h2 {
-        color: var(--theme-color, #006eca);
-        margin: 16px 0 8px 0;
-        font-size: 16px;
-        font-weight: 600;
-      }
-      .app-modal-body h3 {
-        color: #b0b0b0;
-        margin: 12px 0 6px 0;
-        font-size: 14px;
-        font-weight: 600;
-      }
-      .app-modal-body h4 {
-        color: #999999;
-        margin: 10px 0 4px 0;
-        font-size: 13px;
-        font-weight: 600;
-      }
-      .app-modal-body .segoe-icon-wrapper {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'Segoe MDL2 Assets', 'Segoe UI', sans-serif;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        width: 26px;
-        height: 26px;
-        padding: 0;
-        box-sizing: border-box;
-        margin: 0 2px;
-        font-size: 18px;
-        line-height: 1;
-        vertical-align: middle;
-        color: #ffffff;
-      }
-      .app-modal-body code {
-        background: #2d2d2d;
-        padding: 2px 6px;
-        border-radius: 0;
-        font-family: 'Courier New', monospace;
-        color: #ff9d76;
-        font-size: 12px;
-      }
-      .app-modal-body pre {
-        background: #2d2d2d;
-        padding: 12px;
-        border-radius: 0;
-        border: 1px solid #3a3a3a;
-        overflow-x: auto;
-        margin: 8px 0;
-      }
-      .app-modal-body pre code {
-        padding: 0;
-        background: none;
-        color: #ce9178;
-      }
-      .app-modal-body ul,
-      .app-modal-body ol {
-        margin: 8px 0;
-        padding-left: 24px;
-      }
-      .app-modal-body li {
-        margin: 4px 0;
-        font-size: 13px;
-      }
-      .app-modal-body p {
-        margin: 8px 0;
-        font-size: 13px;
-        line-height: 1.6;
-      }
-      .app-modal-body strong {
-        color: var(--theme-color, #006eca);
-        font-weight: 600;
-      }
-      .app-modal-body a {
-        color: var(--theme-color, #006eca);
-        text-decoration: none;
-      }
-      .app-modal-body a:hover {
-        text-decoration: underline;
-      }
-      .app-modal-footer {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-        padding: 14px 20px;
-        border-top: 1px solid #3a3a3a;
-        background: #252525;
-      }
-      .app-modal-btn {
-        padding: 8px 24px;
-        font-size: 13px;
-        border: 1px solid #3a3a3a;
-        border-radius: 0;
-        cursor: pointer;
-        font-weight: 500;
-        transition: all 0.2s ease;
-        background: #2d2d2d;
-        color: #e0e0e0;
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-      }
-      .app-modal-btn:hover {
-        background: #3a3a3a;
-        border-color: #4a4a4a;
-      }
-      .app-modal-btn-primary {
-        background: var(--theme-color, #006eca);
-        color: #ffffff;
-        border-color: var(--theme-color, #006eca);
-      }
-      .app-modal-btn-primary:hover {
-        background: var(--theme-color-dark, #005ab6);
-        border-color: var(--theme-color-dark, #005ab6);
-      }
-      .app-modal-btn-danger {
-        background: #e81123;
-        color: #ffffff;
-        border-color: #e81123;
-      }
-      .app-modal-btn-danger:hover {
-        background: #f24545;
-        border-color: #f24545;
-      }
-    `;
-    document.head.appendChild(style);
+    // 静态样式由 config.html 加载的 css/w10/bridge.css 提供
   }
 
   static createModalShell({ title, maxWidth = "800px", maxHeight = "80vh" }) {
@@ -436,7 +118,7 @@ class DialogManager {
     headerDiv.className = "app-modal-header";
     headerDiv.innerHTML = `
       <h2>${title}</h2>
-      <button class="app-modal-close" aria-label="关闭">✕</button>
+      <button class="app-modal-close" type="button" aria-label="关闭">✕</button>
     `;
 
     const bodyDiv = document.createElement("div");
@@ -570,7 +252,8 @@ class DialogManager {
     bodyDiv.innerHTML = htmlContent;
 
     const confirmBtn = document.createElement("button");
-    confirmBtn.className = "app-modal-btn app-modal-btn-primary";
+    confirmBtn.className =
+      "app-modal-btn app-modal-btn-primary w10-button w10-button--accent w10-button--medium w10-button--motion";
     confirmBtn.textContent = "我已了解，开始使用 →";
     confirmBtn.addEventListener("click", async () => {
       DialogManager.closeModal(modal);
@@ -606,7 +289,8 @@ class DialogManager {
     bodyDiv.innerHTML = htmlContent;
 
     const closeBtn = document.createElement("button");
-    closeBtn.className = "app-modal-btn";
+    closeBtn.className =
+      "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
     closeBtn.textContent = "关闭";
     closeBtn.addEventListener("click", () => {
       DialogManager.closeModal(modal);
@@ -623,17 +307,18 @@ class DialogManager {
     });
 
     bodyDiv.innerHTML = `
-      <p style="margin: 0 0 12px 0; font-size: 13px; color: #b0b0b0;">
+      <p class="app-modal-text">
         此操作将恢复所有配置为默认值，当前的自定义配置将被覆盖。
       </p>
-      <p style="margin: 0; font-size: 13px; color: #ff9999; font-weight: 500;">
+      <p class="app-modal-text app-modal-text-danger">
         ⚠️ 此操作无法撤销，请确认后继续。
       </p>
     `;
 
     const cancelBtn = document.createElement("button");
     cancelBtn.id = "reset-cancel";
-    cancelBtn.className = "app-modal-btn";
+    cancelBtn.className =
+      "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
     cancelBtn.textContent = "取消";
     cancelBtn.addEventListener("click", () => {
       DialogManager.closeModal(modal);
@@ -641,7 +326,8 @@ class DialogManager {
 
     const confirmBtn = document.createElement("button");
     confirmBtn.id = "reset-confirm";
-    confirmBtn.className = "app-modal-btn app-modal-btn-danger";
+    confirmBtn.className =
+      "app-modal-btn app-modal-btn-danger w10-button w10-button--danger w10-button--danger-solid w10-button--medium w10-button--motion";
     confirmBtn.textContent = "确认恢复";
     confirmBtn.addEventListener("click", async () => {
       DialogManager.closeModal(modal);
@@ -667,19 +353,19 @@ class DialogManager {
 
       modal.style.setProperty("--theme-color", themeColor);
       bodyDiv.innerHTML = `
-        <p style="margin: 0 0 10px 0; font-size: 13px; color: #e0e0e0;">
+        <p class="app-modal-text">
           检测到新版本可用，是否现在下载并更新前端资源？
         </p>
-        <p style="margin: 0 0 10px 0; font-size: 13px; color: #b0b0b0;">
+        <p class="app-modal-text">
           当前版本：<strong>${currentVersion || "未知"}</strong><br>
           最新版本：<strong>${latestVersion || "未知"}</strong>
         </p>
-        <p style="margin: 0; font-size: 12px; color: #999;">
+        <p class="app-modal-text app-modal-text-small">
           更新将替换 public/ 目录并自动重启服务器。
         </p>
         ${
           releaseUrl
-            ? `<p style="margin: 10px 0 0 0; font-size: 12px;">
+            ? `<p class="app-modal-text app-modal-text-small">
                  <a href="${releaseUrl}" target="_blank">查看更新说明</a>
                </p>`
             : ""
@@ -687,7 +373,8 @@ class DialogManager {
       `;
 
       const cancelBtn = document.createElement("button");
-      cancelBtn.className = "app-modal-btn";
+      cancelBtn.className =
+      "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
       cancelBtn.textContent = "稍后再说";
       cancelBtn.addEventListener("click", () => {
         DialogManager.closeModal(modal);
@@ -695,7 +382,8 @@ class DialogManager {
       });
 
       const confirmBtn = document.createElement("button");
-      confirmBtn.className = "app-modal-btn app-modal-btn-primary";
+      confirmBtn.className =
+      "app-modal-btn app-modal-btn-primary w10-button w10-button--accent w10-button--medium w10-button--motion";
       confirmBtn.textContent = "立即更新";
       confirmBtn.addEventListener("click", () => {
         DialogManager.closeModal(modal);

@@ -1,0 +1,526 @@
+/* ==========================================================================
+   Windows10-UI · Bridge（配置页适配层）
+   来源参考库：D:\MyCodes\CSS test\Windows10-UI
+   参考提交：5ac845a786ab5d250bd8b6a61b8cf12166835d44 (2026-11-18)
+   内容：
+     - 顶栏（强调色背景）上的反转配色按钮
+     - 对话框 / 通知（原由 dialog-manager.js 动态注入，现迁移为静态样式）
+   ========================================================================== */
+
+/* --- 顶栏强调色背景上的反转按钮（不可直接套灰底 standard 外观） --- */
+.w10-button--on-accent {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.38);
+  color: var(--theme-text-color, #ffffff);
+}
+
+.w10-button--on-accent:hover:not(:disabled):not(.w10-button--disabled) {
+  background-color: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.62);
+}
+
+.w10-button--on-accent:active:not(:disabled):not(.w10-button--disabled) {
+  background-color: rgba(0, 0, 0, 0.18);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.w10-button--on-accent:focus-visible {
+  outline-color: var(--w10-color-focus-on-accent, #ffffff);
+}
+
+.w10-button--on-accent-emphasis {
+  background-color: rgba(255, 255, 255, 0.28);
+  border-color: rgba(255, 255, 255, 0.72);
+  color: var(--theme-text-color, #ffffff);
+}
+
+.w10-button--on-accent-emphasis:hover:not(:disabled):not(.w10-button--disabled) {
+  background-color: rgba(255, 255, 255, 0.4);
+  border-color: rgba(255, 255, 255, 0.86);
+}
+
+.w10-button--on-accent-emphasis:active:not(:disabled):not(.w10-button--disabled) {
+  background-color: rgba(0, 0, 0, 0.22);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.w10-button--on-accent:disabled,
+.w10-button--on-accent.w10-button--disabled,
+.w10-button--on-accent-emphasis:disabled,
+.w10-button--on-accent-emphasis.w10-button--disabled {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* ==========================================================================
+   对话框（.app-modal*）
+   ========================================================================== */
+@keyframes appModalBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes appModalBackdropOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes appModalContentIn {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes appModalContentOut {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(6px);
+    opacity: 0;
+  }
+}
+
+.app-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background-color: var(--w10-color-smoke, rgba(0, 0, 0, 0.5));
+  z-index: var(--w10-z-dialog, 1100);
+  animation: appModalBackdropIn var(--w10-motion-duration-fast) var(--w10-ease-out) both;
+}
+
+.app-modal.closing {
+  animation: appModalBackdropOut 150ms var(--w10-ease-out) both;
+}
+
+.app-modal-content {
+  background-color: var(--w10-color-bg-alt, #1f1f1f);
+  color: var(--w10-color-text-primary, #ffffff);
+  border: 1px solid var(--w10-color-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
+  box-shadow: var(--w10-shadow-flyout);
+  width: 90%;
+  max-width: 800px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--w10-font-family);
+  opacity: 0;
+  transform: translateY(10px);
+  animation: appModalContentIn 200ms var(--w10-ease-out) forwards;
+}
+
+.app-modal.closing .app-modal-content {
+  animation: appModalContentOut 150ms var(--w10-ease-out) forwards;
+}
+
+.app-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--w10-space-3);
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--w10-color-border-subtle, #2b2b2b);
+  background-color: transparent;
+  flex-shrink: 0;
+}
+
+.app-modal-header h2,
+.app-modal-header h3 {
+  margin: 0;
+  color: var(--w10-color-text-primary, #ffffff);
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--w10-font-weight-semibold, 600);
+}
+
+.app-modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--w10-control-height-md, 32px);
+  height: var(--w10-control-height-md, 32px);
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+  background-color: transparent;
+  border: var(--w10-stroke-width, 2px) solid transparent;
+  border-radius: var(--w10-radius-none, 0);
+  color: var(--w10-color-text-secondary, #c5c5c5);
+  font-family: var(--w10-font-family);
+  font-size: 14px;
+  line-height: 1;
+  cursor: default;
+  transition:
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+.app-modal-close:hover {
+  background-color: var(--w10-color-reveal-bg, rgba(255, 255, 255, 0.06));
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.app-modal-close:active {
+  background-color: var(--w10-color-control-fill-pressed, #1f1f1f);
+}
+
+.app-modal-close:focus {
+  outline: none;
+}
+
+.app-modal-close:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 1px;
+}
+
+.app-modal-body {
+  color: var(--w10-color-text-secondary, #c5c5c5);
+  line-height: 1.6;
+  padding: 20px 24px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  font-family: var(--w10-font-family);
+  font-size: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
+}
+
+.app-modal-body::-webkit-scrollbar {
+  width: 12px;
+}
+
+.app-modal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-modal-body::-webkit-scrollbar-thumb {
+  background-color: var(--w10-color-border-strong, #6d6d6d);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+.app-modal-body h1 {
+  color: var(--w10-color-text-primary, #ffffff);
+  margin: 0 0 16px 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--w10-color-border-subtle, #2b2b2b);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: var(--w10-font-weight-semibold, 600);
+}
+
+.app-modal-body h2 {
+  color: var(--w10-color-text-primary, #ffffff);
+  margin: 16px 0 8px 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: var(--w10-font-weight-semibold, 600);
+}
+
+.app-modal-body h3 {
+  color: var(--w10-color-text-secondary, #c5c5c5);
+  margin: 12px 0 6px 0;
+  font-size: 14px;
+  font-weight: var(--w10-font-weight-semibold, 600);
+}
+
+.app-modal-body h4 {
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  margin: 10px 0 4px 0;
+  font-size: 13px;
+  font-weight: var(--w10-font-weight-semibold, 600);
+}
+
+.app-modal-body .segoe-icon-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  margin: 0 2px;
+  box-sizing: border-box;
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 18px;
+  line-height: 1;
+  vertical-align: middle;
+  color: var(--w10-color-text-primary, #ffffff);
+  background-color: var(--w10-color-control-fill-rest, #333333);
+  border: 1px solid var(--w10-color-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
+}
+
+.app-modal-body code {
+  background-color: var(--w10-color-control-fill-rest, #333333);
+  color: var(--w10-color-warning, #f7630c);
+  padding: 2px 6px;
+  border-radius: var(--w10-radius-none, 0);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+}
+
+.app-modal-body pre {
+  background-color: var(--w10-color-bg-base, #000000);
+  padding: 12px;
+  margin: 8px 0;
+  border: 1px solid var(--w10-color-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
+}
+
+.app-modal-body pre code {
+  padding: 0;
+  background: none;
+  color: var(--w10-color-text-secondary, #c5c5c5);
+}
+
+.app-modal-body ul,
+.app-modal-body ol {
+  margin: 8px 0;
+  padding-left: 24px;
+}
+
+.app-modal-body li {
+  margin: 4px 0;
+  font-size: 14px;
+}
+
+.app-modal-body p {
+  margin: 8px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.app-modal-body strong {
+  color: var(--w10-color-text-primary, #ffffff);
+  font-weight: var(--w10-font-weight-semibold, 600);
+}
+
+.app-modal-body a {
+  color: var(--w10-color-accent, #0078d7);
+  text-decoration: none;
+}
+
+.app-modal-body a:hover {
+  color: var(--w10-color-accent-hover, #1a86d9);
+  text-decoration: underline;
+}
+
+/* 对话框正文中由 dialog-manager.js 使用的文本样式类 */
+.app-modal-text {
+  margin: 0 0 12px 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--w10-color-text-secondary, #c5c5c5);
+}
+
+.app-modal-text:last-child {
+  margin-bottom: 0;
+}
+
+.app-modal-text-danger {
+  color: var(--w10-color-error, #ff5a67);
+  font-weight: var(--w10-font-weight-semibold, 600);
+}
+
+.app-modal-text-muted {
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  font-size: 13px;
+}
+
+.app-modal-text-small {
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  font-size: 12px;
+}
+
+.app-modal-text strong {
+  color: var(--w10-color-text-primary, #ffffff);
+  font-weight: var(--w10-font-weight-semibold, 600);
+}
+
+.app-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--w10-space-2, 8px);
+  padding: 16px 20px;
+  border-top: 1px solid var(--w10-color-border-subtle, #2b2b2b);
+  background-color: transparent;
+  flex-shrink: 0;
+}
+
+.app-modal-btn {
+  min-width: 88px;
+}
+
+/* ==========================================================================
+   通知（.app-toast*）
+   ========================================================================== */
+.app-toast {
+  position: fixed;
+  top: 20px;
+  right: -420px;
+  width: 380px;
+  max-width: calc(100vw - 40px);
+  box-sizing: border-box;
+  background-color: var(--w10-color-flyout-bg, #2b2b2b);
+  color: var(--w10-color-text-primary, #ffffff);
+  border: 1px solid var(--w10-color-border, #3a3a3a);
+  border-left: 4px solid var(--toast-accent, var(--w10-color-accent, #0078d7));
+  border-radius: var(--w10-radius-none, 0);
+  box-shadow: var(--w10-shadow-flyout);
+  z-index: var(--w10-z-toast, 10003);
+  overflow: hidden;
+  font-family: var(--w10-font-family);
+  transition:
+    right var(--w10-motion-duration-normal) var(--w10-ease-out),
+    top var(--w10-motion-duration-normal) var(--w10-ease-out);
+}
+
+.app-toast *,
+.app-toast *::before,
+.app-toast *::after {
+  box-sizing: border-box;
+}
+
+.app-toast.show {
+  right: 20px;
+}
+
+.app-toast-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  margin-right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-family: var(--w10-font-family);
+  font-size: 16px;
+  font-weight: var(--w10-font-weight-semibold, 600);
+}
+
+.app-toast-title {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: var(--w10-font-weight-semibold, 600);
+  color: var(--w10-color-text-primary, #ffffff);
+  margin-bottom: 4px;
+}
+
+.app-toast-message {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--w10-color-text-secondary, #c5c5c5);
+  word-wrap: break-word;
+}
+
+.app-toast-hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  margin-top: 6px;
+}
+
+.app-toast-url {
+  margin-top: 6px;
+  padding: 6px 8px;
+  background-color: var(--w10-color-bg-base, #000000);
+  border: 1px solid var(--w10-color-border-subtle, #2b2b2b);
+  color: var(--w10-color-text-secondary, #c5c5c5);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 11px;
+  line-height: 16px;
+  word-break: break-all;
+}
+
+.app-toast-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  border: none;
+  border-radius: var(--w10-radius-none, 0);
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  font-family: var(--w10-font-family);
+  font-size: 14px;
+  line-height: 1;
+  cursor: default;
+  transition:
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+.app-toast-close:hover {
+  background-color: var(--w10-color-reveal-bg, rgba(255, 255, 255, 0.06));
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.app-toast-close:focus {
+  outline: none;
+}
+
+.app-toast-close:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: -2px;
+}
+
+.app-toast-progress {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 100%;
+  height: 3px;
+  background-color: var(--toast-accent, var(--w10-color-accent, #0078d7));
+  transform-origin: right;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-modal,
+  .app-modal-content,
+  .app-modal.closing,
+  .app-modal.closing .app-modal-content {
+    animation-duration: 0.01ms !important;
+  }
+
+  .app-modal-close,
+  .app-toast,
+  .app-toast-close {
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -408,11 +408,13 @@ class EventBinder {
           collapsible.classList.add("collapsed");
         }
       }
+      toggle.setAttribute("aria-pressed", String(toggle.classList.contains("active")));
 
       toggle.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
         toggle.classList.toggle("active");
+        toggle.setAttribute("aria-pressed", String(toggle.classList.contains("active")));
         this.configManager.config[configKey] =
           toggle.classList.contains("active");
 

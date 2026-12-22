@@ -1,10 +1,12 @@
-/* ========== 配置页全局样式 ========== */
-* {
-  box-shadow: none !important;
-}
+/* ==========================================================================
+   配置页布局与页面级样式
+   视觉规则来自 public/css/w10/（tokens / components / bridge）；
+   本文件只负责配置页布局、页面底色与项目特有组件（图标排列器/选择器/侧栏等）。
+   已移除旧的全局 box-shadow 归零规则，浮层阴影不再被屏蔽。
+   ========================================================================== */
 
-body,
-html {
+html,
+body {
   margin: 0;
   padding: 0;
   width: 100%;
@@ -23,7 +25,7 @@ html {
   background-color: #111111;
   font-size: 14px;
   line-height: 20px;
-  color: #e0e0e0;
+  color: var(--w10-color-text-primary, #ffffff);
 }
 
 /* ========== 顶部栏 ========== */
@@ -38,7 +40,7 @@ html {
   color: var(--theme-text-color, #ffffff);
   font-size: 18px;
   font-weight: 400;
-  border-bottom: 1px solid var(--theme-color, #006eca);
+  border-bottom: 1px solid var(--w10-color-accent, #006eca);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -50,6 +52,7 @@ html {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .config-topbar-title .topbar-icon {
@@ -62,36 +65,7 @@ html {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.config-topbar-btn {
-  padding: 8px 16px;
-  background: rgba(255, 255, 255, 0.18);
-  border: 3px solid rgba(255, 255, 255, 0.3);
-  border-radius: 0;
-  color: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.config-topbar-btn:hover {
-  background: rgba(255, 255, 255, 0.3);
-  border-color: rgba(255, 255, 255, 0.5);
-}
-
-#btn-save-topbar {
-  background: rgba(255, 255, 255, 0.25);
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-#btn-save-topbar:hover {
-  background: rgba(255, 255, 255, 0.38);
-  border-color: rgba(255, 255, 255, 0.6);
+  flex-shrink: 0;
 }
 
 .config-topbar-btn .btn-icon {
@@ -112,28 +86,50 @@ html {
   width: 220px;
   min-width: 220px;
   background-color: #1a1a1a;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 1px solid var(--w10-color-border-subtle, #2b2b2b);
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   padding: 12px 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
+}
+
+.config-nav::-webkit-scrollbar {
+  width: 10px;
+}
+
+.config-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.config-nav::-webkit-scrollbar-thumb {
+  background-color: var(--w10-color-border-strong, #6d6d6d);
+  border: 3px solid transparent;
+  background-clip: content-box;
 }
 
 .config-nav-item {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   padding: 12px 20px;
   background: none;
   border: none;
-  color: #aaaaaa;
-  font-size: 14px;
-  font-weight: 400;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  text-align: left;
-  width: 100%;
   border-left: 3px solid transparent;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  cursor: default;
+  transition:
+    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+  text-align: left;
+  box-sizing: border-box;
 }
 
 .config-nav-item .nav-icon {
@@ -146,34 +142,72 @@ html {
 }
 
 .config-nav-item:hover {
-  background-color: rgba(255, 255, 255, 0.05);
-  color: #dddddd;
+  background-color: var(--w10-color-reveal-bg, rgba(255, 255, 255, 0.06));
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.config-nav-item:active {
+  background-color: var(--w10-color-control-fill-pressed, #1f1f1f);
+}
+
+.config-nav-item:focus {
+  outline: none;
+}
+
+.config-nav-item:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: -2px;
 }
 
 .config-nav-item.active {
   background-color: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  border-left-color: var(--theme-color, #006eca);
+  color: var(--w10-color-text-primary, #ffffff);
+  border-left-color: var(--w10-color-accent, #006eca);
 }
 
 .config-nav-divider {
   height: 1px;
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: var(--w10-color-border-subtle, #2b2b2b);
   margin: 8px 16px;
+  flex-shrink: 0;
 }
 
 /* ========== 右侧内容区 ========== */
 .config-content {
   flex: 1;
+  min-width: 0;
   overflow-y: auto;
   padding: 0;
   background-color: #151515;
+  scrollbar-width: thin;
+  scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
+}
+
+.config-content::-webkit-scrollbar {
+  width: 12px;
+}
+
+.config-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.config-content::-webkit-scrollbar-thumb {
+  background-color: var(--w10-color-border-strong, #6d6d6d);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+.config-content::-webkit-scrollbar-thumb:hover {
+  background-color: var(--w10-color-text-tertiary, #a6a6a6);
+  border: 3px solid transparent;
+  background-clip: content-box;
 }
 
 .config-page {
   display: none;
   padding: 28px 36px 80px 36px;
   max-width: 720px;
+  box-sizing: border-box;
 }
 
 .config-page.active {
@@ -184,10 +218,10 @@ html {
   font-size: 28px;
   line-height: 36px;
   font-weight: 600;
-  color: #ffffff;
+  color: var(--w10-color-text-primary, #ffffff);
   margin: 0 0 24px 0;
   padding-bottom: 16px;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--w10-color-border-subtle, #2b2b2b);
 }
 
 /* ========== 复制 URL 区域 ========== */
@@ -195,19 +229,18 @@ html {
   margin-bottom: 28px;
   padding: 20px 28px;
   background-color: #1e1e1e;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--w10-color-border-subtle, #2b2b2b);
 }
 
 .copy-url-section .config-hint {
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--w10-color-border-subtle, #2b2b2b);
 }
 
 /* ========== 配置分组 ========== */
 .config-section-group {
-  border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--w10-color-border-subtle, #2b2b2b);
   margin-bottom: 0;
 }
 
@@ -216,9 +249,9 @@ html {
   font-size: 20px;
   line-height: 28px;
   font-weight: 400;
-  color: #ffffff;
+  color: var(--w10-color-text-primary, #ffffff);
   background-color: transparent;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--w10-color-border-subtle, #2b2b2b);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -238,7 +271,7 @@ html {
 
 .config-section {
   padding: 16px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--w10-color-border-subtle, #2b2b2b);
 }
 
 .config-section:last-child {
@@ -248,9 +281,9 @@ html {
 /* ========== 配置提示文本 ========== */
 .config-hint {
   font-size: 14px;
-  color: #888888;
-  margin-top: 6px;
   line-height: 20px;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  margin-top: 6px;
 }
 
 /* ========== 配置标签 ========== */
@@ -258,73 +291,64 @@ html {
   font-size: 14px;
   line-height: 20px;
   font-weight: 400;
-  color: #ffffff;
+  color: var(--w10-color-text-primary, #ffffff);
   margin-bottom: 8px;
   display: block;
-}
-
-/* ========== 配置输入框 ========== */
-.config-input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 3px solid #666666;
-  border-radius: 0;
-  font-size: 14px;
-  box-sizing: border-box;
-  font-family: inherit;
-  background-color: #1e1e1e;
-  color: #ffffff;
-}
-
-.config-input:focus {
-  outline: none;
-  border-color: #666666;
-  background-color: rgb(20, 20, 20);
-  box-shadow: none;
 }
 
 /* ========== 图标排列器 ========== */
 .icon-arranger-wrapper {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   padding: 8px;
-  min-height: 56px;
+  min-height: 68px;
+  box-sizing: border-box;
   background-color: #1e1e1e;
-  border: 3px solid #666666;
-  align-items: center;
-  transition: border-color 0.2s ease;
+  border: var(--w10-stroke-width, 2px) solid var(--w10-color-input-border-rest, #6d6d6d);
+  border-radius: var(--w10-radius-none, 0);
+  transition: border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
 .icon-arranger-wrapper:hover {
-  border-color: #888888;
+  border-color: var(--w10-color-input-border-hover, #a6a6a6);
+}
+
+.icon-arranger-wrapper:focus-within {
+  border-color: var(--w10-color-accent, #0078d7);
 }
 
 .icon-arranger-placeholder {
   font-size: 14px;
-  color: #666666;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
   pointer-events: none;
   user-select: none;
+  -webkit-user-select: none;
 }
 
 /* 图标卡片 */
 .icon-card {
+  position: relative;
   width: 48px;
   height: 48px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #2d2d2d;
-  border: 2px solid #555555;
+  box-sizing: border-box;
+  background-color: var(--w10-color-bg-card, #1f1f1f);
+  border: var(--w10-stroke-width-thin, 1px) solid var(--w10-color-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
   cursor: grab;
-  position: relative;
-  transition: border-color 0.15s ease, background 0.15s ease;
-  flex-shrink: 0;
+  transition:
+    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
 .icon-card:hover {
-  border-color: var(--theme-color, #006eca);
-  background: #3a3a3a;
+  border-color: var(--w10-color-accent, #006eca);
+  background-color: var(--w10-color-control-fill-hover, #3d3d3d);
 }
 
 .icon-card:active {
@@ -334,13 +358,14 @@ html {
 .icon-card.dragging {
   opacity: 0.4;
   border-style: dashed;
+  border-color: var(--w10-color-accent, #006eca);
 }
 
 .icon-card-glyph {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 24px;
   line-height: 1;
-  color: #e0e0e0;
+  color: var(--w10-color-text-primary, #ffffff);
   pointer-events: none;
 }
 
@@ -349,165 +374,229 @@ html {
   position: absolute;
   top: -8px;
   right: -8px;
+  z-index: 2;
   width: 18px;
   height: 18px;
-  background: #e81123;
-  border: none;
-  color: #ffffff;
-  font-size: 12px;
-  line-height: 18px;
-  text-align: center;
-  cursor: pointer;
-  display: none;
   padding: 0;
-  z-index: 2;
+  margin: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background-color: var(--w10-color-error-strong, #e81123);
+  border: none;
+  border-radius: var(--w10-radius-none, 0);
+  color: #ffffff;
+  font-family: var(--w10-font-family, "Segoe UI", sans-serif);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
 }
 
-.icon-card:hover .icon-card-delete {
-  display: block;
+.icon-card:hover .icon-card-delete,
+.icon-card:focus-within .icon-card-delete {
+  display: flex;
 }
 
 .icon-card-delete:hover {
-  background: #ff3344;
+  background-color: var(--w10-color-error-hover, #f13a4a);
+}
+
+.icon-card-delete:active {
+  background-color: var(--w10-color-error-pressed, #c50f1f);
+}
+
+.icon-card-delete:focus {
+  outline: none;
+}
+
+.icon-card-delete:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 1px;
 }
 
 /* 添加按钮 */
 .icon-arranger-add {
   width: 48px;
   height: 48px;
+  flex-shrink: 0;
+  padding: 0;
+  margin: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   background: transparent;
-  border: 2px dashed #666666;
-  color: #888888;
-  font-size: 24px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  flex-shrink: 0;
+  border: var(--w10-stroke-width, 2px) dashed var(--w10-color-border-strong, #6d6d6d);
+  border-radius: var(--w10-radius-none, 0);
+  color: var(--w10-color-text-secondary, #c5c5c5);
   font-family: "Segoe UI", sans-serif;
+  font-size: 24px;
   font-weight: 300;
+  line-height: 1;
+  cursor: default;
+  transition:
+    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
 .icon-arranger-add:hover {
-  border-color: var(--theme-color, #006eca);
-  color: var(--theme-color, #006eca);
-  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--w10-color-accent, #006eca);
+  color: var(--w10-color-accent, #006eca);
+  background-color: var(--w10-color-reveal-bg, rgba(255, 255, 255, 0.06));
 }
 
-/* ========== 图标选择器弹出层 ========== */
+.icon-arranger-add:active {
+  background-color: var(--w10-color-control-fill-pressed, #1f1f1f);
+}
+
+.icon-arranger-add:focus {
+  outline: none;
+}
+
+.icon-arranger-add:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 1px;
+}
+
+/* ========== 图标选择器弹出层（W10Popover / W10Flyout 表面） ========== */
 .icon-picker-popover {
   position: fixed;
-  z-index: 10000;
-  width: 360px;
-  max-height: 420px;
-  background: #2d2d2d;
-  border: 3px solid #666666;
+  z-index: var(--w10-z-flyout, 1000);
+  width: 372px;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  background-color: var(--w10-color-flyout-bg, #2b2b2b);
+  color: var(--w10-color-text-primary, #ffffff);
+  border: var(--w10-stroke-width-thin, 1px) solid var(--w10-color-flyout-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
+  box-shadow: var(--w10-shadow-flyout);
+  font-family: var(--w10-font-family);
+  overflow: hidden;
+}
+
+.icon-picker-body {
   display: flex;
   flex-direction: column;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-}
-
-.icon-picker-search-wrapper {
-  padding: 8px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  flex-shrink: 0;
-}
-
-.icon-picker-search {
-  width: 100%;
-  padding: 8px 10px;
-  background: #1e1e1e;
-  border: 2px solid #666666;
-  color: #ffffff;
-  font-size: 14px;
-  font-family: "Segoe UI", sans-serif;
-  outline: none;
+  max-height: min(420px, calc(var(--w10-popup-max-height, 420px) - 2px));
+  overflow: hidden;
   box-sizing: border-box;
 }
 
-.icon-picker-search:focus {
-  border-color: var(--theme-color, #006eca);
+.icon-picker-search-wrapper {
+  padding: 12px;
+  border-bottom: 1px solid var(--w10-color-border-subtle, #2b2b2b);
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
-.icon-picker-search::placeholder {
-  color: #888888;
+.icon-picker-search {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .icon-picker-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
   gap: 2px;
+  align-content: start;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 6px;
-  flex: 1;
+  padding: 4px;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
 }
 
 .icon-picker-grid::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
 }
 
 .icon-picker-grid::-webkit-scrollbar-track {
-  background: #1e1e1e;
+  background: transparent;
 }
 
 .icon-picker-grid::-webkit-scrollbar-thumb {
-  background: #555555;
+  background-color: var(--w10-color-border-strong, #6d6d6d);
+  border: 3px solid transparent;
+  background-clip: content-box;
 }
 
 .icon-picker-grid::-webkit-scrollbar-thumb:hover {
-  background: #777777;
+  background-color: var(--w10-color-text-tertiary, #a6a6a6);
+  border: 3px solid transparent;
+  background-clip: content-box;
 }
 
 .icon-picker-item {
   width: 100%;
   aspect-ratio: 1;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
   background: transparent;
-  border: 1px solid transparent;
-  cursor: pointer;
-  padding: 4px 2px;
-  transition: all 0.1s ease;
-  gap: 2px;
+  border: var(--w10-stroke-width, 2px) solid transparent;
+  border-radius: var(--w10-radius-none, 0);
+  color: var(--w10-color-text-primary, #ffffff);
+  cursor: default;
   position: relative;
+  transition:
+    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
 .icon-picker-item:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: var(--theme-color, #006eca);
+  background-color: var(--w10-color-control-fill-hover, #3d3d3d);
+  border-color: var(--w10-color-control-border-hover, #666666);
 }
 
 .icon-picker-item:active {
-  background: var(--theme-color, #006eca);
+  background-color: var(--w10-color-accent, #006eca);
+  border-color: var(--w10-color-accent, #006eca);
+}
+
+.icon-picker-item:focus {
+  outline: none;
+}
+
+.icon-picker-item:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: -2px;
 }
 
 .icon-picker-item-glyph {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 20px;
   line-height: 1;
-  color: #e0e0e0;
+  color: inherit;
   pointer-events: none;
 }
 
-.icon-picker-item:hover .icon-picker-item-glyph {
-  color: #ffffff;
+.icon-picker-item:hover .icon-picker-item-glyph,
+.icon-picker-item:active .icon-picker-item-glyph {
+  color: var(--w10-color-text-primary, #ffffff);
 }
 
 .icon-picker-item:active .icon-picker-item-glyph {
-  color: #ffffff;
+  color: var(--w10-color-text-on-accent, #ffffff);
 }
 
 /* 选择器底部信息栏 */
 .icon-picker-info {
-  padding: 6px 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 6px 12px;
+  border-top: 1px solid var(--w10-color-border-subtle, #2b2b2b);
   font-size: 12px;
-  color: #888888;
+  line-height: 16px;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
   text-align: center;
   flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 /* ========== 颜色选择器 ========== */
@@ -520,71 +609,58 @@ html {
 }
 
 .config-color-input {
-  width: 50px;
-  height: 44px;
+  width: 48px;
+  height: var(--w10-control-height-md, 32px);
   padding: 4px;
-  cursor: pointer;
+  margin: 0;
   flex-shrink: 0;
+  box-sizing: border-box;
+  background-color: var(--w10-color-bg-base, #000000);
+  border: var(--w10-stroke-width, 2px) solid var(--w10-color-input-border-rest, #6d6d6d);
+  border-radius: var(--w10-radius-none, 0);
+  cursor: pointer;
+  transition: border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.config-color-input:hover:not(:disabled) {
+  border-color: var(--w10-color-input-border-hover, #a6a6a6);
+}
+
+.config-color-input:focus {
+  outline: none;
+  border-color: var(--w10-color-accent, #006eca);
+}
+
+.config-color-input:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 1px;
 }
 
 .config-color-input::-webkit-color-swatch-wrapper {
-  padding: 2px;
+  padding: 0;
 }
 
 .config-color-input::-webkit-color-swatch {
-  border: 3px solid #666666;
+  border: 1px solid var(--w10-color-border, #3a3a3a);
   border-radius: 0;
 }
 
 .color-picker-value {
-  flex: 1;
+  flex: 1 1 0;
+  width: auto;
   min-width: 0;
-  padding: 10px 12px;
-  background-color: #1e1e1e;
-  border: 3px solid #666666;
-  color: #ffffff;
-  font-family: monospace;
-  font-size: 14px;
-  border-radius: 0;
-  min-height: 20px;
   cursor: default;
-}
-
-.color-picker-value:focus {
-  outline: none;
-  border-color: #666666;
-  background-color: rgb(20, 20, 20);
-  box-shadow: none;
+  font-family: Consolas, "Courier New", monospace;
 }
 
 .color-format-toggle {
+  flex: 0 0 auto;
   width: 56px;
-  height: 44px;
+  height: var(--w10-control-height-md, 32px);
   padding: 0;
-  background-color: #2d2d2d;
-  border: 3px solid #666666;
-  border-radius: 0;
-  color: #e0e0e0;
-  font-size: 12px;
-  font-weight: 400;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
 }
 
-.color-format-toggle:hover {
-  background-color: #3a3a3a;
-  border-color: #666666;
-  color: #ffffff;
-}
-
-.color-format-toggle:active {
-  background-color: var(--theme-color, #006eca);
-  border-color: #666666;
-  color: #ffffff;
-}
-
-/* ========== 标题栏按钮开关 ========== */
+/* ========== 标题栏按钮开关行 ========== */
 .titlebar-button-toggles {
   display: flex;
   flex-direction: column;
@@ -597,14 +673,15 @@ html {
   gap: 12px;
   padding: 10px 12px;
   background-color: #1e1e1e;
-  border: 2px solid #555555;
+  border: 1px solid var(--w10-color-border-subtle, #2b2b2b);
+  border-radius: var(--w10-radius-none, 0);
 }
 
 .titlebar-button-glyph {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 20px;
   line-height: 1;
-  color: #e0e0e0;
+  color: var(--w10-color-text-secondary, #c5c5c5);
   width: 24px;
   text-align: center;
   flex-shrink: 0;
@@ -612,54 +689,143 @@ html {
 
 .titlebar-button-label {
   flex: 1;
-  color: #e0e0e0;
+  color: var(--w10-color-text-primary, #ffffff);
   font-size: 14px;
+  line-height: 20px;
 }
 
-/* ========== 切换开关 ========== */
+/* ========== 切换开关（W10Switch 外观，保留 button.toggle-switch.active 结构） ========== */
 .config-toggle {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #ffffff;
+  color: var(--w10-color-text-primary, #ffffff);
 }
 
 .toggle-switch {
-  width: 50px;
-  height: 26px;
-  background-color: #5a5a5a;
-  border: 3px solid #666666;
-  border-radius: 0;
+  --w10-switch-track-width: 40px;
+  --w10-switch-track-height: 20px;
+  --w10-switch-track-border: var(--w10-stroke-width-control, 2px);
+  --w10-switch-knob-size: 10px;
+  --w10-switch-knob-inset: 3px;
+  --w10-switch-knob-travel: calc(
+    var(--w10-switch-track-width) - 2 * var(--w10-switch-track-border) - 2 *
+      var(--w10-switch-knob-inset) - var(--w10-switch-knob-size)
+  );
+
   position: relative;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
+  box-sizing: border-box;
+  width: var(--w10-switch-track-width);
+  height: var(--w10-switch-track-height);
+  padding: 0 var(--w10-switch-knob-inset);
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: transparent;
+  border: var(--w10-switch-track-border) solid var(--w10-color-switch-track-off-border, #6d6d6d);
+  border-radius: calc(var(--w10-switch-track-height) / 2);
+  cursor: default;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.toggle-switch::after {
+  content: "";
+  display: block;
+  flex: 0 0 auto;
+  width: var(--w10-switch-knob-size);
+  height: var(--w10-switch-knob-size);
+  border-radius: 50%;
+  background-color: var(--w10-color-switch-knob-off, #6d6d6d);
+  transform: translateX(0);
+  pointer-events: none;
+  transition:
+    transform var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.toggle-switch:hover:not(:disabled) {
+  border-color: var(--w10-color-selection-border-hover, #a6a6a6);
+}
+
+.toggle-switch:hover:not(:disabled)::after {
+  background-color: var(--w10-color-selection-border-hover, #a6a6a6);
+}
+
+.toggle-switch:active:not(:disabled) {
+  border-color: var(--w10-color-control-pressed, #666666);
+  background-color: var(--w10-color-control-pressed, #666666);
+}
+
+.toggle-switch:active:not(:disabled)::after {
+  background-color: var(--w10-color-switch-knob-on, #ffffff);
+}
+
+.toggle-switch.active {
+  border-color: var(--w10-color-switch-track-on, #0078d7);
+  background-color: var(--w10-color-switch-track-on, #0078d7);
+}
+
+.toggle-switch.active::after {
+  background-color: var(--w10-color-switch-knob-on, #ffffff);
+  transform: translateX(var(--w10-switch-knob-travel));
+}
+
+.toggle-switch.active:hover:not(:disabled) {
+  border-color: var(--w10-color-switch-track-on-hover, #1a86d9);
+  background-color: var(--w10-color-switch-track-on-hover, #1a86d9);
+}
+
+.toggle-switch.active:hover:not(:disabled)::after {
+  background-color: var(--w10-color-switch-knob-on, #ffffff);
+}
+
+.toggle-switch.active:active:not(:disabled) {
+  border-color: var(--w10-color-control-pressed, #666666);
+  background-color: var(--w10-color-control-pressed, #666666);
+}
+
+.toggle-switch.active:active:not(:disabled)::after {
+  background-color: var(--w10-color-switch-knob-on, #ffffff);
 }
 
 .toggle-switch:focus {
   outline: none;
 }
 
-.toggle-switch.active {
-  background-color: var(--theme-color, #006eca);
+.toggle-switch:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 1px;
 }
 
-.toggle-switch::after {
-  content: "";
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  background-color: #ffffff;
-  top: 2px;
-  left: 2px;
-  transition: left 0.2s ease;
-  border-radius: 0;
+.toggle-switch:disabled {
+  cursor: default;
 }
 
-.toggle-switch.active::after {
-  background-color: #ffffff;
-  left: 28px;
+.toggle-switch:disabled,
+.toggle-switch:disabled:hover {
+  border-color: var(--w10-color-switch-track-off-border-disabled, #4d4d4d);
+  background-color: transparent;
+}
+
+.toggle-switch:disabled::after {
+  background-color: var(--w10-color-switch-knob-off-disabled, #4d4d4d);
+}
+
+.toggle-switch.active:disabled,
+.toggle-switch.active:disabled:hover {
+  border-color: var(--w10-color-switch-track-on-disabled, #4d4d4d);
+  background-color: var(--w10-color-switch-track-on-disabled, #4d4d4d);
+}
+
+.toggle-switch.active:disabled::after {
+  background-color: var(--w10-color-switch-knob-on-disabled, #1f1f1f);
 }
 
 /* ========== 折叠内容 ========== */
@@ -678,63 +844,42 @@ html {
 }
 
 /* ========== 保存按钮 ========== */
-.save-config-section {
+.config-page > .save-config-section {
   margin-top: 24px;
   padding-top: 0;
-  border-bottom: none !important;
+  border-bottom: none;
 }
 
 .save-config-btn {
   width: 100%;
-  padding: 12px 16px;
-  background: var(--theme-color, #006eca);
-  color: white;
-  border: 3px solid #666666;
-  border-radius: 0;
-  font-weight: 400;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.2s ease;
-}
-
-.save-config-btn:hover {
-  background: var(--theme-color-dark, #005ab6);
-  border-color: #666666;
-}
-
-.save-config-btn:active {
-  opacity: 0.8;
-}
-
-.save-config-btn:focus {
-  outline: none;
 }
 
 /* ========== 关于页面 ========== */
 .about-container {
   display: flex;
   flex-direction: column;
-  color: #e0e0e0;
+  color: var(--w10-color-text-secondary, #c5c5c5);
 }
 
 .about-header {
   text-align: center;
   margin-bottom: 30px;
   padding-bottom: 20px;
-  border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--w10-color-border-subtle, #2b2b2b);
 }
 
 .about-header h2 {
   margin: 0 0 10px 0;
   font-size: 24px;
-  color: var(--theme-color, #006eca);
+  line-height: 32px;
+  color: var(--w10-color-accent, #006eca);
   font-weight: 600;
 }
 
 .about-version {
   margin: 0;
   font-size: 14px;
-  color: #888;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
 }
 
 .about-section {
@@ -745,7 +890,7 @@ html {
   margin: 0 0 12px 0;
   font-size: 20px;
   line-height: 28px;
-  color: #ffffff;
+  color: var(--w10-color-text-primary, #ffffff);
   font-weight: 400;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -754,41 +899,48 @@ html {
 .about-section p {
   margin: 8px 0;
   font-size: 14px;
-  color: #b0b0b0;
+  color: var(--w10-color-text-secondary, #c5c5c5);
   line-height: 1.6;
 }
 
+.about-section code {
+  background-color: var(--w10-color-control-fill-rest, #333333);
+  border: 1px solid var(--w10-color-border-subtle, #2b2b2b);
+  border-radius: var(--w10-radius-none, 0);
+  padding: 2px 6px;
+  color: var(--w10-color-text-secondary, #c5c5c5);
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+}
+
 .about-link {
-  color: var(--theme-color, #006eca);
+  color: var(--w10-color-accent, #006eca);
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
 .about-link:hover {
-  color: var(--theme-color-dark, #005ab6);
+  color: var(--w10-color-accent-hover, #1a86d9);
   text-decoration: underline;
+}
+
+.about-link:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 2px;
 }
 
 .about-buttons {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .about-btn {
-  padding: 12px 16px;
-  background: #2d2d2d;
-  border: 3px solid #666666;
-  border-radius: 0;
-  color: #e0e0e0;
-  font-size: 14px;
-  font-weight: 400;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  width: 100%;
+  justify-content: flex-start;
   text-align: left;
-  display: flex;
-  align-items: center;
   gap: 10px;
+  padding: 0 var(--w10-space-4, 16px);
 }
 
 .btn-icon {
@@ -803,88 +955,42 @@ html {
   margin: 0;
 }
 
-.about-btn:hover {
-  background: #3a3a3a;
-  border-color: #666666;
-  color: #ffffff;
-}
-
-.about-btn:active {
-  background: var(--theme-color, #006eca);
-  border-color: #666666;
-}
-
-.about-btn-danger {
-  border: 3px solid #666666;
-}
-
-.about-btn-danger:hover {
-  background: #3a3a3a;
-  border-color: #666666;
-  color: #ff6b7a;
-}
-
-.about-btn-danger:active {
-  background: #e81123;
-  border-color: #666666;
-  color: #ffffff;
-}
-
 .about-footer {
   margin-top: auto;
   padding-top: 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--w10-color-border-subtle, #2b2b2b);
   text-align: center;
 }
 
 .about-footer p {
   margin: 0;
   font-size: 12px;
-  color: #666;
+  color: var(--w10-color-text-disabled, #6d6d6d);
 }
 
-/* ==================== 配置管理样式 ==================== */
+/* ==================== 配置管理 ==================== */
 .profile-selector-wrapper {
   position: relative;
 }
 
+/* 原生 select 仅作为数据源与兼容层，视觉与交互由 .profile-select 提供 */
 .profile-selector {
-  width: 100%;
-  padding: 10px 36px 10px 12px;
-  background: #2d2d2d;
-  border: 3px solid #666666;
-  border-radius: 0;
-  color: #e0e0e0;
-  font-size: 14px;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  transition: all 0.2s ease;
-}
-
-.profile-selector:hover {
-  background: #3a3a3a;
-  border-color: #999999;
-}
-
-.profile-selector:focus {
-  outline: none;
-  border-color: var(--theme-color, #006eca);
-  background: #3a3a3a;
-}
-
-/* 下拉箭头 */
-.profile-selector-wrapper::after {
-  content: "\E70D";
-  font-family: "Segoe MDL2 Assets";
   position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
   pointer-events: none;
-  color: #999;
-  font-size: 12px;
+}
+
+.profile-select {
+  width: 100%;
 }
 
 /* 配置操作按钮容器 */
@@ -894,59 +1000,38 @@ html {
   gap: 8px;
 }
 
-/* 配置操作按钮 */
 .profile-action-btn {
-  padding: 10px 12px;
-  background: #2d2d2d;
-  border: 3px solid #666666;
-  border-radius: 0;
-  color: #e0e0e0;
-  font-size: 14px;
-  font-weight: 400;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 100%;
+  padding: 0 var(--w10-space-3, 12px);
   gap: 6px;
 }
 
 .profile-action-btn .btn-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI";
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: 1;
 }
 
-.profile-action-btn:hover:not(:disabled) {
-  background: #3a3a3a;
-  border-color: #999999;
-  color: #ffffff;
-}
+/* 窄窗口下保持可用：顶栏标题可截断 */
+@media (max-width: 720px) {
+  .config-topbar {
+    padding: 0 12px;
+    gap: 8px;
+  }
 
-.profile-action-btn:active:not(:disabled) {
-  background: var(--theme-color, #006eca);
-  border-color: var(--theme-color, #006eca);
-  color: #ffffff;
-}
+  .config-topbar-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 14px;
+  }
 
-.profile-action-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+  .config-page {
+    padding: 20px 16px 64px 16px;
+  }
 
-/* 删除按钮特殊样式 */
-.profile-action-btn-danger {
-  border-color: #666666;
-}
-
-.profile-action-btn-danger:hover:not(:disabled) {
-  background: #3a3a3a;
-  border-color: #999999;
-  color: #ff6b7a;
-}
-
-.profile-action-btn-danger:active:not(:disabled) {
-  background: #e81123;
-  border-color: #e81123;
-  color: #ffffff;
+  .config-nav {
+    width: 168px;
+    min-width: 168px;
+  }
 }

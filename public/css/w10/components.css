@@ -1,0 +1,1105 @@
+/* ==========================================================================
+   Windows10-UI · Components（纯 CSS 复刻）
+   来源参考库：D:\MyCodes\CSS test\Windows10-UI
+   参考提交：5ac845a786ab5d250bd8b6a61b8cf12166835d44 (2026-11-18)
+   参考文件：
+     packages/core/src/styles/reset.scss
+     packages/core/src/styles/mixins.scss
+     packages/core/src/styles/animations.scss
+     packages/core/src/components/W10Button/W10Button.vue
+     packages/core/src/components/W10Input/W10Input.vue
+     packages/core/src/components/W10NumberInput/W10NumberInput.vue
+     packages/core/src/components/W10Select/W10Select.vue
+     packages/core/src/components/W10Switch/W10Switch.vue
+     packages/core/src/components/W10Flyout/W10Flyout.vue
+     packages/core/src/components/W10Popover/W10Popover.vue
+     packages/core/src/components/W10Card/W10Card.vue
+     packages/core/src/components/W10Tooltip/W10Tooltip.vue
+   说明：
+     - 由 SCSS scoped 样式手工展开为普通 CSS 类，不含任何全局 reset。
+     - 仅对 w10-* 类做 box-sizing / 字体作用域重置。
+     - 项目扩展：.w10-button--danger / --danger-solid 与数字输入聚焦时
+       的 spin 图标颜色（保证白底聚焦态可读）。
+   ========================================================================== */
+
+/* --- Scoped Reset（仅作用于 w10-* 类） --- */
+[class^="w10-"],
+[class*=" w10-"] {
+  box-sizing: border-box;
+  font-family: var(--w10-font-family);
+}
+
+[class^="w10-"]::before,
+[class^="w10-"]::after,
+[class*=" w10-"]::before,
+[class*=" w10-"]::after {
+  box-sizing: border-box;
+}
+
+.w10-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class^="w10-"],
+  [class*=" w10-"] {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* ==========================================================================
+   Animations（animations.scss）
+   ========================================================================== */
+@keyframes w10-popup-unfold {
+  from {
+    clip-path: inset(
+      var(--w10-popup-origin-top, 0px) 0 var(--w10-popup-origin-bottom, 0px) 0
+    );
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes w10-popup-open-y {
+  from {
+    top: var(--w10-popup-from-top);
+    height: var(--w10-popup-from-height);
+  }
+  to {
+    top: var(--w10-popup-to-top);
+    height: var(--w10-popup-to-height);
+  }
+}
+
+@keyframes w10-popup-open-x {
+  from {
+    left: var(--w10-popup-from-left);
+    width: var(--w10-popup-from-width);
+  }
+  to {
+    left: var(--w10-popup-to-left);
+    width: var(--w10-popup-to-width);
+  }
+}
+
+@keyframes w10-popup-body-y {
+  from {
+    transform: translateY(var(--w10-popup-body-from-y));
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes w10-popup-body-x {
+  from {
+    transform: translateX(var(--w10-popup-body-from-x));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes w10-popup-shadow-in {
+  from {
+    box-shadow: var(--w10-shadow-flyout-hidden);
+  }
+  to {
+    box-shadow: var(--w10-shadow-flyout);
+  }
+}
+
+.w10-popup-fade-leave-active {
+  transition: opacity var(--w10-motion-duration-faster) var(--w10-ease-out);
+}
+
+.w10-popup-fade-leave-to {
+  opacity: 0;
+}
+
+/* 浮层几何展开（popup-open mixin） */
+.w10-popup--open-y {
+  overflow: hidden;
+  animation:
+    w10-popup-open-y var(--w10-popup-open-duration, var(--w10-motion-duration-normal)) var(--w10-ease-out) backwards,
+    w10-popup-shadow-in var(--w10-popup-open-duration, var(--w10-motion-duration-normal)) var(--w10-ease-out) backwards;
+}
+
+.w10-popup--open-x {
+  overflow: hidden;
+  animation:
+    w10-popup-open-x var(--w10-popup-open-duration, var(--w10-motion-duration-normal)) var(--w10-ease-out) backwards,
+    w10-popup-shadow-in var(--w10-popup-open-duration, var(--w10-motion-duration-normal)) var(--w10-ease-out) backwards;
+}
+
+.w10-popup--open-y > .w10-popup__body {
+  position: relative;
+  width: 100%;
+  animation: w10-popup-body-y var(--w10-popup-open-duration, var(--w10-motion-duration-normal)) var(--w10-ease-out) backwards;
+}
+
+.w10-popup--open-x > .w10-popup__body {
+  position: relative;
+  width: max-content;
+  height: 100%;
+  animation: w10-popup-body-x var(--w10-popup-open-duration, var(--w10-motion-duration-normal)) var(--w10-ease-out) backwards;
+}
+
+/* 下拉展开（clip-path 裁剪线钉在选中行 + 阴影延迟淡入） */
+.w10-popup--unfold {
+  animation:
+    w10-popup-unfold var(--w10-motion-duration-faster) var(--w10-ease-out) backwards,
+    w10-popup-shadow-in var(--w10-motion-duration-fast) var(--w10-ease-out) var(--w10-motion-duration-faster) backwards;
+}
+
+.w10-popup--hold {
+  animation-play-state: paused;
+}
+
+/* ==========================================================================
+   W10Button（standard / accent / subtle / hyperlink + 项目扩展 danger）
+   ========================================================================== */
+.w10-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--w10-space-2);
+  border-width: var(--w10-stroke-width);
+  border-style: solid;
+  border-color: transparent;
+  border-radius: var(--w10-radius-none);
+  font-family: var(--w10-font-family);
+  font-weight: var(--w10-font-weight-normal);
+  line-height: 1;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.w10-button:focus {
+  outline: none;
+}
+
+.w10-button:focus-visible {
+  outline: var(--w10-stroke-width) solid var(--w10-color-focus);
+  outline-offset: 1px;
+}
+
+.w10-button--motion {
+  transition:
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    border-color var(--w10-motion-duration-fast) var(--w10-ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+.w10-button--small {
+  height: var(--w10-control-height-sm);
+  padding: 0 var(--w10-space-3);
+  font-size: var(--w10-font-size-caption);
+}
+
+.w10-button--medium {
+  height: var(--w10-control-height-md);
+  padding: 0 var(--w10-space-4);
+  font-size: var(--w10-font-size-body);
+}
+
+.w10-button--large {
+  height: var(--w10-control-height-lg);
+  padding: 0 var(--w10-space-6);
+  font-size: var(--w10-font-size-body);
+}
+
+.w10-button--standard {
+  background-color: var(--w10-color-control-fill-rest);
+  border-color: var(--w10-color-control-border-rest);
+  color: var(--w10-color-text-primary);
+}
+
+.w10-button--standard:hover:not(:disabled):not(.w10-button--disabled) {
+  border-color: var(--w10-color-control-border-hover);
+}
+
+.w10-button--standard:active:not(:disabled):not(.w10-button--disabled) {
+  background-color: var(--w10-color-control-pressed);
+  border-color: var(--w10-color-control-border-pressed);
+}
+
+.w10-button--accent {
+  background-color: var(--w10-color-accent);
+  border-color: var(--w10-color-accent);
+  color: var(--w10-color-text-on-accent);
+}
+
+.w10-button--accent:hover:not(:disabled):not(.w10-button--disabled) {
+  background-color: var(--w10-color-accent-hover);
+  border-color: var(--w10-color-accent-hover);
+}
+
+.w10-button--accent:active:not(:disabled):not(.w10-button--disabled) {
+  background-color: var(--w10-color-accent-pressed);
+  border-color: var(--w10-color-accent-pressed);
+}
+
+.w10-button--subtle {
+  background-color: transparent;
+  color: var(--w10-color-text-primary);
+}
+
+.w10-button--subtle:hover:not(:disabled):not(.w10-button--disabled) {
+  background-color: var(--w10-color-reveal-bg);
+}
+
+.w10-button--subtle:active:not(:disabled):not(.w10-button--disabled) {
+  background-color: var(--w10-color-control-fill-pressed);
+}
+
+.w10-button--hyperlink {
+  height: auto;
+  padding: 0;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--w10-color-accent);
+  cursor: pointer;
+}
+
+.w10-button--hyperlink:hover:not(:disabled):not(.w10-button--disabled) {
+  text-decoration: underline;
+}
+
+.w10-button:disabled,
+.w10-button--disabled {
+  background-color: var(--w10-color-control-fill-disabled);
+  border-color: var(--w10-color-control-border-disabled);
+  color: var(--w10-color-text-disabled);
+  cursor: default;
+  pointer-events: none;
+}
+
+/* 项目扩展：危险语义按钮（克制的深色表面 + 错误色文字，按下时实心危险色） */
+.w10-button--danger {
+  background-color: var(--w10-color-control-fill-rest);
+  border-color: var(--w10-color-control-border-rest);
+  color: var(--w10-color-error);
+}
+
+.w10-button--danger:hover:not(:disabled):not(.w10-button--disabled) {
+  background-color: var(--w10-color-control-fill-hover);
+  border-color: var(--w10-color-error);
+  color: var(--w10-color-error);
+}
+
+.w10-button--danger:active:not(:disabled):not(.w10-button--disabled) {
+  background-color: var(--w10-color-error-strong);
+  border-color: var(--w10-color-error-strong);
+  color: #ffffff;
+}
+
+/* 项目扩展：实心危险确认按钮（用于对话框确认） */
+.w10-button--danger-solid {
+  background-color: var(--w10-color-error-strong);
+  border-color: var(--w10-color-error-strong);
+  color: #ffffff;
+}
+
+.w10-button--danger-solid:hover:not(:disabled):not(.w10-button--disabled) {
+  background-color: var(--w10-color-error-hover);
+  border-color: var(--w10-color-error-hover);
+  color: #ffffff;
+}
+
+.w10-button--danger-solid:active:not(:disabled):not(.w10-button--disabled) {
+  background-color: var(--w10-color-error-pressed);
+  border-color: var(--w10-color-error-pressed);
+  color: #ffffff;
+}
+
+.w10-button--danger:disabled,
+.w10-button--danger.w10-button--disabled,
+.w10-button--danger-solid:disabled,
+.w10-button--danger-solid.w10-button--disabled {
+  background-color: var(--w10-color-control-fill-disabled);
+  border-color: var(--w10-color-control-border-disabled);
+  color: var(--w10-color-text-disabled);
+}
+
+.w10-button__icon {
+  display: inline-flex;
+}
+
+.w10-button__content {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ==========================================================================
+   W10Input
+   ========================================================================== */
+.w10-input {
+  display: block;
+  width: 100%;
+  border: var(--w10-stroke-width) solid var(--w10-color-input-border-rest);
+  border-radius: var(--w10-radius-none);
+  background-color: var(--w10-color-bg-base);
+  color: var(--w10-color-text-primary);
+  font-family: var(--w10-font-family);
+  margin: 0;
+}
+
+.w10-input::placeholder {
+  color: var(--w10-color-text-tertiary);
+  opacity: 1;
+}
+
+.w10-input:hover:not(:disabled):not(:focus):not(.w10-input--disabled) {
+  border-color: var(--w10-color-input-border-hover);
+}
+
+.w10-input:focus {
+  outline: none;
+  border-color: var(--w10-color-accent);
+  background-color: var(--w10-color-input-bg-focus);
+  color: var(--w10-color-input-text-focus);
+}
+
+.w10-input--motion {
+  transition:
+    border-color var(--w10-motion-duration-fast) var(--w10-ease),
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+.w10-input--small {
+  height: var(--w10-control-height-sm);
+  padding: 0 var(--w10-space-2);
+  font-size: var(--w10-font-size-caption);
+}
+
+.w10-input--medium {
+  height: var(--w10-control-height-md);
+  padding: 0 var(--w10-space-3);
+  font-size: var(--w10-font-size-body);
+}
+
+.w10-input--large {
+  height: var(--w10-control-height-lg);
+  padding: 0 var(--w10-space-4);
+  font-size: var(--w10-font-size-body);
+}
+
+.w10-input--error {
+  border-color: var(--w10-color-error);
+}
+
+.w10-input--error:focus {
+  border-color: var(--w10-color-error);
+}
+
+.w10-input:disabled,
+.w10-input--disabled {
+  background-color: var(--w10-color-control-fill-disabled);
+  border-color: var(--w10-color-control-fill-disabled);
+  color: var(--w10-color-text-disabled);
+  cursor: default;
+}
+
+/* ==========================================================================
+   W10NumberInput
+   ========================================================================== */
+.w10-number-input {
+  --w10-number-input-spin-width: 24px;
+
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  border: var(--w10-stroke-width) solid var(--w10-color-input-border-rest);
+  border-radius: var(--w10-radius-none);
+  background-color: var(--w10-color-bg-base);
+  color: var(--w10-color-text-primary);
+  font-family: var(--w10-font-family);
+}
+
+.w10-number-input__control {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 var(--w10-space-3);
+  border: 0;
+  border-radius: var(--w10-radius-none);
+  background-color: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--w10-font-size-body);
+  line-height: var(--w10-line-height-body);
+  margin: 0;
+}
+
+.w10-number-input__control::placeholder {
+  color: var(--w10-color-text-tertiary);
+  opacity: 1;
+}
+
+.w10-number-input__control:focus {
+  outline: none;
+}
+
+.w10-number-input__spin {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  width: var(--w10-number-input-spin-width);
+}
+
+.w10-number-input__spin-button {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: var(--w10-radius-none);
+  background-color: transparent;
+  color: var(--w10-color-spin-glyph);
+  cursor: default;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.w10-number-input__spin-button:hover:not(:disabled) {
+  background-color: var(--w10-color-spin-bg-hover);
+}
+
+.w10-number-input__spin-button:active:not(:disabled) {
+  background-color: var(--w10-color-spin-bg-pressed);
+}
+
+.w10-number-input__spin-button:disabled {
+  color: var(--w10-color-spin-glyph-disabled);
+  cursor: default;
+}
+
+.w10-number-input__spin-button:focus-visible {
+  outline: var(--w10-stroke-width) solid var(--w10-color-focus);
+  outline-offset: -2px;
+}
+
+.w10-number-input--small {
+  --w10-number-input-spin-width: 20px;
+  height: var(--w10-control-height-sm);
+}
+
+.w10-number-input--small .w10-number-input__control {
+  padding: 0 var(--w10-space-2);
+  font-size: var(--w10-font-size-caption);
+}
+
+.w10-number-input--medium {
+  height: var(--w10-control-height-md);
+}
+
+.w10-number-input--large {
+  --w10-number-input-spin-width: 28px;
+  height: var(--w10-control-height-lg);
+}
+
+.w10-number-input--large .w10-number-input__control {
+  padding: 0 var(--w10-space-4);
+}
+
+.w10-number-input:hover:not(.w10-number-input--disabled):not(.w10-number-input--focused) {
+  border-color: var(--w10-color-input-border-hover);
+}
+
+.w10-number-input--focused {
+  border-color: var(--w10-color-accent);
+  background-color: var(--w10-color-input-bg-focus);
+  color: var(--w10-color-input-text-focus);
+}
+
+/* 白底聚焦态下保持 spin 图标可读（相对参考库的轻微可读性修正） */
+.w10-number-input--focused .w10-number-input__spin-button {
+  color: var(--w10-gray-600);
+}
+
+.w10-number-input--focused .w10-number-input__spin-button:hover:not(:disabled) {
+  background-color: var(--w10-gray-200);
+}
+
+.w10-number-input--focused .w10-number-input__spin-button:disabled {
+  color: var(--w10-gray-400);
+}
+
+.w10-number-input--error,
+.w10-number-input--error.w10-number-input--focused {
+  border-color: var(--w10-color-error);
+}
+
+.w10-number-input--readonly .w10-number-input__spin-button {
+  color: var(--w10-color-spin-glyph-disabled);
+  cursor: default;
+}
+
+.w10-number-input--disabled {
+  border-color: var(--w10-color-control-fill-disabled);
+  background-color: var(--w10-color-control-fill-disabled);
+  color: var(--w10-color-text-disabled);
+  cursor: default;
+}
+
+.w10-number-input--motion {
+  transition:
+    border-color var(--w10-motion-duration-fast) var(--w10-ease),
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+.w10-number-input--motion .w10-number-input__spin-button {
+  transition: background-color var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+/* ==========================================================================
+   W10Select
+   ========================================================================== */
+.w10-select {
+  --w10-select-arrow-width: 24px;
+
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  border: var(--w10-stroke-width) solid var(--w10-color-combobox-border-rest);
+  border-radius: var(--w10-radius-none);
+  background-color: transparent;
+  color: var(--w10-color-text-primary);
+  font-family: var(--w10-font-family);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.w10-select:hover:not(.w10-select--disabled) {
+  border-color: var(--w10-color-combobox-border-hover);
+}
+
+.w10-select:active:not(.w10-select--disabled) {
+  border-color: var(--w10-color-combobox-border-hover);
+  background-color: var(--w10-color-combobox-fill-pressed);
+}
+
+.w10-select:focus {
+  outline: none;
+}
+
+.w10-select:focus-visible {
+  outline: var(--w10-stroke-width) solid var(--w10-color-focus);
+  outline-offset: 2px;
+}
+
+.w10-select__value {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: center;
+  padding: 0 var(--w10-space-3);
+  font-size: var(--w10-font-size-body);
+  line-height: var(--w10-line-height-body);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.w10-select__value--placeholder {
+  color: var(--w10-color-text-tertiary);
+}
+
+.w10-select__arrow {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--w10-select-arrow-width);
+  color: var(--w10-color-text-primary);
+}
+
+.w10-select__arrow svg {
+  display: block;
+}
+
+.w10-select--small {
+  --w10-select-arrow-width: 20px;
+  height: var(--w10-control-height-sm);
+}
+
+.w10-select--small .w10-select__value {
+  padding: 0 var(--w10-space-2);
+  font-size: var(--w10-font-size-caption);
+}
+
+.w10-select--medium {
+  height: var(--w10-control-height-md);
+}
+
+.w10-select--large {
+  --w10-select-arrow-width: 28px;
+  height: var(--w10-control-height-lg);
+}
+
+.w10-select--large .w10-select__value {
+  padding: 0 var(--w10-space-4);
+}
+
+.w10-select--error {
+  border-color: var(--w10-color-error);
+}
+
+.w10-select--error:hover:not(.w10-select--disabled),
+.w10-select--error:active:not(.w10-select--disabled) {
+  border-color: var(--w10-color-error);
+}
+
+.w10-select--disabled {
+  border-color: var(--w10-color-control-fill-disabled);
+  background-color: var(--w10-color-control-fill-disabled);
+  color: var(--w10-color-text-disabled);
+  cursor: default;
+}
+
+.w10-select--disabled .w10-select__arrow {
+  color: var(--w10-color-text-disabled);
+}
+
+.w10-select--motion {
+  transition:
+    border-color var(--w10-motion-duration-fast) var(--w10-ease),
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+.w10-select__popup {
+  --w10-select-reveal-gap: 1px;
+  --w10-select-item-padding: calc(
+    var(--w10-space-3) + var(--w10-stroke-width) - var(--w10-select-reveal-gap)
+  );
+
+  z-index: var(--w10-z-flyout);
+  border-radius: var(--w10-radius-none);
+  background-color: var(--w10-color-flyout-bg);
+  color: var(--w10-color-text-primary);
+  font-family: var(--w10-font-family);
+  box-shadow: var(--w10-shadow-flyout);
+}
+
+.w10-select__list {
+  overflow-y: auto;
+  max-height: calc(var(--w10-control-height-lg) * 8 + var(--w10-space-1) * 2);
+  padding: var(--w10-space-1) 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--w10-color-border-strong) transparent;
+}
+
+.w10-select__popup--small {
+  --w10-select-item-padding: calc(
+    var(--w10-space-2) + var(--w10-stroke-width) - var(--w10-select-reveal-gap)
+  );
+}
+
+.w10-select__popup--large {
+  --w10-select-item-padding: calc(
+    var(--w10-space-4) + var(--w10-stroke-width) - var(--w10-select-reveal-gap)
+  );
+}
+
+.w10-select__option {
+  display: flex;
+  align-items: center;
+  height: var(--w10-control-height-lg);
+  padding: 0 var(--w10-select-item-padding);
+  border: var(--w10-select-reveal-gap) solid transparent;
+  background-clip: padding-box;
+  font-size: var(--w10-font-size-body);
+  line-height: var(--w10-line-height-body);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.w10-select__option--active {
+  background-color: var(--w10-color-control-fill-hover);
+}
+
+.w10-select__option--selected {
+  background-color: var(--w10-color-accent);
+  color: var(--w10-color-text-on-accent);
+}
+
+.w10-select__option--selected.w10-select__option--active {
+  background-color: var(--w10-color-accent-hover);
+}
+
+.w10-select__option--disabled {
+  background-color: transparent;
+  color: var(--w10-color-text-disabled);
+}
+
+.w10-select__option-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.w10-select__popup--motion .w10-select__option {
+  transition: background-color var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+/* ==========================================================================
+   W10Switch（参考库原生 label + input 结构；配置页 .toggle-switch 在 config.css 中映射）
+   ========================================================================== */
+.w10-switch {
+  --w10-switch-track-width: 40px;
+  --w10-switch-track-height: 20px;
+  --w10-switch-track-border: var(--w10-stroke-width-control);
+  --w10-switch-knob-size: 10px;
+  --w10-switch-knob-inset: 3px;
+  --w10-switch-knob-travel: calc(
+    var(--w10-switch-track-width) - 2 * var(--w10-switch-track-border) - 2 *
+      var(--w10-switch-knob-inset) - var(--w10-switch-knob-size)
+  );
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w10-space-2);
+  color: var(--w10-color-text-primary);
+  font-family: var(--w10-font-family);
+  font-size: var(--w10-font-size-body);
+  line-height: var(--w10-line-height-body);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  -webkit-user-drag: none;
+}
+
+.w10-switch__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  appearance: none;
+  -webkit-appearance: none;
+  white-space: nowrap;
+}
+
+.w10-switch__track {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: var(--w10-switch-track-width);
+  height: var(--w10-switch-track-height);
+  padding: 0 var(--w10-switch-knob-inset);
+  border: var(--w10-switch-track-border) solid var(--w10-color-switch-track-off-border);
+  border-radius: calc(var(--w10-switch-track-height) / 2);
+  background-color: transparent;
+}
+
+.w10-switch__knob {
+  flex: 0 0 auto;
+  align-self: center;
+  width: var(--w10-switch-knob-size);
+  height: var(--w10-switch-knob-size);
+  border-radius: 50%;
+  background-color: var(--w10-color-switch-knob-off);
+  transform: translateX(0);
+}
+
+.w10-switch:hover:not(.w10-switch--disabled) .w10-switch__track {
+  border-color: var(--w10-color-selection-border-hover);
+}
+
+.w10-switch:hover:not(.w10-switch--disabled) .w10-switch__knob {
+  background-color: var(--w10-color-selection-border-hover);
+}
+
+.w10-switch:active:not(.w10-switch--disabled) .w10-switch__track {
+  border-color: var(--w10-color-control-pressed);
+  background-color: var(--w10-color-control-pressed);
+}
+
+.w10-switch:active:not(.w10-switch--disabled) .w10-switch__knob {
+  background-color: var(--w10-color-switch-knob-on);
+}
+
+.w10-switch--checked .w10-switch__track {
+  border-color: var(--w10-color-switch-track-on);
+  background-color: var(--w10-color-switch-track-on);
+}
+
+.w10-switch--checked .w10-switch__knob {
+  background-color: var(--w10-color-switch-knob-on);
+  transform: translateX(var(--w10-switch-knob-travel));
+}
+
+.w10-switch--checked:hover:not(.w10-switch--disabled) .w10-switch__track {
+  border-color: var(--w10-color-switch-track-on-hover);
+  background-color: var(--w10-color-switch-track-on-hover);
+}
+
+.w10-switch--checked:hover:not(.w10-switch--disabled) .w10-switch__knob {
+  background-color: var(--w10-color-switch-knob-on);
+}
+
+.w10-switch--checked:active:not(.w10-switch--disabled) .w10-switch__track {
+  border-color: var(--w10-color-control-pressed);
+  background-color: var(--w10-color-control-pressed);
+}
+
+.w10-switch--checked:active:not(.w10-switch--disabled) .w10-switch__knob {
+  background-color: var(--w10-color-switch-knob-on);
+}
+
+.w10-switch__input:focus-visible + .w10-switch__track {
+  outline: var(--w10-stroke-width) solid var(--w10-color-focus);
+  outline-offset: 1px;
+}
+
+.w10-switch--motion .w10-switch__track,
+.w10-switch--motion .w10-switch__knob {
+  transition:
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    border-color var(--w10-motion-duration-fast) var(--w10-ease),
+    transform var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+.w10-switch--disabled {
+  color: var(--w10-color-text-disabled);
+  cursor: default;
+}
+
+.w10-switch--disabled .w10-switch__track {
+  border-color: var(--w10-color-switch-track-off-border-disabled);
+  background-color: transparent;
+}
+
+.w10-switch--disabled .w10-switch__knob {
+  background-color: var(--w10-color-switch-knob-off-disabled);
+}
+
+.w10-switch--disabled.w10-switch--checked .w10-switch__track {
+  border-color: var(--w10-color-switch-track-on-disabled);
+  background-color: var(--w10-color-switch-track-on-disabled);
+}
+
+.w10-switch--disabled.w10-switch--checked .w10-switch__knob {
+  background-color: var(--w10-color-switch-knob-on-disabled);
+}
+
+/* ==========================================================================
+   W10Flyout / W10Popover / W10Card / W10Tooltip 表面
+   ========================================================================== */
+.w10-flyout {
+  display: inline-flex;
+}
+
+.w10-flyout__surface,
+.w10-popover__surface {
+  z-index: var(--w10-z-flyout);
+  border: var(--w10-stroke-width-thin) solid var(--w10-color-flyout-border);
+  border-radius: var(--w10-radius-none);
+  background-color: var(--w10-color-flyout-bg);
+  box-shadow: var(--w10-shadow-flyout);
+  color: var(--w10-color-text-primary);
+  font-family: var(--w10-font-family);
+  overflow: hidden;
+}
+
+.w10-flyout__body {
+  max-width: var(--w10-flyout-max-width);
+  max-height: var(--w10-popup-max-height, none);
+  padding: var(--w10-space-4);
+  overflow: auto;
+}
+
+.w10-flyout__title {
+  font-size: var(--w10-font-size-body);
+  line-height: var(--w10-line-height-body);
+  font-weight: var(--w10-font-weight-semibold);
+}
+
+.w10-flyout__title + .w10-flyout__content {
+  margin-top: var(--w10-space-2);
+}
+
+.w10-flyout__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--w10-space-2);
+  margin-top: var(--w10-space-4);
+}
+
+.w10-popover {
+  display: inline-flex;
+}
+
+.w10-popover__body {
+  max-height: var(--w10-popup-max-height, none);
+  overflow: auto;
+}
+
+.w10-popover__body--padding-none {
+  padding: 0;
+}
+
+.w10-popover__body--padding-small {
+  padding: var(--w10-space-2);
+}
+
+.w10-popover__body--padding-medium {
+  padding: var(--w10-space-4);
+}
+
+.w10-popover__body--padding-large {
+  padding: var(--w10-space-6);
+}
+
+.w10-card {
+  position: relative;
+  border: var(--w10-stroke-width-thin) solid var(--w10-color-border-subtle);
+  border-radius: var(--w10-radius-none);
+  background-color: var(--w10-color-bg-card);
+  color: var(--w10-color-text-primary);
+}
+
+.w10-card--outline {
+  background-color: transparent;
+  border-color: var(--w10-color-border);
+}
+
+.w10-card--padding-none {
+  padding: 0;
+}
+
+.w10-card--padding-small {
+  padding: var(--w10-space-2);
+}
+
+.w10-card--padding-medium {
+  padding: var(--w10-space-4);
+}
+
+.w10-card--padding-large {
+  padding: var(--w10-space-6);
+}
+
+.w10-card--elevation-0 {
+  box-shadow: none;
+}
+
+.w10-card--elevation-1 {
+  box-shadow: var(--w10-shadow-1);
+}
+
+.w10-card--elevation-2 {
+  box-shadow: var(--w10-shadow-2);
+}
+
+.w10-card--elevation-3 {
+  box-shadow: var(--w10-shadow-3);
+}
+
+.w10-card--elevation-4 {
+  box-shadow: var(--w10-shadow-4);
+}
+
+.w10-card--hoverable {
+  transition: box-shadow var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+.w10-card--hoverable:hover {
+  box-shadow: var(--w10-shadow-2);
+}
+
+/* Acrylic 材质（简化为单元素实现，含无 backdrop-filter / 减少透明度回退） */
+.w10-card--acrylic,
+.w10-flyout__surface--acrylic,
+.w10-popover__surface--acrylic {
+  isolation: isolate;
+  background-color: var(--w10-color-acrylic-in-app);
+  background-image: var(--w10-noise);
+  background-repeat: repeat;
+  background-size: 128px 128px;
+  background-clip: padding-box;
+  -webkit-backdrop-filter: blur(var(--w10-acrylic-blur)) saturate(var(--w10-acrylic-saturation));
+  backdrop-filter: blur(var(--w10-acrylic-blur)) saturate(var(--w10-acrylic-saturation));
+}
+
+.w10-flyout__surface--acrylic,
+.w10-popover__surface--acrylic {
+  border-color: var(--w10-color-border-transient);
+  background-color: var(--w10-color-acrylic-transient);
+  box-shadow: var(--w10-shadow-flyout);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .w10-card--acrylic,
+  .w10-flyout__surface--acrylic,
+  .w10-popover__surface--acrylic {
+    background-color: var(--w10-color-acrylic-fallback);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .w10-card--acrylic,
+  .w10-flyout__surface--acrylic,
+  .w10-popover__surface--acrylic {
+    background-color: var(--w10-color-acrylic-fallback);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.w10-tooltip {
+  display: inline-flex;
+}
+
+.w10-tooltip__popup {
+  z-index: var(--w10-z-tooltip);
+  max-width: var(--w10-tooltip-max-width);
+  padding: var(--w10-space-1) var(--w10-space-2);
+  border: var(--w10-stroke-width-thin) solid var(--w10-color-tooltip-border);
+  border-radius: var(--w10-radius-none);
+  background-color: var(--w10-color-tooltip-bg);
+  color: var(--w10-color-text-primary);
+  font-family: var(--w10-font-family);
+  box-shadow: var(--w10-shadow-flyout);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font-size: var(--w10-font-size-caption);
+  line-height: var(--w10-line-height-caption);
+  font-weight: var(--w10-font-weight-normal);
+}
