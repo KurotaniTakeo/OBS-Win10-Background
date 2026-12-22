@@ -29,14 +29,18 @@ const MIME_TYPES = {
  * 处理静态文件请求
  * @param {Object} req - 请求对象
  * @param {Object} res - 响应对象
+ * @param {Object} [options] - 选项
+ * @param {boolean} [options.devMode] - 是否开发模式（禁用缓存并注入热重载脚本）
  * @returns {boolean} 是否成功处理请求
  */
-function handleStaticFile(req, res) {
-  // 如果访问根路径，返回 public/index.html
-  let filePath = req.url === "/" ? "/index.html" : req.url;
+function handleStaticFile(req, res, options = {}) {
+  const devMode = Boolean(options.devMode);
 
-  // 移除查询参数
-  filePath = filePath.split("?")[0];
+  // 先移除查询参数，再处理根路径，保证 /?preview=1 也能返回场景页
+  let filePath = (req.url || "/").split("?")[0] || "/";
+  if (filePath === "/") {
+    filePath = "/index.html";
+  }
 
   // 确定文件所在的目录
   let fullPath;
@@ -53,7 +57,12 @@ function handleStaticFile(req, res) {
   }
 
   // 安全检查：确保请求的文件在允许的目录内
-  if (!fullPath.startsWith(allowedDir)) {
+  const relativePath = path.relative(allowedDir, fullPath);
+  if (
+    relativePath === "" ||
+    relativePath.startsWith("..") ||
+    path.isAbsolute(relativePath)
+  ) {
     res.writeHead(403);
     res.end("Forbidden");
     return true;
@@ -65,8 +74,21 @@ function handleStaticFile(req, res) {
       const ext = path.extname(fullPath).toLowerCase();
       const contentType = MIME_TYPES[ext] || "application/octet-stream";
 
-      const content = fs.readFileSync(fullPath);
-      res.writeHead(200, { "Content-Type": contentType });
+      let content = fs.readFileSync(fullPath);
+      const headers = { "Content-Type": contentType };
+
+      if (devMode) {
+        headers["Cache-Control"] = "no-store";
+        if (ext === ".html") {
+          const { injectDevScript } = require("../dev/livereload");
+          content = Buffer.from(
+            injectDevScript(content.toString("utf8")),
+            "utf8",
+          );
+        }
+      }
+
+      res.writeHead(200, headers);
       res.end(content);
 
       console.log(`📄 访问文件: ${filePath}`);

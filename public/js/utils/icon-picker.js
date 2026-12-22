@@ -1391,6 +1391,9 @@ class IconPicker {
     this.configManager = configManager;
     this.activePicker = null;
     this.dragState = null;
+    this._pickerAnchorEl = null;
+    this._pickerCleanup = null;
+    this._pickerRaf = 0;
     this._initDocumentListeners();
   }
 
@@ -1401,8 +1404,8 @@ class IconPicker {
   _initDocumentListeners() {
     document.addEventListener("click", (e) => {
       if (this.activePicker && !this.activePicker.contains(e.target)) {
-        const addBtn = e.target.closest(".icon-arranger-add");
-        if (!addBtn || !addBtn._pickerAnchor) {
+        const trigger = e.target.closest(".icon-picker-trigger");
+        if (!trigger || !trigger._pickerAnchor) {
           this.closePicker();
         }
       }
@@ -1410,7 +1413,7 @@ class IconPicker {
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && this.activePicker) {
-        this.closePicker();
+        this.closePicker({ restoreFocus: true });
       }
     });
 
@@ -1429,7 +1432,7 @@ class IconPicker {
             this.dragState = null;
             if (wrapper) {
               this._syncConfig(wrapper);
-              this._updatePlaceholder(wrapper);
+              this._refreshArrangerState(wrapper);
             }
           }
         }
@@ -1445,6 +1448,106 @@ class IconPicker {
     });
   }
 
+  createSinglePicker(containerId, configKey, options = {}) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    const defaultCode = options.defaultCode || "E700";
+    container.classList.add("icon-field");
+    container.dataset.configKey = configKey;
+    container.dataset.mode = "single";
+    container.dataset.defaultCode = defaultCode;
+
+    const preview = document.createElement("div");
+    preview.className = "icon-field-preview";
+    preview.setAttribute("role", "img");
+    preview.setAttribute("aria-label", "当前图标预览");
+
+    const previewGlyph = document.createElement("span");
+    previewGlyph.className = "icon-field-preview-glyph";
+    preview.appendChild(previewGlyph);
+
+    const actions = document.createElement("div");
+    actions.className = "icon-field-actions";
+
+    const selectBtn = document.createElement("button");
+    selectBtn.type = "button";
+    selectBtn.className =
+      "icon-field-select w10-button w10-button--standard w10-button--medium w10-button--motion icon-picker-trigger";
+    selectBtn.textContent = "选择图标";
+    selectBtn.setAttribute("aria-haspopup", "dialog");
+    selectBtn.setAttribute("aria-expanded", "false");
+    selectBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (this.activePicker && selectBtn._pickerAnchor) {
+        this.closePicker({ restoreFocus: false });
+      } else {
+        this.openPicker(selectBtn, container);
+      }
+    });
+
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className =
+      "icon-field-reset w10-button w10-button--subtle w10-button--medium w10-button--motion";
+    resetBtn.textContent = "恢复默认";
+    resetBtn.addEventListener("click", () => {
+      this.configManager.config[configKey] = "";
+      ConfigApplier.applyConfig(this.configManager.config);
+      this._updateSingleField(container);
+      this.configManager.scheduleSaveConfig();
+    });
+
+    actions.appendChild(selectBtn);
+    actions.appendChild(resetBtn);
+    container.appendChild(preview);
+    container.appendChild(actions);
+
+    this._updateSingleField(container);
+  }
+
+  _updateSingleField(container, iconString) {
+    const configKey = container.dataset.configKey;
+    if (!configKey) return;
+
+    const rawValue =
+      typeof iconString === "string"
+        ? iconString
+        : this.configManager.config[configKey] || "";
+    const icons = rawValue
+      ? rawValue.split(",").map((s) => s.trim()).filter(Boolean)
+      : [];
+    const configuredCode = icons.length ? this._findCodeByChar(icons[0]) : null;
+    const defaultCode = container.dataset.defaultCode || "E700";
+    const effectiveCode = configuredCode || defaultCode;
+
+    const previewGlyph = container.querySelector(".icon-field-preview-glyph");
+    if (previewGlyph) {
+      previewGlyph.textContent = this._getIconChar(effectiveCode);
+    }
+
+    const preview = container.querySelector(".icon-field-preview");
+    if (preview) {
+      preview.title = `当前图标 ${effectiveCode}`;
+    }
+
+    const selectBtn = container.querySelector(".icon-field-select");
+    if (selectBtn) {
+      selectBtn.textContent = configuredCode ? "更换图标" : "选择图标";
+    }
+
+    const resetBtn = container.querySelector(".icon-field-reset");
+    if (resetBtn) {
+      resetBtn.hidden = !configuredCode;
+    }
+  }
+
+  syncSingleFromConfig(containerId, iconString) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    this._updateSingleField(container, iconString || "");
+  }
+
   createArranger(containerId, configKey, options = {}) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -1452,7 +1555,13 @@ class IconPicker {
     const { maxIcons = Infinity } = options;
     container.classList.add("icon-arranger-wrapper");
     container.dataset.configKey = configKey;
+    container.dataset.mode = "multi";
     container.dataset.maxIcons = maxIcons;
+
+    const items = document.createElement("div");
+    items.className = "icon-arranger-items";
+    items.setAttribute("role", "list");
+    container.appendChild(items);
 
     const iconString = this.configManager.config[configKey] || "";
     const icons = iconString
@@ -1466,23 +1575,37 @@ class IconPicker {
       }
     });
 
+    const footer = document.createElement("div");
+    footer.className = "icon-arranger-footer";
+
     const addBtn = document.createElement("button");
-    addBtn.className = "icon-arranger-add";
     addBtn.type = "button";
+    addBtn.className =
+      "icon-arranger-add w10-button w10-button--standard w10-button--medium w10-button--motion icon-picker-trigger";
     addBtn.title = "添加图标";
-    addBtn.textContent = "+";
+    addBtn.setAttribute("aria-label", "添加图标");
+    addBtn.setAttribute("aria-haspopup", "dialog");
+    addBtn.setAttribute("aria-expanded", "false");
+    addBtn.innerHTML =
+      '<span class="icon-arranger-add-icon" aria-hidden="true">&#xE710;</span><span>添加图标</span>';
     addBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       if (this.activePicker && addBtn._pickerAnchor) {
-        this.closePicker();
+        this.closePicker({ restoreFocus: false });
       } else {
         this.openPicker(addBtn, container);
       }
     });
-    container.appendChild(addBtn);
+
+    const meta = document.createElement("span");
+    meta.className = "icon-arranger-meta";
+
+    footer.appendChild(addBtn);
+    footer.appendChild(meta);
+    container.appendChild(footer);
 
     this._initArrangerDragDrop(container);
-    this._updatePlaceholder(container);
+    this._refreshArrangerState(container);
   }
 
   _findCodeByChar(char) {
@@ -1502,12 +1625,13 @@ class IconPicker {
   }
 
   _appendCard(container, iconCode) {
-    const addBtn = container.querySelector(".icon-arranger-add");
+    const items = container.querySelector(".icon-arranger-items") || container;
     const card = document.createElement("div");
     card.className = "icon-card";
     card.draggable = true;
     card.dataset.code = iconCode;
-    card.title = iconCode;
+    card.title = "拖动调整顺序";
+    card.setAttribute("role", "listitem");
 
     const iconSpan = document.createElement("span");
     iconSpan.className = "icon-card-glyph";
@@ -1517,22 +1641,18 @@ class IconPicker {
     const delBtn = document.createElement("button");
     delBtn.className = "icon-card-delete";
     delBtn.type = "button";
-    delBtn.title = "删除";
+    delBtn.title = "移除图标";
+    delBtn.setAttribute("aria-label", "移除图标");
     delBtn.textContent = "\u00D7";
     delBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       card.remove();
       this._syncConfig(container);
-      this._updatePlaceholder(container);
+      this._refreshArrangerState(container);
     });
     card.appendChild(delBtn);
 
-    if (addBtn) {
-      container.insertBefore(card, addBtn);
-    } else {
-      container.appendChild(card);
-    }
-
+    items.appendChild(card);
     return card;
   }
 
@@ -1596,17 +1716,27 @@ class IconPicker {
     this.configManager.scheduleSaveConfig();
   }
 
-  _updatePlaceholder(container) {
-    let placeholder = container.querySelector(".icon-arranger-placeholder");
-    const hasCards = container.querySelector(".icon-card");
+  _refreshArrangerState(container) {
+    const items = container.querySelector(".icon-arranger-items");
+    if (!items) return;
 
-    if (!hasCards && !placeholder) {
-      placeholder = document.createElement("span");
-      placeholder.className = "icon-arranger-placeholder";
-      placeholder.textContent = "\u62D6\u62FD\u56FE\u6807\u5230\u6B64\u5904\u6216\u70B9\u51FB+\u6DFB\u52A0";
-      container.insertBefore(placeholder, container.firstChild);
-    } else if (hasCards && placeholder) {
-      placeholder.remove();
+    const cards = items.querySelectorAll(".icon-card");
+    let empty = items.querySelector(".icon-arranger-empty");
+
+    if (!cards.length) {
+      if (!empty) {
+        empty = document.createElement("span");
+        empty.className = "icon-arranger-empty";
+        empty.textContent = "尚未添加图标";
+        items.appendChild(empty);
+      }
+    } else if (empty) {
+      empty.remove();
+    }
+
+    const meta = container.querySelector(".icon-arranger-meta");
+    if (meta) {
+      meta.textContent = `已添加 ${cards.length} 个`;
     }
   }
 
@@ -1614,26 +1744,39 @@ class IconPicker {
     this.closePicker();
 
     const picker = document.createElement("div");
-    picker.className = "icon-picker-popover";
+    picker.className =
+      "icon-picker-popover w10-popup w10-popover__surface w10-popover__surface--acrylic";
+    picker.setAttribute("role", "dialog");
+    picker.setAttribute("aria-label", "选择图标");
+    picker.tabIndex = -1;
+    picker.style.position = "fixed";
+    picker.style.top = "0px";
+    picker.style.left = "0px";
+    picker.style.visibility = "hidden";
+
+    const body = document.createElement("div");
+    body.className = "w10-popup__body icon-picker-body";
+    picker.appendChild(body);
 
     const searchWrapper = document.createElement("div");
     searchWrapper.className = "icon-picker-search-wrapper";
     const searchInput = document.createElement("input");
     searchInput.type = "text";
-    searchInput.className = "icon-picker-search";
-    searchInput.placeholder = "\u641C\u7D22\u56FE\u6807 (E700, Setting, Wifi...)";
+    searchInput.className = "icon-picker-search w10-input w10-input--medium w10-input--motion";
+    searchInput.placeholder = "搜索图标名称或代码";
+    searchInput.setAttribute("aria-label", "搜索图标");
     searchWrapper.appendChild(searchInput);
-    picker.appendChild(searchWrapper);
+    body.appendChild(searchWrapper);
 
     const grid = document.createElement("div");
     grid.className = "icon-picker-grid";
-    picker.appendChild(grid);
+    body.appendChild(grid);
 
     const infoBar = document.createElement("div");
     infoBar.className = "icon-picker-info";
     const total = SEGOE_MDL2_ICONS.length;
-    infoBar.textContent = `${total} \u4E2A\u56FE\u6807`;
-    picker.appendChild(infoBar);
+    infoBar.textContent = `共 ${total} 个图标`;
+    body.appendChild(infoBar);
 
     const renderIcons = (filter = "") => {
       grid.innerHTML = "";
@@ -1647,8 +1790,16 @@ class IconPicker {
         : SEGOE_MDL2_ICONS;
 
       infoBar.textContent = query
-        ? `${filtered.length} / ${total} \u4E2A\u56FE\u6807`
-        : `${total} \u4E2A\u56FE\u6807`;
+        ? `找到 ${filtered.length} 个图标`
+        : `共 ${total} 个图标`;
+
+      if (!filtered.length) {
+        const empty = document.createElement("div");
+        empty.className = "icon-picker-empty";
+        empty.textContent = "没有匹配的图标";
+        grid.appendChild(empty);
+        return;
+      }
 
       const fragment = document.createDocumentFragment();
       filtered.forEach((icon) => {
@@ -1663,20 +1814,29 @@ class IconPicker {
         btn.appendChild(glyph);
 
         btn.addEventListener("click", () => {
-          const maxIcons = parseInt(arrangerContainer.dataset.maxIcons) || Infinity;
-          const currentCards = arrangerContainer.querySelectorAll(".icon-card").length;
+          if (arrangerContainer.dataset.mode === "single") {
+            const configKey = arrangerContainer.dataset.configKey;
+            this.configManager.config[configKey] =
+              this._iconCodeToEntity(icon.code);
+            ConfigApplier.applyConfig(this.configManager.config);
+            this._updateSingleField(arrangerContainer);
+            this.configManager.scheduleSaveConfig();
+          } else {
+            const maxIcons =
+              parseInt(arrangerContainer.dataset.maxIcons) || Infinity;
+            const currentCards =
+              arrangerContainer.querySelectorAll(".icon-card").length;
 
-          if (maxIcons === 1) {
-            const existing = arrangerContainer.querySelector(".icon-card");
-            if (existing) existing.remove();
-          } else if (currentCards >= maxIcons) {
-            return;
+            if (maxIcons !== 1 && currentCards >= maxIcons) {
+              return;
+            }
+
+            this._appendCard(arrangerContainer, icon.code);
+            this._syncConfig(arrangerContainer);
+            this._refreshArrangerState(arrangerContainer);
           }
 
-          this._appendCard(arrangerContainer, icon.code);
-          this._syncConfig(arrangerContainer);
-          this._updatePlaceholder(arrangerContainer);
-          this.closePicker();
+          this.closePicker({ restoreFocus: true });
         });
 
         fragment.appendChild(btn);
@@ -1692,36 +1852,55 @@ class IconPicker {
 
     document.body.appendChild(picker);
 
-    const rect = anchorEl.getBoundingClientRect();
-    let top = rect.bottom + 4;
-    let left = rect.left;
-
-    if (left + 360 > window.innerWidth) {
-      left = window.innerWidth - 368;
-    }
-    if (left < 8) left = 8;
-    if (top + 420 > window.innerHeight) {
-      top = rect.top - 424;
-      if (top < 8) top = 8;
-    }
-
-    picker.style.top = top + "px";
-    picker.style.left = left + "px";
-
     this.activePicker = picker;
+    this._pickerAnchorEl = anchorEl;
     anchorEl._pickerAnchor = true;
+    anchorEl.setAttribute("aria-expanded", "true");
 
-    requestAnimationFrame(() => {
-      searchInput.focus();
+    const reposition = () => {
+      if (this.activePicker !== picker) return;
+      W10Popup.positionAnchored(anchorEl, picker, {
+        placement: "bottom",
+        align: "start",
+        offset: 4,
+        viewportMargin: 8,
+      });
+    };
+    reposition();
+    this._pickerCleanup = W10Popup.watchViewport(picker, reposition);
+
+    // 先以隐藏态写入几何，首帧再揭示并播放几何展开动画（对应 W10Popover / W10Flyout）
+    this._pickerRaf = requestAnimationFrame(() => {
+      this._pickerRaf = 0;
+      if (this.activePicker !== picker) return;
+      picker.style.visibility = "visible";
+      picker.classList.add("w10-popup--open-y");
+      searchInput.focus({ preventScroll: true });
     });
   }
 
-  closePicker() {
+  closePicker(options = {}) {
+    const { restoreFocus = false } = options || {};
+    if (this._pickerRaf) {
+      cancelAnimationFrame(this._pickerRaf);
+      this._pickerRaf = 0;
+    }
+    if (this._pickerCleanup) {
+      this._pickerCleanup();
+      this._pickerCleanup = null;
+    }
     if (this.activePicker) {
-      const addBtns = document.querySelectorAll(".icon-arranger-add");
-      addBtns.forEach((b) => (b._pickerAnchor = false));
+      const anchor = this._pickerAnchorEl;
+      document.querySelectorAll(".icon-picker-trigger").forEach((b) => {
+        b._pickerAnchor = false;
+        b.setAttribute("aria-expanded", "false");
+      });
       this.activePicker.remove();
       this.activePicker = null;
+      this._pickerAnchorEl = null;
+      if (restoreFocus && anchor && document.body.contains(anchor)) {
+        anchor.focus({ preventScroll: true });
+      }
     }
   }
 
@@ -1742,6 +1921,6 @@ class IconPicker {
       }
     });
 
-    this._updatePlaceholder(container);
+    this._refreshArrangerState(container);
   }
 }

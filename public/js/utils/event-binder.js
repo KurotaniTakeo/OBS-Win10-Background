@@ -15,8 +15,14 @@ class EventBinder {
     this.bindWindowTitleSettings();
     this.bindTitleBarButtonSettings();
     this.bindToggle("toggle-titlebar", "showTitleBar");
+    this.bindToggle("toggle-footer-bar", "showFooterBar");
+    this.bindToggle("toggle-sidebar-glow", "showSidebarGlow");
     this.bindToggle("toggle-titlebar-font", "enableTitleBarFont");
+    this.bindToggle("toggle-logo-icon", "showLogoIcon");
+    this.bindToggle("toggle-nav-icons", "showNavIcons");
+    this.bindToggle("toggle-bottom-icon", "showBottomIcon");
     this.bindPanelControls();
+    this.bindNavCollapse();
     this.bindNavSwitching();
     this.bindAboutButtons();
     this.bindCopyUrlButton();
@@ -26,7 +32,8 @@ class EventBinder {
     const fontFamilyInput = document.getElementById("font-family");
     if (fontFamilyInput) {
       fontFamilyInput.value =
-        this.configManager.config.fontFamily || "Segoe UI";
+        this.configManager.config.fontFamily ||
+        "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif";
       fontFamilyInput.addEventListener("change", (e) => {
         this.configManager.config.fontFamily = e.target.value;
         ConfigApplier.applyConfig(this.configManager.config);
@@ -38,7 +45,7 @@ class EventBinder {
   bindThemeColorSettings() {
     const themeColorInput = document.getElementById("theme-color");
     if (themeColorInput) {
-      themeColorInput.value = this.configManager.config.themeColor || "#0078d4";
+      themeColorInput.value = this.configManager.config.themeColor || "#006eca";
       const themeColorValue = document.getElementById("theme-color-value");
       const themeColorToggle = document.getElementById("theme-color-toggle");
 
@@ -97,9 +104,12 @@ class EventBinder {
       });
 
       themeColorInput.addEventListener("input", (e) => {
+        const hexColor = ColorUtils.rgbToHex(e.target.value);
+        this.configManager.config.themeColor = hexColor;
+        ConfigApplier.applyThemeColor(hexColor);
         if (themeColorValue && themeColorToggle) {
           const format = themeColorToggle.dataset.format || "hex";
-          this.updateColorDisplay(e.target.value, themeColorValue, format);
+          this.updateColorDisplay(hexColor, themeColorValue, format);
         }
       });
     }
@@ -109,7 +119,7 @@ class EventBinder {
     const sidebarBgColorInput = document.getElementById("sidebar-bg-color");
     if (sidebarBgColorInput) {
       const hexColor = ColorUtils.rgbToHex(
-        this.configManager.config.sidebarBgColor || "rgb(20, 20, 30)",
+        this.configManager.config.sidebarBgColor || "#1a1a1a",
       );
       sidebarBgColorInput.value = hexColor;
       const sidebarBgColorValue = document.getElementById(
@@ -174,21 +184,24 @@ class EventBinder {
       });
 
       sidebarBgColorInput.addEventListener("input", (e) => {
+        const hexColor = ColorUtils.rgbToHex(e.target.value);
+        this.configManager.config.sidebarBgColor = hexColor;
+        ConfigApplier.applySidebarBgColor(hexColor);
         if (sidebarBgColorValue && sidebarBgColorToggle) {
           const format = sidebarBgColorToggle.dataset.format || "hex";
-          this.updateColorDisplay(e.target.value, sidebarBgColorValue, format);
+          this.updateColorDisplay(hexColor, sidebarBgColorValue, format);
         }
       });
     }
   }
 
   bindIconSettings() {
-    this.iconPicker.createArranger("logo-icon-arranger", "logoIcon", {
-      maxIcons: 1,
+    this.iconPicker.createSinglePicker("logo-icon-picker", "logoIcon", {
+      defaultCode: "E700",
     });
     this.iconPicker.createArranger("nav-icons-arranger", "navIconsBlack");
-    this.iconPicker.createArranger("bottom-icon-arranger", "bottomIcon", {
-      maxIcons: 1,
+    this.iconPicker.createSinglePicker("bottom-icon-picker", "bottomIcon", {
+      defaultCode: "E713",
     });
   }
 
@@ -209,7 +222,7 @@ class EventBinder {
     if (windowTitleFontInput) {
       windowTitleFontInput.value =
         this.configManager.config.windowTitleFont ||
-        "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif";
+        "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif";
       windowTitleFontInput.addEventListener("change", (e) => {
         this.configManager.config.windowTitleFont = e.target.value;
         this.configManager.scheduleSaveConfig();
@@ -221,21 +234,51 @@ class EventBinder {
     );
     if (windowTitleFontSizeInput) {
       windowTitleFontSizeInput.value =
-        this.configManager.config.windowTitleFontSize || 18;
+        this.configManager.config.windowTitleFontSize || 14;
       windowTitleFontSizeInput.addEventListener("change", (e) => {
-        this.configManager.config.windowTitleFontSize = parseInt(
-          e.target.value,
-        );
+        const parsed = parseInt(e.target.value, 10);
+        const size = Number.isFinite(parsed)
+          ? Math.min(18, Math.max(11, parsed))
+          : 14;
+        e.target.value = size;
+        this.configManager.config.windowTitleFontSize = size;
         this.configManager.scheduleSaveConfig();
       });
     }
   }
 
   bindTitleBarButtonSettings() {
-    this.iconPicker.createArranger(
-      "titlebar-buttons-arranger",
-      "titleBarButtons",
-    );
+    const toggles = document.querySelectorAll(".titlebar-button-toggle");
+    toggles.forEach((toggle) => {
+      const key = toggle.dataset.button;
+      const visibility = ConfigApplier.resolveTitleBarButtonVisibility(
+        this.configManager.config,
+      );
+      toggle.classList.toggle("active", !!visibility[key]);
+      toggle.setAttribute("aria-pressed", String(!!visibility[key]));
+
+      toggle.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const nextVisibility = {
+          ...ConfigApplier.resolveTitleBarButtonVisibility(
+            this.configManager.config,
+          ),
+        };
+        nextVisibility[key] = !nextVisibility[key];
+
+        this.configManager.config.titleBarButtonVisibility = nextVisibility;
+        this.configManager.config.titleBarButtons =
+          ConfigApplier.buildTitleBarButtonsString(nextVisibility);
+
+        toggle.classList.toggle("active", nextVisibility[key]);
+        toggle.setAttribute("aria-pressed", String(nextVisibility[key]));
+
+        ConfigApplier.applyConfig(this.configManager.config);
+        this.configManager.scheduleSaveConfig();
+      });
+    });
   }
 
   bindPanelControls() {
@@ -256,8 +299,75 @@ class EventBinder {
     });
   }
 
+  bindNavCollapse() {
+    const nav = document.getElementById("config-nav");
+    const toggle = document.getElementById("config-nav-toggle");
+    if (!nav || !toggle) return;
+
+    const toggleIcon = toggle.querySelector(".nav-toggle-icon");
+    const toggleText = toggle.querySelector(".nav-text");
+    const hoverDelay = 700;
+    const expandIcon = "\uE76C";
+    const collapseIcon = "\uE76B";
+
+    let pinned = false;
+    let hovered = false;
+    let hoverTimer = null;
+
+    const clearHoverTimer = () => {
+      if (hoverTimer !== null) {
+        clearTimeout(hoverTimer);
+        hoverTimer = null;
+      }
+    };
+
+    const render = () => {
+      const expanded = pinned || hovered;
+      const label = expanded ? "收起导航栏" : "展开导航栏";
+
+      nav.classList.toggle("expanded", expanded);
+      nav.classList.toggle("pinned", pinned);
+      toggle.setAttribute("aria-expanded", String(expanded));
+      toggle.title = label;
+      toggle.setAttribute("aria-label", label);
+      if (toggleIcon) toggleIcon.textContent = expanded ? collapseIcon : expandIcon;
+      if (toggleText) toggleText.textContent = label;
+    };
+
+    nav.addEventListener("mouseenter", () => {
+      if (pinned || hovered) return;
+      clearHoverTimer();
+      hoverTimer = window.setTimeout(() => {
+        hoverTimer = null;
+        hovered = true;
+        render();
+      }, hoverDelay);
+    });
+
+    nav.addEventListener("mouseleave", () => {
+      clearHoverTimer();
+      if (pinned) return;
+      hovered = false;
+      render();
+    });
+
+    toggle.addEventListener("click", () => {
+      clearHoverTimer();
+      if (pinned) {
+        pinned = false;
+        hovered = false;
+      } else {
+        // 悬停展开状态下点击按钮同样视为固定展开
+        pinned = true;
+      }
+      render();
+    });
+
+    render();
+  }
+
   bindNavSwitching() {
-    const navItems = document.querySelectorAll(".config-nav-item");
+    const navItems = document.querySelectorAll(".config-nav-item[data-page]");
     const pages = document.querySelectorAll(".config-page");
 
     navItems.forEach((item) => {
@@ -280,10 +390,7 @@ class EventBinder {
     const helpBtn = document.getElementById("btn-help");
     if (helpBtn) {
       helpBtn.addEventListener("click", () => {
-        DialogManager.showFirstLaunchModal(async () => {
-          this.configManager.config.isFirstLaunch = false;
-          await this.configManager.saveConfig({ showNotification: false });
-        });
+        DialogManager.showHelpModal();
       });
     }
 
@@ -320,7 +427,11 @@ class EventBinder {
   }
 
   bindCopyUrlButton() {
-    const copyUrlBtnIds = ["btn-copy-url", "btn-copy-url-appearance"];
+    const copyUrlBtnIds = [
+      "btn-copy-url",
+      "btn-copy-url-appearance",
+      "btn-copy-url-about",
+    ];
     copyUrlBtnIds.forEach((btnId) => {
       const copyUrlBtn = document.getElementById(btnId);
       if (!copyUrlBtn) return;
@@ -331,33 +442,41 @@ class EventBinder {
         const port = url.port || (url.protocol === "https:" ? "443" : "80");
         const obsUrl = `http://localhost:${port}`;
 
-        navigator.clipboard
-          .writeText(obsUrl)
-          .then(() => {
-            this.configManager.notificationManager.showCopyUrlNotification(
-              obsUrl,
-              this.configManager.config?.themeColor || "#0078d4",
-            );
-          })
-          .catch((err) => {
-            console.error("复制失败:", err);
-            const textarea = document.createElement("textarea");
-            textarea.value = obsUrl;
-            textarea.style.position = "fixed";
-            textarea.style.opacity = "0";
-            document.body.appendChild(textarea);
-            textarea.select();
-            try {
-              document.execCommand("copy");
+        const fallbackCopy = (err) => {
+          if (err) console.error("复制失败:", err);
+          const textarea = document.createElement("textarea");
+          textarea.value = obsUrl;
+          textarea.style.position = "fixed";
+          textarea.style.opacity = "0";
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            const copied = document.execCommand("copy");
+            if (copied) {
               this.configManager.notificationManager.showCopyUrlNotification(
                 obsUrl,
-                this.configManager.config?.themeColor || "#0078d4",
+                this.configManager.config?.themeColor || "#006eca",
               );
-            } catch (e) {
-              console.error("降级复制也失败:", e);
             }
-            document.body.removeChild(textarea);
-          });
+          } catch (e) {
+            console.error("降级复制也失败:", e);
+          }
+          document.body.removeChild(textarea);
+        };
+
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard
+            .writeText(obsUrl)
+            .then(() => {
+              this.configManager.notificationManager.showCopyUrlNotification(
+                obsUrl,
+                this.configManager.config?.themeColor || "#006eca",
+              );
+            })
+            .catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
       });
     });
   }
@@ -365,39 +484,38 @@ class EventBinder {
   bindToggle(toggleId, configKey) {
     const toggle = document.getElementById(toggleId);
     if (toggle) {
-      const collapsibleId =
-        configKey === "showTitleBar"
-          ? "titlebar-details"
-          : configKey === "enableTitleBarFont"
-            ? "titlebar-font-details"
-            : null;
-
-      if (this.configManager.config[configKey]) {
-        toggle.classList.add("active");
-      } else if (collapsibleId) {
+      const collapsibleMap = {
+        showTitleBar: "titlebar-details",
+        enableTitleBarFont: "titlebar-font-details",
+        showLogoIcon: "logo-icon-details",
+        showNavIcons: "nav-icons-details",
+        showBottomIcon: "bottom-icon-details",
+      };
+      const collapsibleId = collapsibleMap[configKey] || null;
+      const syncCollapsedState = () => {
+        if (!collapsibleId) return;
         const collapsible = document.getElementById(collapsibleId);
-        if (collapsible) {
-          collapsible.classList.add("collapsed");
-        }
-      }
+        if (!collapsible) return;
+        const collapsed = this.configManager.config[configKey] === false;
+        collapsible.classList.toggle("collapsed", collapsed);
+        const section = toggle.closest(".config-section");
+        if (section) section.classList.toggle("is-collapsed", collapsed);
+      };
+
+      const active = this.configManager.config[configKey] !== false;
+      toggle.classList.toggle("active", active);
+      syncCollapsedState();
+      toggle.setAttribute("aria-pressed", String(active));
 
       toggle.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
         toggle.classList.toggle("active");
+        toggle.setAttribute("aria-pressed", String(toggle.classList.contains("active")));
         this.configManager.config[configKey] =
           toggle.classList.contains("active");
 
-        if (collapsibleId) {
-          const collapsible = document.getElementById(collapsibleId);
-          if (collapsible) {
-            if (this.configManager.config[configKey]) {
-              collapsible.classList.remove("collapsed");
-            } else {
-              collapsible.classList.add("collapsed");
-            }
-          }
-        }
+        syncCollapsedState();
 
         this.configManager.scheduleSaveConfig();
       });
@@ -452,7 +570,7 @@ class EventBinder {
     const newProfileBtn = document.getElementById("btn-new-profile");
     if (newProfileBtn) {
       newProfileBtn.addEventListener("click", () => {
-        this.configManager.createProfile();
+        this.configManager.createProfile(newProfileBtn);
       });
     }
 
@@ -460,7 +578,7 @@ class EventBinder {
     const renameProfileBtn = document.getElementById("btn-rename-profile");
     if (renameProfileBtn) {
       renameProfileBtn.addEventListener("click", () => {
-        this.configManager.renameProfile();
+        this.configManager.renameProfile(renameProfileBtn);
       });
     }
 
@@ -478,7 +596,7 @@ class EventBinder {
     const deleteProfileBtn = document.getElementById("btn-delete-profile");
     if (deleteProfileBtn) {
       deleteProfileBtn.addEventListener("click", () => {
-        this.configManager.deleteProfile();
+        this.configManager.deleteProfile(deleteProfileBtn);
       });
     }
   }

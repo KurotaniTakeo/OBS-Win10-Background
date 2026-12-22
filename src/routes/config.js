@@ -4,11 +4,11 @@
  */
 
 const {
-  readConfig,
-  saveConfig,
-  resetConfig,
   getCurrentConfig,
+  getCurrentProfileId,
   saveCurrentConfig,
+  saveProfileConfig,
+  resetConfig,
   getProfileList,
   switchProfile,
   createProfile,
@@ -17,6 +17,74 @@ const {
   deleteProfile,
 } = require("../config/manager");
 
+const MAX_BODY_BYTES = 1024 * 1024;
+
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
+  res.end(JSON.stringify(payload));
+}
+
+function getErrorStatus(error) {
+  if (error && error.statusCode) return error.statusCode;
+  const message = String((error && error.message) || "");
+  if (message.includes("不存在")) return 404;
+  if (
+    message.includes("不能") ||
+    message.includes("必须") ||
+    message.includes("格式") ||
+    message.includes("同名") ||
+    message.includes("缺少") ||
+    message.includes("超过")
+  ) {
+    return 400;
+  }
+  return 500;
+}
+
+function readJsonBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    let totalBytes = 0;
+    let finished = false;
+
+    const fail = (error) => {
+      if (finished) return;
+      finished = true;
+      if (error.statusCode === 413) {
+        req.resume();
+      }
+      reject(error);
+    };
+
+    req.on("data", (chunk) => {
+      if (finished) return;
+      totalBytes += chunk.length;
+      if (totalBytes > MAX_BODY_BYTES) {
+        const error = new Error("请求体过大");
+        error.statusCode = 413;
+        fail(error);
+        return;
+      }
+      body += chunk.toString();
+    });
+
+    req.on("end", () => {
+      if (finished) return;
+      finished = true;
+      try {
+        resolve(body ? JSON.parse(body) : {});
+      } catch (error) {
+        const parseError = new Error("请求体格式错误");
+        parseError.statusCode = 400;
+        reject(parseError);
+      }
+    });
+
+    req.on("error", fail);
+    req.on("aborted", () => fail(new Error("请求已中断")));
+  });
+}
+
 /**
  * 处理 GET /api/config 请求
  * @param {Object} req - 请求对象
@@ -24,52 +92,52 @@ const {
  */
 function handleGetConfig(req, res) {
   try {
+    const profileId = getCurrentProfileId();
     const config = getCurrentConfig();
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(config));
+    res.setHeader("X-Profile-Id", profileId);
+    sendJson(res, 200, config);
   } catch (error) {
     console.error("❌ 配置读取失败:", error);
-    res.writeHead(500, { "Content-Type": "application/json" });
-    res.end(
-      JSON.stringify({
-        success: false,
-        message: "配置读取失败: " + error.message,
-      }),
-    );
+    sendJson(res, 500, {
+      success: false,
+      message: "配置读取失败: " + error.message,
+    });
   }
 }
 
 /**
  * 处理 POST /api/config 请求
+ * 支持两种请求体：
+ * 1. { profileId, config } - 推荐格式，保存到指定配置档案
+ * 2. 直接传入配置对象 - 兼容旧版，保存到当前激活档案
  * @param {Object} req - 请求对象
  * @param {Object} res - 响应对象
  */
-function handleSaveConfig(req, res) {
-  let body = "";
-
-  req.on("data", (chunk) => {
-    body += chunk.toString();
-  });
-
-  req.on("end", () => {
-    try {
-      const config = JSON.parse(body);
-      saveCurrentConfig(config);
-      console.log("✅ 配置已保存到 config.json");
-
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true, message: "配置保存成功" }));
-    } catch (error) {
-      console.error("❌ 配置保存失败:", error);
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(
-        JSON.stringify({
-          success: false,
-          message: "配置保存失败: " + error.message,
-        }),
-      );
+async function handleSaveConfig(req, res) {
+  try {
+    const payload = await readJsonBody(req);
+    if (
+      payload &&
+      typeof payload === "object" &&
+      !Array.isArray(payload) &&
+      typeof payload.profileId === "string" &&
+      payload.config &&
+      typeof payload.config === "object" &&
+      !Array.isArray(payload.config)
+    ) {
+      saveProfileConfig(payload.profileId, payload.config);
+    } else {
+      saveCurrentConfig(payload);
     }
-  });
+    console.log("✅ 配置已保存到 config.json");
+    sendJson(res, 200, { success: true, message: "配置保存成功" });
+  } catch (error) {
+    console.error("❌ 配置保存失败:", error);
+    sendJson(res, getErrorStatus(error), {
+      success: false,
+      message: "配置保存失败: " + error.message,
+    });
+  }
 }
 
 /**
@@ -81,24 +149,17 @@ function handleResetConfig(req, res) {
   try {
     const defaultConfig = resetConfig();
     console.log("🔄 配置已恢复为默认值");
-
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(
-      JSON.stringify({
-        success: true,
-        message: "配置已恢复为默认值",
-        config: defaultConfig,
-      }),
-    );
+    sendJson(res, 200, {
+      success: true,
+      message: "配置已恢复为默认值",
+      config: defaultConfig,
+    });
   } catch (error) {
     console.error("❌ 恢复配置失败:", error);
-    res.writeHead(500, { "Content-Type": "application/json" });
-    res.end(
-      JSON.stringify({
-        success: false,
-        message: "恢复配置失败: " + error.message,
-      }),
-    );
+    sendJson(res, 500, {
+      success: false,
+      message: "恢复配置失败: " + error.message,
+    });
   }
 }
 
@@ -110,17 +171,13 @@ function handleResetConfig(req, res) {
 function handleGetProfiles(req, res) {
   try {
     const profiles = getProfileList();
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ success: true, profiles }));
+    sendJson(res, 200, { success: true, profiles });
   } catch (error) {
     console.error("❌ 获取配置列表失败:", error);
-    res.writeHead(500, { "Content-Type": "application/json" });
-    res.end(
-      JSON.stringify({
-        success: false,
-        message: "获取配置列表失败: " + error.message,
-      }),
-    );
+    sendJson(res, 500, {
+      success: false,
+      message: "获取配置列表失败: " + error.message,
+    });
   }
 }
 
@@ -129,34 +186,24 @@ function handleGetProfiles(req, res) {
  * @param {Object} req - 请求对象
  * @param {Object} res - 响应对象
  */
-function handleSwitchProfile(req, res) {
-  let body = "";
-
-  req.on("data", (chunk) => {
-    body += chunk.toString();
-  });
-
-  req.on("end", () => {
-    try {
-      const { profileId } = JSON.parse(body);
-      const config = switchProfile(profileId);
-      console.log(`✅ 已切换到配置: ${profileId}`);
-
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(
-        JSON.stringify({ success: true, message: "配置切换成功", config }),
-      );
-    } catch (error) {
-      console.error("❌ 配置切换失败:", error);
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(
-        JSON.stringify({
-          success: false,
-          message: "配置切换失败: " + error.message,
-        }),
-      );
-    }
-  });
+async function handleSwitchProfile(req, res) {
+  try {
+    const { profileId } = await readJsonBody(req);
+    const config = switchProfile(profileId);
+    console.log(`✅ 已切换到配置: ${profileId}`);
+    sendJson(res, 200, {
+      success: true,
+      message: "配置切换成功",
+      profileId,
+      config,
+    });
+  } catch (error) {
+    console.error("❌ 配置切换失败:", error);
+    sendJson(res, getErrorStatus(error), {
+      success: false,
+      message: "配置切换失败: " + error.message,
+    });
+  }
 }
 
 /**
@@ -164,34 +211,23 @@ function handleSwitchProfile(req, res) {
  * @param {Object} req - 请求对象
  * @param {Object} res - 响应对象
  */
-function handleCreateProfile(req, res) {
-  let body = "";
-
-  req.on("data", (chunk) => {
-    body += chunk.toString();
-  });
-
-  req.on("end", () => {
-    try {
-      const { name } = JSON.parse(body);
-      const profile = createProfile(name);
-      console.log(`✅ 已创建配置: ${name}`);
-
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(
-        JSON.stringify({ success: true, message: "配置创建成功", profile }),
-      );
-    } catch (error) {
-      console.error("❌ 配置创建失败:", error);
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(
-        JSON.stringify({
-          success: false,
-          message: "配置创建失败: " + error.message,
-        }),
-      );
-    }
-  });
+async function handleCreateProfile(req, res) {
+  try {
+    const { name } = await readJsonBody(req);
+    const profile = createProfile(name);
+    console.log(`✅ 已创建配置: ${profile.name}`);
+    sendJson(res, 200, {
+      success: true,
+      message: "配置创建成功",
+      profile,
+    });
+  } catch (error) {
+    console.error("❌ 配置创建失败:", error);
+    sendJson(res, getErrorStatus(error), {
+      success: false,
+      message: "配置创建失败: " + error.message,
+    });
+  }
 }
 
 /**
@@ -199,32 +235,19 @@ function handleCreateProfile(req, res) {
  * @param {Object} req - 请求对象
  * @param {Object} res - 响应对象
  */
-function handleRenameProfile(req, res) {
-  let body = "";
-
-  req.on("data", (chunk) => {
-    body += chunk.toString();
-  });
-
-  req.on("end", () => {
-    try {
-      const { profileId, newName } = JSON.parse(body);
-      renameProfile(profileId, newName);
-      console.log(`✅ 配置已重命名: ${newName}`);
-
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true, message: "配置重命名成功" }));
-    } catch (error) {
-      console.error("❌ 配置重命名失败:", error);
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(
-        JSON.stringify({
-          success: false,
-          message: "配置重命名失败: " + error.message,
-        }),
-      );
-    }
-  });
+async function handleRenameProfile(req, res) {
+  try {
+    const { profileId, newName } = await readJsonBody(req);
+    renameProfile(profileId, newName);
+    console.log(`✅ 配置已重命名: ${newName}`);
+    sendJson(res, 200, { success: true, message: "配置重命名成功" });
+  } catch (error) {
+    console.error("❌ 配置重命名失败:", error);
+    sendJson(res, getErrorStatus(error), {
+      success: false,
+      message: "配置重命名失败: " + error.message,
+    });
+  }
 }
 
 /**
@@ -232,34 +255,23 @@ function handleRenameProfile(req, res) {
  * @param {Object} req - 请求对象
  * @param {Object} res - 响应对象
  */
-function handleDuplicateProfile(req, res) {
-  let body = "";
-
-  req.on("data", (chunk) => {
-    body += chunk.toString();
-  });
-
-  req.on("end", () => {
-    try {
-      const { profileId } = JSON.parse(body);
-      const profile = duplicateProfile(profileId);
-      console.log(`✅ 配置已复制: ${profile.name}`);
-
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(
-        JSON.stringify({ success: true, message: "配置复制成功", profile }),
-      );
-    } catch (error) {
-      console.error("❌ 配置复制失败:", error);
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(
-        JSON.stringify({
-          success: false,
-          message: "配置复制失败: " + error.message,
-        }),
-      );
-    }
-  });
+async function handleDuplicateProfile(req, res) {
+  try {
+    const { profileId } = await readJsonBody(req);
+    const profile = duplicateProfile(profileId);
+    console.log(`✅ 配置已复制: ${profile.name}`);
+    sendJson(res, 200, {
+      success: true,
+      message: "配置复制成功",
+      profile,
+    });
+  } catch (error) {
+    console.error("❌ 配置复制失败:", error);
+    sendJson(res, getErrorStatus(error), {
+      success: false,
+      message: "配置复制失败: " + error.message,
+    });
+  }
 }
 
 /**
@@ -267,32 +279,19 @@ function handleDuplicateProfile(req, res) {
  * @param {Object} req - 请求对象
  * @param {Object} res - 响应对象
  */
-function handleDeleteProfile(req, res) {
-  let body = "";
-
-  req.on("data", (chunk) => {
-    body += chunk.toString();
-  });
-
-  req.on("end", () => {
-    try {
-      const { profileId } = JSON.parse(body);
-      deleteProfile(profileId);
-      console.log(`✅ 配置已删除: ${profileId}`);
-
-      res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true, message: "配置删除成功" }));
-    } catch (error) {
-      console.error("❌ 配置删除失败:", error);
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(
-        JSON.stringify({
-          success: false,
-          message: "配置删除失败: " + error.message,
-        }),
-      );
-    }
-  });
+async function handleDeleteProfile(req, res) {
+  try {
+    const { profileId } = await readJsonBody(req);
+    deleteProfile(profileId);
+    console.log(`✅ 配置已删除: ${profileId}`);
+    sendJson(res, 200, { success: true, message: "配置删除成功" });
+  } catch (error) {
+    console.error("❌ 配置删除失败:", error);
+    sendJson(res, getErrorStatus(error), {
+      success: false,
+      message: "配置删除失败: " + error.message,
+    });
+  }
 }
 
 module.exports = {

@@ -2,6 +2,15 @@
  * 模态框和对话框管理 - 处理首次启动、更新说明、重置确认等对话框
  */
 class DialogManager {
+  static escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   /**
    * 简单的Markdown转HTML转换
    * @param {string} markdown - Markdown文本
@@ -65,12 +74,60 @@ class DialogManager {
       return "<ol>" + match.replace(/<___OL___>/g, "") + "</ol>";
     });
 
+    // GFM 表格：| 表头 | ... | + | --- | ... | + 数据行
+    html = html.replace(
+      /(?:^\|.+\|[ \t]*\n\|[ \t]*:?-{2,}:?[ \t]*(?:\|[ \t]*:?-{2,}:?[ \t]*)*\|[ \t]*\n?(?:\|.+\|[ \t]*(?:\n|$))*)/gm,
+      (tableBlock) => {
+        const rows = tableBlock
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter(Boolean);
+        if (rows.length < 2) return tableBlock;
+
+        const splitRow = (line) =>
+          line
+            .replace(/^\|/, "")
+            .replace(/\|$/, "")
+            .split("|")
+            .map((cell) => cell.trim());
+
+        const headers = splitRow(rows[0]);
+        const aligns = splitRow(rows[1]).map((cell) => {
+          const left = cell.startsWith(":");
+          const right = cell.endsWith(":");
+          if (left && right) return "center";
+          if (right) return "right";
+          if (left) return "left";
+          return "";
+        });
+
+        const renderRow = (cells, tag) =>
+          cells
+            .map((cell, index) => {
+              const align = aligns[index] ? ` style="text-align:${aligns[index]}"` : "";
+              return `<${tag}${align}>${cell}</${tag}>`;
+            })
+            .join("");
+
+        const headHtml = `<thead><tr>${renderRow(headers, "th")}</tr></thead>`;
+        const bodyRows = rows.slice(2).map(splitRow);
+        const bodyHtml = bodyRows.length
+          ? `<tbody>${bodyRows
+              .map((row) => `<tr>${renderRow(row, "td")}</tr>`)
+              .join("")}</tbody>`
+          : "";
+
+        return `<table>${headHtml}${bodyHtml}</table>`;
+      },
+    );
+
     html = html
       .split(/\n\n+/)
       .map((para) => {
         para = para.trim();
         if (
-          para.match(/^<(h[1-6]|ul|ol|pre|hr|code|li|strong|em)/i) ||
+          para.match(/^<(h[1-6]|ul|ol|pre|hr|code|li|strong|em|table)/i) ||
           para === ""
         ) {
           return para;
@@ -95,337 +152,26 @@ class DialogManager {
     return html;
   }
 
+  /**
+   * 对话框 / 通知样式已迁移为静态 CSS（public/css/w10/bridge.css），
+   * 由配置页随其他 w10 样式一起加载。保留该方法以兼容既有公共 API。
+   */
   static ensureModalStyles() {
-    if (document.getElementById("app-modal-styles")) {
-      return;
-    }
-
-    const style = document.createElement("style");
-    style.id = "app-modal-styles";
-    style.textContent = `
-      @keyframes appModalBackdropIn {
-        from { opacity: 0; background: rgba(0, 0, 0, 0); }
-        to { opacity: 1; background: rgba(0, 0, 0, 0.7); }
-      }
-      @keyframes appModalContentIn {
-        from { transform: translateY(10px) scale(0.98); opacity: 0; }
-        to { transform: translateY(0) scale(1); opacity: 1; }
-      }
-      @keyframes appModalBackdropOut {
-        from { opacity: 1; background: rgba(0, 0, 0, 0.7); }
-        to { opacity: 0; background: rgba(0, 0, 0, 0); }
-      }
-      @keyframes appModalContentOut {
-        from { transform: translateY(0) scale(1); opacity: 1; }
-        to { transform: translateY(6px) scale(0.98); opacity: 0; }
-      }
-
-      /* 统一通知/弹窗基础样式 */
-      .app-toast {
-        position: fixed;
-        top: 20px;
-        right: -400px;
-        width: 380px;
-        background: #2d2d2d;
-        border-left: 4px solid var(--toast-accent, #0078d4);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-        z-index: 10003;
-        transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1), top 0.3s ease;
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-        overflow: hidden;
-      }
-      .app-toast.show {
-        right: 20px;
-      }
-      .app-toast-icon {
-        width: 32px;
-        height: 32px;
-        color: white;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 18px;
-        font-weight: bold;
-        flex-shrink: 0;
-        margin-right: 12px;
-        font-family: 'Segoe MDL2 Assets', 'Segoe UI', sans-serif;
-      }
-      .app-toast-title {
-        font-size: 14px;
-        font-weight: 600;
-        color: #ffffff;
-        margin-bottom: 6px;
-        line-height: 1.3;
-      }
-      .app-toast-message {
-        font-size: 13px;
-        color: #e0e0e0;
-        line-height: 1.4;
-        word-wrap: break-word;
-      }
-      .app-toast-hint {
-        font-size: 12px;
-        color: #b0b0b0;
-        margin-top: 6px;
-      }
-      .app-toast-url {
-        font-size: 11px;
-        color: #b0b0b0;
-        margin-top: 6px;
-        padding: 6px 8px;
-        background: #1e1e1e;
-        border: 1px solid #3a3a3a;
-        font-family: 'Courier New', monospace;
-        word-break: break-all;
-      }
-      .app-toast-close {
-        position: absolute;
-        top: 8px;
-        right: 8px;
-        width: 24px;
-        height: 24px;
-        background: transparent;
-        border: none;
-        color: #999;
-        font-size: 16px;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.2s ease;
-        line-height: 1;
-        padding: 0;
-      }
-      .app-toast-close:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
-      }
-      .app-toast-progress {
-        position: absolute;
-        bottom: 0;
-        right: 0;
-        height: 3px;
-        width: 100%;
-        background: var(--toast-accent, #0078d4);
-        transform-origin: right;
-      }
-
-      /* 模态弹窗（居中对话框） */
-      .app-modal {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 10002;
-        animation: appModalBackdropIn 0.25s ease forwards;
-      }
-      .app-modal.closing {
-        animation: appModalBackdropOut 0.2s ease forwards;
-      }
-      .app-modal-content {
-        background: #1e1e1e;
-        border-radius: 0;
-        width: 90%;
-        max-width: 800px;
-        max-height: 80vh;
-        display: flex;
-        flex-direction: column;
-        border: 1px solid #3a3a3a;
-        opacity: 0;
-        transform: translateY(10px) scale(0.98);
-        animation: appModalContentIn 0.25s ease forwards;
-      }
-      .app-modal.closing .app-modal-content {
-        animation: appModalContentOut 0.2s ease forwards;
-      }
-      .app-modal-header {
-        padding: 14px 20px;
-        border-bottom: 1px solid #3a3a3a;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: #1e1e1e;
-      }
-      .app-modal-header h2,
-      .app-modal-header h3 {
-        margin: 0;
-        color: var(--theme-color, #0078d4);
-        font-size: 16px;
-        font-weight: 600;
-      }
-      .app-modal-close {
-        background: transparent;
-        border: none;
-        color: #999999;
-        font-size: 16px;
-        cursor: pointer;
-        width: 32px;
-        height: 32px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.2s ease;
-        line-height: 1;
-        padding: 0;
-        font-family: 'Segoe UI', sans-serif;
-      }
-      .app-modal-close:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #ffffff;
-      }
-      .app-modal-body {
-        color: #e0e0e0;
-        line-height: 1.6;
-        padding: 20px 24px;
-        overflow-y: auto;
-        flex: 1;
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
-        font-size: 13px;
-      }
-      .app-modal-body h1 {
-        color: var(--theme-color, #0078d4);
-        margin: 0 0 16px 0;
-        border-bottom: 1px solid #3a3a3a;
-        padding-bottom: 8px;
-        font-size: 20px;
-        font-weight: 600;
-      }
-      .app-modal-body h2 {
-        color: var(--theme-color, #0078d4);
-        margin: 16px 0 8px 0;
-        font-size: 16px;
-        font-weight: 600;
-      }
-      .app-modal-body h3 {
-        color: #b0b0b0;
-        margin: 12px 0 6px 0;
-        font-size: 14px;
-        font-weight: 600;
-      }
-      .app-modal-body h4 {
-        color: #999999;
-        margin: 10px 0 4px 0;
-        font-size: 13px;
-        font-weight: 600;
-      }
-      .app-modal-body .segoe-icon-wrapper {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'Segoe MDL2 Assets', 'Segoe UI', sans-serif;
-        background: rgba(255, 255, 255, 0.05);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        width: 26px;
-        height: 26px;
-        padding: 0;
-        box-sizing: border-box;
-        margin: 0 2px;
-        font-size: 18px;
-        line-height: 1;
-        vertical-align: middle;
-        color: #ffffff;
-      }
-      .app-modal-body code {
-        background: #2d2d2d;
-        padding: 2px 6px;
-        border-radius: 0;
-        font-family: 'Courier New', monospace;
-        color: #ff9d76;
-        font-size: 12px;
-      }
-      .app-modal-body pre {
-        background: #2d2d2d;
-        padding: 12px;
-        border-radius: 0;
-        border: 1px solid #3a3a3a;
-        overflow-x: auto;
-        margin: 8px 0;
-      }
-      .app-modal-body pre code {
-        padding: 0;
-        background: none;
-        color: #ce9178;
-      }
-      .app-modal-body ul,
-      .app-modal-body ol {
-        margin: 8px 0;
-        padding-left: 24px;
-      }
-      .app-modal-body li {
-        margin: 4px 0;
-        font-size: 13px;
-      }
-      .app-modal-body p {
-        margin: 8px 0;
-        font-size: 13px;
-        line-height: 1.6;
-      }
-      .app-modal-body strong {
-        color: var(--theme-color, #0078d4);
-        font-weight: 600;
-      }
-      .app-modal-body a {
-        color: var(--theme-color, #0078d4);
-        text-decoration: none;
-      }
-      .app-modal-body a:hover {
-        text-decoration: underline;
-      }
-      .app-modal-footer {
-        display: flex;
-        justify-content: flex-end;
-        gap: 10px;
-        padding: 14px 20px;
-        border-top: 1px solid #3a3a3a;
-        background: #252525;
-      }
-      .app-modal-btn {
-        padding: 8px 24px;
-        font-size: 13px;
-        border: 1px solid #3a3a3a;
-        border-radius: 0;
-        cursor: pointer;
-        font-weight: 500;
-        transition: all 0.2s ease;
-        background: #2d2d2d;
-        color: #e0e0e0;
-        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-      }
-      .app-modal-btn:hover {
-        background: #3a3a3a;
-        border-color: #4a4a4a;
-      }
-      .app-modal-btn-primary {
-        background: var(--theme-color, #0078d4);
-        color: #ffffff;
-        border-color: var(--theme-color, #0078d4);
-      }
-      .app-modal-btn-primary:hover {
-        background: var(--theme-color-dark, #106ebe);
-        border-color: var(--theme-color-dark, #106ebe);
-      }
-      .app-modal-btn-danger {
-        background: #e81123;
-        color: #ffffff;
-        border-color: #e81123;
-      }
-      .app-modal-btn-danger:hover {
-        background: #f24545;
-        border-color: #f24545;
-      }
-    `;
-    document.head.appendChild(style);
+    // 静态样式由 config.html 加载的 css/w10/bridge.css 提供
   }
 
-  static createModalShell({ title, maxWidth = "800px", maxHeight = "80vh" }) {
+  static createModalShell({
+    title,
+    maxWidth = "800px",
+    maxHeight = "80vh",
+    onCloseRequest = null,
+  }) {
     DialogManager.ensureModalStyles();
 
     const modal = document.createElement("div");
     modal.className = "app-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
 
     const content = document.createElement("div");
     content.className = "app-modal-content";
@@ -436,7 +182,7 @@ class DialogManager {
     headerDiv.className = "app-modal-header";
     headerDiv.innerHTML = `
       <h2>${title}</h2>
-      <button class="app-modal-close" aria-label="关闭">✕</button>
+      <button class="app-modal-close" type="button" aria-label="关闭">✕</button>
     `;
 
     const bodyDiv = document.createElement("div");
@@ -450,14 +196,20 @@ class DialogManager {
     modal.appendChild(content);
     document.body.appendChild(modal);
 
+    const requestClose = () => {
+      if (typeof onCloseRequest === "function") {
+        onCloseRequest();
+      } else {
+        DialogManager.closeModal(modal);
+      }
+    };
+
     const closeBtn = headerDiv.querySelector(".app-modal-close");
-    closeBtn.addEventListener("click", () => {
-      DialogManager.closeModal(modal);
-    });
+    closeBtn.addEventListener("click", requestClose);
 
     modal.addEventListener("click", (e) => {
       if (e.target === modal) {
-        DialogManager.closeModal(modal);
+        requestClose();
       }
     });
 
@@ -480,41 +232,47 @@ class DialogManager {
       "",
       "## 快速开始",
       "",
-      "1. 在浏览器中打开 **配置页面** 设置各项外观参数",
-      "2. 点击 **保存配置** 保存到服务器",
-      "3. 在 OBS 中添加 **浏览器源**，URL 填 `http://localhost:3000/`",
-      "4. 将浏览器源的 **宽度和高度** 设置为你的 OBS 画布分辨率",
+      "1. 启动服务器：Windows 双击 `启动服务器.bat`，macOS 双击 `启动服务器.command`，Linux 运行 `bash 启动服务器.sh`",
+      "2. 在浏览器中打开配置页（默认 `http://localhost:18080/config`），按需调整外观并保存",
+      "3. 在 OBS 中添加 **浏览器源**，URL 填 `http://localhost:18080`",
+      "4. 将浏览器源的宽度和高度设置为 OBS 画布分辨率（推荐 1920×1080）",
       "",
-      "## 图标设置",
+      "## 配置页面",
       "",
-      "本项目使用 Windows 内置的 **Segoe MDL2 Assets** 字体来渲染图标，",
-      "每个图标对应一个 Unicode 码位（如 `&#xE713;` 表示设置齿轮图标）。",
+      "- **全局外观**：主题颜色、全局字体、底部装饰条开关、配置管理",
+      "- **侧栏设置**：侧栏背景色、侧栏光晕、顶部 Logo、导航栏图标、底部图标",
+      "- **标题栏设置**：显示/隐藏、窗口标题、独立字体与字号、标题栏按钮开关",
+      "- **实时预览**：右侧预览卡片可切换透明/黑色/绿幕/浅色背景，也可放大预览",
+      "- **关于**：版本信息、使用说明、更新说明、检测更新、恢复默认配置",
       "",
-      "- **Mac 用户**请先下载安装字体：[获取 Segoe 字体](https://aka.ms/SegoeFonts)",
-      "- 图标使用 HTML 实体格式输入，如 `&#xE713;`",
+      "## 配置管理",
+      "",
+      "- 支持新建、重命名、复制、删除和切换多套配置",
+      "- 默认配置不可重命名和删除",
+      "- 修改设置后会自动保存，也可以按 `Ctrl+S`（Mac 为 `Cmd+S`）手动保存",
+      "- 用户配置保存在 `configs/config.json`，默认配置在 `configs/config.default.json`",
+      "",
+      "## 16:9 直播区域对齐",
+      "",
+      "| OBS 画布 | 侧栏宽 | 顶栏高 | 直播画面 X | 直播画面 Y | 直播画面宽 | 直播画面高 |",
+      "|---|---:|---:|---:|---:|---:|---:|",
+      "| 1920×1080 | 80 | 45 | 80 | 45 | 1840 | 1035 |",
+      "| 2560×1440 | 112 | 63 | 112 | 63 | 2448 | 1377 |",
+      "| 3840×2160 | 160 | 90 | 160 | 90 | 3680 | 2070 |",
+      "",
+      "直播画面源放在背景浏览器源上方，按上表设置位置和大小即可刚好填满透明区域。",
+      "",
+      "## 图标字体",
+      "",
+      "图标使用 Windows 内置的 **Segoe MDL2 Assets** 字体渲染（如 `&#xE713;` 表示设置齿轮）。",
+      "- **Mac 用户**请先[下载安装 Segoe 字体](https://aka.ms/SegoeFonts)",
       "- 图标列表参考：[Microsoft Docs](https://learn.microsoft.com/zh-cn/windows/apps/design/iconography/segoe-ui-symbol-font)",
       "",
-      "常用图标：",
-      "- <segoe_icon>E700</segoe_icon> 导航按钮",
-      "- <segoe_icon>E713</segoe_icon> 设置",
-      "- <segoe_icon>E7FC</segoe_icon> 游戏",
-      "- <segoe_icon>E8BD</segoe_icon> 消息",
-      "- <segoe_icon>E90B</segoe_icon> 音乐",
-      "- <segoe_icon>E921</segoe_icon> 最小化",
-      "- <segoe_icon>E923</segoe_icon> 最大化",
-      "- <segoe_icon>E8BB</segoe_icon> 关闭",
-      "- <segoe_icon>E713</segoe_icon> 设置",
+      "## 常见问题",
       "",
-      "## 配置页面布局",
-      "",
-      "- **全局外观**：主题颜色、字体名称",
-      "- **侧栏设置**：侧栏背景色、Logo 图标、导航图标、底部图标",
-      "- **标题栏设置**：显示/隐藏、窗口标题、字体设置、按钮",
-      "- **关于**：版本信息、快速操作",
-      "",
-      "## 快捷键",
-      "",
-      "配置页面 `Ctrl+S` 保存配置",
+      "- **配置页面和 OBS 中显示的有区别？** `/config` 是配置页，`/` 是 OBS 浏览器源使用的场景页",
+      "- **端口被占用？** 服务器会自动尝试 `18080`-`18089`，也可用环境变量指定：`PORT=8080 npm start`",
+      "- **图标不显示？** 请确认系统已安装 Segoe MDL2 Assets 字体（Windows 10/11 默认包含）",
     ].join("\n");
   }
 
@@ -522,79 +280,105 @@ class DialogManager {
     return [
       "# 更新说明",
       "",
-      "## v1.1.0",
+      "## v1.1.0 (2026-12-23)",
+      "",
+      "### 新功能",
       "",
       "- 多配置管理：新建、重命名、复制、删除、切换配置",
-      "- 清理项目结构，移除旧版单文件服务器",
-      "- 更新版本检测与更新日志",
+      "- 可折叠实时预览与状态侧栏：预览背景切换、放大预览、当前配置摘要",
+      "- 侧栏光晕开关、底部装饰条开关，以及 Logo / 导航栏 / 底部图标独立开关",
+      "- 图标选择器与可拖动排序的导航图标排列器",
+      "- 16:9 直播区域对齐：侧栏与顶栏随画布等比缩放",
       "",
-      "## v1.0.6",
+      "### 界面与体验",
+      "",
+      "- 配置页按 Windows 10 Fluent Design 风格重构，新增 W10 颜色选择器、开关与按钮组件",
+      "- 左侧导航支持折叠、悬停展开与固定，导航与浮层应用亚克力材质",
+      "- 关于页改为卡片式布局，新增使用说明与更新说明文档",
+      "",
+      "### 其他",
+      "",
+      "- 默认端口调整为 18080，被占用时自动尝试后续端口",
+      "- 配置保存至 `configs/config.json`，旧版配置自动迁移",
+      "",
+      "## v1.0.6 (2026-01-31)",
       "",
       "- 重构：场景页与配置页分离",
       "- 配置页改为全页面布局，左侧导航 + 右侧内容",
       "- 统一弹窗和通知样式",
       "- 更新 Segoe MDL2 Assets 图标支持",
       "",
-      "## v1.0.5 及更早",
+      "## v1.0.5 (2026-01-31)",
       "",
-      "- Windows 10 WinUI 风格 OBS 直播背景",
-      "- 支持自定义主题色、侧栏外观、标题栏",
-      "- 支持 Segoe MDL2 Assets 图标字体",
-      "- 零依赖 Node.js 配置服务器",
+      "- 支持从 GitHub Release 检测并安装更新",
+      "- 启动脚本自动检测并安装 npm 依赖",
+      "",
+      "## v1.0.3 (2026-01-31)",
+      "",
+      "- 首次启动提示引导与配置文件系统",
+      "- 主题颜色、字体与图标配置，支持 HEX/RGB/HSL 格式切换",
+      "- 深色主题设计与响应式布局",
     ].join("\n");
   }
 
-  static async showFirstLaunchModal(onConfirm) {
-    let helpContent = null;
+  static async loadDocContent(path, fallbackContent) {
     try {
-      const response = await fetch("/docs/README.md");
+      const response = await fetch(path);
       if (response.ok) {
-        helpContent = await response.text();
+        const text = await response.text();
+        if (text && text.trim()) return text;
       }
     } catch (err) {
-      console.log("📖 使用在线帮助内容");
+      console.log("📖 使用内置文档内容");
     }
+    return fallbackContent;
+  }
 
-    if (!helpContent) {
-      helpContent = DialogManager.getDefaultHelpContent();
-    }
+  static buildHelpModal({ confirmText, onClose = null } = {}) {
+    return DialogManager.loadDocContent(
+      "/docs/README.md",
+      DialogManager.getDefaultHelpContent(),
+    ).then((helpContent) => {
+      const htmlContent = DialogManager.markdownToHtml(helpContent);
+      const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
+        title: "使用说明",
+        maxWidth: "800px",
+        maxHeight: "80vh",
+      });
 
-    const htmlContent = DialogManager.markdownToHtml(helpContent);
+      bodyDiv.innerHTML = htmlContent;
 
-    const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
-      title: "使用说明",
-      maxWidth: "800px",
-      maxHeight: "80vh",
+      const btn = document.createElement("button");
+      btn.className = confirmText
+        ? "app-modal-btn app-modal-btn-primary w10-button w10-button--accent w10-button--medium w10-button--motion"
+        : "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+      btn.textContent = confirmText || "关闭";
+      btn.addEventListener("click", async () => {
+        DialogManager.closeModal(modal);
+        if (onClose) await onClose();
+      });
+      footerDiv.appendChild(btn);
+
+      return modal;
     });
+  }
 
-    bodyDiv.innerHTML = htmlContent;
+  static showHelpModal() {
+    return DialogManager.buildHelpModal();
+  }
 
-    const confirmBtn = document.createElement("button");
-    confirmBtn.className = "app-modal-btn app-modal-btn-primary";
-    confirmBtn.textContent = "我已了解，开始使用 →";
-    confirmBtn.addEventListener("click", async () => {
-      DialogManager.closeModal(modal);
-      if (onConfirm) await onConfirm();
+  static showFirstLaunchModal(onConfirm) {
+    return DialogManager.buildHelpModal({
+      confirmText: "我已了解，开始使用 →",
+      onClose: onConfirm,
     });
-
-    footerDiv.appendChild(confirmBtn);
   }
 
   static async showChangelogModal() {
-    let changelogContent = null;
-    try {
-      const response = await fetch("/docs/CHANGELOG.md");
-      if (response.ok) {
-        changelogContent = await response.text();
-      }
-    } catch (err) {
-      console.log("📝 使用内置更新说明");
-    }
-
-    if (!changelogContent) {
-      changelogContent = DialogManager.getDefaultChangelogContent();
-    }
-
+    const changelogContent = await DialogManager.loadDocContent(
+      "/docs/CHANGELOG.md",
+      DialogManager.getDefaultChangelogContent(),
+    );
     const htmlContent = DialogManager.markdownToHtml(changelogContent);
 
     const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
@@ -606,7 +390,8 @@ class DialogManager {
     bodyDiv.innerHTML = htmlContent;
 
     const closeBtn = document.createElement("button");
-    closeBtn.className = "app-modal-btn";
+    closeBtn.className =
+      "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
     closeBtn.textContent = "关闭";
     closeBtn.addEventListener("click", () => {
       DialogManager.closeModal(modal);
@@ -623,17 +408,18 @@ class DialogManager {
     });
 
     bodyDiv.innerHTML = `
-      <p style="margin: 0 0 12px 0; font-size: 13px; color: #b0b0b0;">
-        此操作将恢复所有配置为默认值，当前的自定义配置将被覆盖。
+      <p class="app-modal-text">
+        此操作将删除所有自定义配置，并把默认配置恢复为初始值。
       </p>
-      <p style="margin: 0; font-size: 13px; color: #ff9999; font-weight: 500;">
+      <p class="app-modal-text app-modal-text-danger">
         ⚠️ 此操作无法撤销，请确认后继续。
       </p>
     `;
 
     const cancelBtn = document.createElement("button");
     cancelBtn.id = "reset-cancel";
-    cancelBtn.className = "app-modal-btn";
+    cancelBtn.className =
+      "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
     cancelBtn.textContent = "取消";
     cancelBtn.addEventListener("click", () => {
       DialogManager.closeModal(modal);
@@ -641,7 +427,8 @@ class DialogManager {
 
     const confirmBtn = document.createElement("button");
     confirmBtn.id = "reset-confirm";
-    confirmBtn.className = "app-modal-btn app-modal-btn-danger";
+    confirmBtn.className =
+      "app-modal-btn app-modal-btn-danger w10-button w10-button--danger w10-button--danger-solid w10-button--medium w10-button--motion";
     confirmBtn.textContent = "确认恢复";
     confirmBtn.addEventListener("click", async () => {
       DialogManager.closeModal(modal);
@@ -652,11 +439,703 @@ class DialogManager {
     footerDiv.appendChild(confirmBtn);
   }
 
+  /**
+   * 自定义输入对话框（替代浏览器 prompt）
+   * @returns {Promise<string|null>} 提交的文本（已 trim），取消返回 null
+   */
+  static showInputDialog({
+    anchor = null,
+    title = "请输入",
+    message = "",
+    defaultValue = "",
+    placeholder = "",
+    confirmText = "确定",
+    cancelText = "取消",
+    maxLength = 0,
+    validator = null,
+    themeColor = null,
+  } = {}) {
+    if (anchor) {
+      return DialogManager.showInputFlyout({
+        anchor,
+        title,
+        message,
+        defaultValue,
+        placeholder,
+        confirmText,
+        cancelText,
+        maxLength,
+        validator,
+        themeColor,
+      });
+    }
+    return new Promise((resolve) => {
+      const previousActive =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      let settled = false;
+
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener("keydown", onKeyDown, true);
+        DialogManager.closeModal(modal);
+        window.setTimeout(() => {
+          if (previousActive && document.contains(previousActive)) {
+            try {
+              previousActive.focus({ preventScroll: true });
+            } catch (e) {
+              // ignore focus restore errors
+            }
+          }
+        }, 0);
+        resolve(value);
+      };
+
+      const onKeyDown = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          finish(null);
+        }
+      };
+
+      const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
+        title,
+        maxWidth: "440px",
+        maxHeight: "60vh",
+        onCloseRequest: () => finish(null),
+      });
+      if (themeColor) {
+        modal.style.setProperty("--theme-color", themeColor);
+      }
+
+      if (message) {
+        message
+          .split("\n")
+          .filter((line) => line.trim() !== "")
+          .forEach((line) => {
+            const p = document.createElement("p");
+            p.className = "app-modal-text";
+            p.textContent = line;
+            bodyDiv.appendChild(p);
+          });
+      }
+
+      const fieldWrap = document.createElement("div");
+      fieldWrap.className = "app-modal-field";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className =
+        "w10-input w10-input--medium w10-input--motion app-modal-input";
+      input.value = defaultValue;
+      if (placeholder) input.placeholder = placeholder;
+      if (maxLength > 0) input.maxLength = maxLength;
+      input.setAttribute("autocomplete", "off");
+      input.setAttribute("spellcheck", "false");
+      input.setAttribute("aria-label", title);
+
+      const errorEl = document.createElement("div");
+      errorEl.className = "app-modal-error";
+      errorEl.setAttribute("role", "alert");
+      errorEl.hidden = true;
+
+      fieldWrap.appendChild(input);
+      fieldWrap.appendChild(errorEl);
+      bodyDiv.appendChild(fieldWrap);
+
+      const showError = (text) => {
+        if (!text) {
+          errorEl.hidden = true;
+          errorEl.textContent = "";
+          input.classList.remove("w10-input--error");
+          input.removeAttribute("aria-invalid");
+          return;
+        }
+        errorEl.textContent = text;
+        errorEl.hidden = false;
+        input.classList.add("w10-input--error");
+        input.setAttribute("aria-invalid", "true");
+      };
+
+      const submit = () => {
+        const raw = input.value;
+        const value = raw.trim();
+        let error = "";
+        if (!value) {
+          error = "名称不能为空";
+        } else if (maxLength > 0 && raw.length > maxLength) {
+          error = `名称不能超过 ${maxLength} 个字符`;
+        } else if (typeof validator === "function") {
+          try {
+            const result = validator(value);
+            if (typeof result === "string") error = result;
+          } catch (e) {
+            error = "输入内容无效";
+          }
+        }
+        if (error) {
+          showError(error);
+          input.focus();
+          return;
+        }
+        finish(value);
+      };
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className =
+        "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+      cancelBtn.textContent = cancelText;
+      cancelBtn.addEventListener("click", () => finish(null));
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.className =
+        "app-modal-btn app-modal-btn-primary w10-button w10-button--accent w10-button--medium w10-button--motion";
+      confirmBtn.textContent = confirmText;
+      confirmBtn.addEventListener("click", submit);
+
+      footerDiv.appendChild(cancelBtn);
+      footerDiv.appendChild(confirmBtn);
+
+      input.addEventListener("input", () => {
+        if (!errorEl.hidden) showError("");
+      });
+      input.addEventListener("keydown", (event) => {
+        if (
+          event.key === "Enter" &&
+          !event.isComposing &&
+          event.keyCode !== 229
+        ) {
+          event.preventDefault();
+          submit();
+        }
+      });
+
+      document.addEventListener("keydown", onKeyDown, true);
+
+      window.requestAnimationFrame(() => {
+        input.focus({ preventScroll: true });
+        input.select();
+      });
+    });
+  }
+
+  /**
+   * 自定义确认对话框（替代浏览器 confirm）
+   * @returns {Promise<boolean>}
+   */
+  static showConfirmDialog({
+    anchor = null,
+    title = "确认操作",
+    message = "",
+    detail = "",
+    confirmText = "确定",
+    cancelText = "取消",
+    danger = false,
+    themeColor = null,
+  } = {}) {
+    if (anchor) {
+      return DialogManager.showConfirmFlyout({
+        anchor,
+        title,
+        message,
+        detail,
+        confirmText,
+        cancelText,
+        danger,
+        themeColor,
+      });
+    }
+    return new Promise((resolve) => {
+      const previousActive =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      let settled = false;
+
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener("keydown", onKeyDown, true);
+        DialogManager.closeModal(modal);
+        window.setTimeout(() => {
+          if (previousActive && document.contains(previousActive)) {
+            try {
+              previousActive.focus({ preventScroll: true });
+            } catch (e) {
+              // ignore focus restore errors
+            }
+          }
+        }, 0);
+        resolve(value);
+      };
+
+      const onKeyDown = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          finish(false);
+        }
+      };
+
+      const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
+        title,
+        maxWidth: "440px",
+        maxHeight: "60vh",
+        onCloseRequest: () => finish(false),
+      });
+      if (themeColor) {
+        modal.style.setProperty("--theme-color", themeColor);
+      }
+
+      if (message) {
+        message
+          .split("\n")
+          .filter((line) => line.trim() !== "")
+          .forEach((line) => {
+            const p = document.createElement("p");
+            p.className = "app-modal-text";
+            p.textContent = line;
+            bodyDiv.appendChild(p);
+          });
+      }
+
+      if (detail) {
+        const p = document.createElement("p");
+        p.className = danger
+          ? "app-modal-text app-modal-text-danger"
+          : "app-modal-text app-modal-text-small";
+        p.textContent = detail;
+        bodyDiv.appendChild(p);
+      }
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className =
+        "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+      cancelBtn.textContent = cancelText;
+      cancelBtn.addEventListener("click", () => finish(false));
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.className = danger
+        ? "app-modal-btn app-modal-btn-danger w10-button w10-button--danger w10-button--danger-solid w10-button--medium w10-button--motion"
+        : "app-modal-btn app-modal-btn-primary w10-button w10-button--accent w10-button--medium w10-button--motion";
+      confirmBtn.textContent = confirmText;
+      confirmBtn.addEventListener("click", () => finish(true));
+
+      footerDiv.appendChild(cancelBtn);
+      footerDiv.appendChild(confirmBtn);
+
+      document.addEventListener("keydown", onKeyDown, true);
+
+      window.requestAnimationFrame(() => {
+        const target = danger ? cancelBtn : confirmBtn;
+        target.focus({ preventScroll: true });
+      });
+    });
+  }
+
+  /**
+   * 轻量浮出对话框（Flyout）通用外壳：
+   * 锚定在触发按钮旁、支持视口翻转/钳制、点击外部或 Esc 取消、Tab 焦点循环。
+   */
+  static _showFlyoutDialog({
+    anchor,
+    title = "",
+    cancelValue = null,
+    themeColor = null,
+    build,
+  }) {
+    return new Promise((resolve) => {
+      if (!anchor || !anchor.isConnected) {
+        resolve(cancelValue);
+        return;
+      }
+
+      const sequence = (DialogManager._flyoutDialogSeq || 0) + 1;
+      DialogManager._flyoutDialogSeq = sequence;
+      const popupId = `w10-flyout-dialog-${sequence}`;
+
+      const popup = document.createElement("div");
+      popup.id = popupId;
+      popup.className = "w10-flyout-dialog w10-popup";
+      popup.setAttribute("role", "dialog");
+      popup.setAttribute("aria-label", title);
+      popup.tabIndex = -1;
+      popup.style.position = "fixed";
+      popup.style.top = "0px";
+      popup.style.left = "0px";
+      popup.style.visibility = "hidden";
+      if (themeColor) {
+        popup.style.setProperty("--theme-color", themeColor);
+      }
+
+      const body = document.createElement("div");
+      body.className = "w10-popup__body w10-flyout-dialog__body";
+
+      const content = document.createElement("div");
+      content.className = "w10-flyout-dialog__content";
+
+      const footer = document.createElement("div");
+      footer.className = "w10-flyout-dialog__footer";
+
+      body.appendChild(content);
+      body.appendChild(footer);
+      popup.appendChild(body);
+      document.body.appendChild(popup);
+
+      const prevAria = {
+        expanded: anchor.getAttribute("aria-expanded"),
+        haspopup: anchor.getAttribute("aria-haspopup"),
+        controls: anchor.getAttribute("aria-controls"),
+      };
+      anchor.setAttribute("aria-expanded", "true");
+      anchor.setAttribute("aria-haspopup", "dialog");
+      anchor.setAttribute("aria-controls", popupId);
+
+      const restoreAnchorAria = () => {
+        const restore = (name, value) => {
+          if (value === null) anchor.removeAttribute(name);
+          else anchor.setAttribute(name, value);
+        };
+        restore("aria-expanded", prevAria.expanded);
+        restore("aria-haspopup", prevAria.haspopup);
+        restore("aria-controls", prevAria.controls);
+      };
+
+      let settled = false;
+      let rafReveal = 0;
+      let cleanupViewport = null;
+
+      const finish = (value, { restoreFocus = true } = {}) => {
+        if (settled) return;
+        settled = true;
+        if (rafReveal) {
+          cancelAnimationFrame(rafReveal);
+          rafReveal = 0;
+        }
+        document.removeEventListener("pointerdown", onDocPointerDown, true);
+        document.removeEventListener("keydown", onKeyDown, true);
+        if (cleanupViewport) {
+          cleanupViewport();
+          cleanupViewport = null;
+        }
+        popup.remove();
+        restoreAnchorAria();
+        if (restoreFocus && anchor.isConnected) {
+          window.setTimeout(() => {
+            if (!anchor.isConnected) return;
+            try {
+              anchor.focus({ preventScroll: true });
+            } catch (e) {
+              // ignore focus restore errors
+            }
+          }, 0);
+        }
+        resolve(value);
+      };
+
+      const getFocusables = () =>
+        Array.from(
+          popup.querySelectorAll(
+            'button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => !el.hidden && el.offsetParent !== null);
+
+      function onDocPointerDown(event) {
+        if (settled) return;
+        const target = event.target;
+        if (!(target instanceof Node)) return;
+        if (popup.contains(target)) return;
+        if (anchor.contains(target)) {
+          DialogManager._suppressNextClick(anchor);
+          finish(cancelValue, { restoreFocus: false });
+          return;
+        }
+        finish(cancelValue, { restoreFocus: false });
+      }
+
+      function onKeyDown(event) {
+        if (settled) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          finish(cancelValue);
+          return;
+        }
+        if (event.key === "Tab") {
+          const items = getFocusables();
+          if (items.length === 0) {
+            event.preventDefault();
+            popup.focus({ preventScroll: true });
+            return;
+          }
+          const first = items[0];
+          const last = items[items.length - 1];
+          const active = document.activeElement;
+          if (!popup.contains(active)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+            return;
+          }
+          if (event.shiftKey && active === first) {
+            event.preventDefault();
+            last.focus();
+            return;
+          }
+          if (!event.shiftKey && active === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      }
+
+      document.addEventListener("pointerdown", onDocPointerDown, true);
+      document.addEventListener("keydown", onKeyDown, true);
+
+      const buildResult = build(content, footer, finish);
+      const focusTarget =
+        buildResult && buildResult.focusEl ? buildResult.focusEl : popup;
+
+      const position = () => {
+        W10Popup.positionAnchored(anchor, popup, {
+          placement: "bottom",
+          align: "start",
+          offset: 6,
+        });
+      };
+
+      cleanupViewport = W10Popup.watchViewport(popup, () => {
+        if (!settled) position();
+      });
+
+      rafReveal = requestAnimationFrame(() => {
+        rafReveal = 0;
+        if (settled) return;
+        position();
+        popup.style.visibility = "visible";
+        popup.classList.add("w10-popup--open-y");
+        if (focusTarget && typeof focusTarget.focus === "function") {
+          focusTarget.focus({ preventScroll: true });
+        }
+      });
+    });
+  }
+
+  static _suppressNextClick(target) {
+    const cleanup = () => {
+      document.removeEventListener("click", handler, true);
+      if (timer) window.clearTimeout(timer);
+    };
+    const handler = (event) => {
+      if (target.contains(event.target)) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+      }
+      cleanup();
+    };
+    const timer = window.setTimeout(cleanup, 400);
+    document.addEventListener("click", handler, true);
+  }
+
+  static showInputFlyout({
+    anchor,
+    title = "请输入",
+    message = "",
+    defaultValue = "",
+    placeholder = "",
+    confirmText = "确定",
+    cancelText = "取消",
+    maxLength = 0,
+    validator = null,
+    themeColor = null,
+  } = {}) {
+    return DialogManager._showFlyoutDialog({
+      anchor,
+      title,
+      cancelValue: null,
+      themeColor,
+      build(content, footer, finish) {
+        if (message) {
+          message
+            .split("\n")
+            .filter((line) => line.trim() !== "")
+            .forEach((line) => {
+              const p = document.createElement("p");
+              p.className = "app-modal-text";
+              p.textContent = line;
+              content.appendChild(p);
+            });
+        }
+
+        const fieldWrap = document.createElement("div");
+        fieldWrap.className = "app-modal-field";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className =
+          "w10-input w10-input--medium w10-input--motion app-modal-input";
+        input.value = defaultValue;
+        if (placeholder) input.placeholder = placeholder;
+        if (maxLength > 0) input.maxLength = maxLength;
+        input.setAttribute("autocomplete", "off");
+        input.setAttribute("spellcheck", "false");
+        input.setAttribute("aria-label", title);
+
+        const errorEl = document.createElement("div");
+        errorEl.className = "app-modal-error";
+        errorEl.setAttribute("role", "alert");
+        errorEl.hidden = true;
+
+        fieldWrap.appendChild(input);
+        fieldWrap.appendChild(errorEl);
+        content.appendChild(fieldWrap);
+
+        const showError = (text) => {
+          if (!text) {
+            errorEl.hidden = true;
+            errorEl.textContent = "";
+            input.classList.remove("w10-input--error");
+            input.removeAttribute("aria-invalid");
+            return;
+          }
+          errorEl.textContent = text;
+          errorEl.hidden = false;
+          input.classList.add("w10-input--error");
+          input.setAttribute("aria-invalid", "true");
+        };
+
+        const submit = () => {
+          const raw = input.value;
+          const value = raw.trim();
+          let error = "";
+          if (!value) {
+            error = "名称不能为空";
+          } else if (maxLength > 0 && raw.length > maxLength) {
+            error = `名称不能超过 ${maxLength} 个字符`;
+          } else if (typeof validator === "function") {
+            try {
+              const result = validator(value);
+              if (typeof result === "string") error = result;
+            } catch (e) {
+              error = "输入内容无效";
+            }
+          }
+          if (error) {
+            showError(error);
+            input.focus();
+            return;
+          }
+          finish(value);
+        };
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className =
+          "w10-button w10-button--standard w10-button--medium w10-button--motion";
+        cancelBtn.textContent = cancelText;
+        cancelBtn.addEventListener("click", () => finish(null));
+
+        const confirmBtn = document.createElement("button");
+        confirmBtn.type = "button";
+        confirmBtn.className =
+          "w10-button w10-button--accent w10-button--medium w10-button--motion";
+        confirmBtn.textContent = confirmText;
+        confirmBtn.addEventListener("click", submit);
+
+        footer.appendChild(cancelBtn);
+        footer.appendChild(confirmBtn);
+
+        input.addEventListener("input", () => {
+          if (!errorEl.hidden) showError("");
+        });
+        input.addEventListener("keydown", (event) => {
+          if (
+            event.key === "Enter" &&
+            !event.isComposing &&
+            event.keyCode !== 229
+          ) {
+            event.preventDefault();
+            submit();
+          }
+        });
+
+        return { focusEl: input };
+      },
+    });
+  }
+
+  static showConfirmFlyout({
+    anchor,
+    title = "确认操作",
+    message = "",
+    detail = "",
+    confirmText = "确定",
+    cancelText = "取消",
+    danger = false,
+    themeColor = null,
+  } = {}) {
+    return DialogManager._showFlyoutDialog({
+      anchor,
+      title,
+      cancelValue: false,
+      themeColor,
+      build(content, footer, finish) {
+        if (message) {
+          message
+            .split("\n")
+            .filter((line) => line.trim() !== "")
+            .forEach((line) => {
+              const p = document.createElement("p");
+              p.className = "app-modal-text";
+              p.textContent = line;
+              content.appendChild(p);
+            });
+        }
+
+        if (detail) {
+          const p = document.createElement("p");
+          p.className = danger
+            ? "app-modal-text app-modal-text-danger"
+            : "app-modal-text app-modal-text-small";
+          p.textContent = detail;
+          content.appendChild(p);
+        }
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className =
+          "w10-button w10-button--standard w10-button--medium w10-button--motion";
+        cancelBtn.textContent = cancelText;
+        cancelBtn.addEventListener("click", () => finish(false));
+
+        const confirmBtn = document.createElement("button");
+        confirmBtn.type = "button";
+        confirmBtn.className = danger
+          ? "w10-button w10-button--danger w10-button--danger-solid w10-button--medium w10-button--motion"
+          : "w10-button w10-button--accent w10-button--medium w10-button--motion";
+        confirmBtn.textContent = confirmText;
+        confirmBtn.addEventListener("click", () => finish(true));
+
+        footer.appendChild(cancelBtn);
+        footer.appendChild(confirmBtn);
+
+        return { focusEl: danger ? cancelBtn : confirmBtn };
+      },
+    });
+  }
+
   static showUpdateConfirmDialog({
     currentVersion,
     latestVersion,
     releaseUrl,
-    themeColor = "#0078d4",
+    themeColor = "#006eca",
   }) {
     return new Promise((resolve) => {
       const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
@@ -666,28 +1145,35 @@ class DialogManager {
       });
 
       modal.style.setProperty("--theme-color", themeColor);
+      const safeCurrent = DialogManager.escapeHtml(currentVersion || "未知");
+      const safeLatest = DialogManager.escapeHtml(latestVersion || "未知");
+      const safeReleaseUrl =
+        typeof releaseUrl === "string" && /^https:\/\//i.test(releaseUrl)
+          ? DialogManager.escapeHtml(releaseUrl)
+          : "";
       bodyDiv.innerHTML = `
-        <p style="margin: 0 0 10px 0; font-size: 13px; color: #e0e0e0;">
-          检测到新版本可用，是否现在下载并更新前端资源？
+        <p class="app-modal-text">
+          检测到新版本可用，是否现在下载并更新项目文件？
         </p>
-        <p style="margin: 0 0 10px 0; font-size: 13px; color: #b0b0b0;">
-          当前版本：<strong>${currentVersion || "未知"}</strong><br>
-          最新版本：<strong>${latestVersion || "未知"}</strong>
+        <p class="app-modal-text">
+          当前版本：<strong>${safeCurrent}</strong><br>
+          最新版本：<strong>${safeLatest}</strong>
         </p>
-        <p style="margin: 0; font-size: 12px; color: #999;">
-          更新将替换 public/ 目录并自动重启服务器。
+        <p class="app-modal-text app-modal-text-small">
+          更新会替换程序文件并保留 configs/config.json，随后自动重启服务器。
         </p>
         ${
-          releaseUrl
-            ? `<p style="margin: 10px 0 0 0; font-size: 12px;">
-                 <a href="${releaseUrl}" target="_blank">查看更新说明</a>
+          safeReleaseUrl
+            ? `<p class="app-modal-text app-modal-text-small">
+                 <a href="${safeReleaseUrl}" target="_blank" rel="noopener">查看更新说明</a>
                </p>`
             : ""
         }
       `;
 
       const cancelBtn = document.createElement("button");
-      cancelBtn.className = "app-modal-btn";
+      cancelBtn.className =
+      "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
       cancelBtn.textContent = "稍后再说";
       cancelBtn.addEventListener("click", () => {
         DialogManager.closeModal(modal);
@@ -695,7 +1181,8 @@ class DialogManager {
       });
 
       const confirmBtn = document.createElement("button");
-      confirmBtn.className = "app-modal-btn app-modal-btn-primary";
+      confirmBtn.className =
+      "app-modal-btn app-modal-btn-primary w10-button w10-button--accent w10-button--medium w10-button--motion";
       confirmBtn.textContent = "立即更新";
       confirmBtn.addEventListener("click", () => {
         DialogManager.closeModal(modal);

@@ -5,11 +5,70 @@
 
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 
 const ROOT_DIR = path.dirname(path.dirname(__dirname));
 const CONFIG_DIR = path.join(ROOT_DIR, "configs");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
+const CONFIG_BACKUP_FILE = path.join(CONFIG_DIR, "config.json.bak");
 const DEFAULT_CONFIG_FILE = path.join(CONFIG_DIR, "config.default.json");
+
+function hasOwn(object, key) {
+  return (
+    object !== null &&
+    typeof object === "object" &&
+    Object.prototype.hasOwnProperty.call(object, key)
+  );
+}
+
+function isPlainObject(value) {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value)
+  );
+}
+
+function generateProfileId() {
+  return `profile_${crypto.randomUUID()}`;
+}
+
+function validateProfileName(name, data, excludeId = null) {
+  if (typeof name !== "string") {
+    throw new Error("配置名称必须是文本");
+  }
+  const trimmed = name.trim();
+  if (!trimmed) {
+    throw new Error("配置名称不能为空");
+  }
+  if (trimmed.length > 80) {
+    throw new Error("配置名称不能超过 80 个字符");
+  }
+  if (data && data.profiles) {
+    const lower = trimmed.toLowerCase();
+    for (const id of Object.keys(data.profiles)) {
+      if (id === excludeId) continue;
+      const existing = data.profiles[id];
+      if (
+        existing &&
+        typeof existing.name === "string" &&
+        existing.name.trim().toLowerCase() === lower
+      ) {
+        throw new Error("已存在同名配置");
+      }
+    }
+  }
+  return trimmed;
+}
+
+function readConfigFile(filePath) {
+  const raw = fs.readFileSync(filePath, "utf8");
+  const data = JSON.parse(raw);
+  if (!isPlainObject(data)) {
+    throw new Error("配置文件内容格式不正确");
+  }
+  return data;
+}
 
 // 旧位置的配置文件路径（用于迁移）
 const LEGACY_ROOT_CONFIG_FILE = path.join(ROOT_DIR, "config.json");
@@ -98,20 +157,31 @@ function readDefaultConfig() {
   // 如果默认配置文件不存在，返回硬编码的默认配置
   return {
     isFirstLaunch: true,
-    fontFamily: "Segoe UI, -apple-system, BlinkMacSystemFont",
+    fontFamily:
+      "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
     fontSize: 18,
-    themeColor: "#0078d4",
-    sidebarBgColor: "rgb(20, 20, 30)",
+    themeColor: "#006eca",
+    sidebarBgColor: "#1a1a1a",
+    showSidebarGlow: true,
     showTitleBar: true,
+    showFooterBar: true,
+    showLogoIcon: true,
+    showNavIcons: true,
+    showBottomIcon: true,
     enableTitleBarFont: true,
     logoIcon: "",
     navIconsBlack: "",
     bottomIcon: "",
     windowTitle: "OBS Windows 10 Background",
     windowTitleFont:
-      "Segoe UI, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-    windowTitleFontSize: 18,
+      "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+    windowTitleFontSize: 14,
     titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
+    titleBarButtonVisibility: {
+      minimize: true,
+      maximize: true,
+      close: true,
+    },
   };
 }
 
@@ -123,8 +193,28 @@ function readConfig() {
   ensureConfigDir();
 
   if (fs.existsSync(CONFIG_FILE)) {
-    const raw = fs.readFileSync(CONFIG_FILE, "utf8");
-    const data = JSON.parse(raw);
+    let data;
+    try {
+      data = readConfigFile(CONFIG_FILE);
+    } catch (error) {
+      console.error("❌ 配置文件解析失败:", error.message);
+      if (fs.existsSync(CONFIG_BACKUP_FILE)) {
+        try {
+          data = readConfigFile(CONFIG_BACKUP_FILE);
+          fs.copyFileSync(CONFIG_BACKUP_FILE, CONFIG_FILE);
+          console.warn("⚠️ 已从 config.json.bak 恢复配置");
+        } catch (backupError) {
+          console.error("❌ 备份配置文件也无法恢复:", backupError.message);
+          throw new Error(
+            "配置文件损坏，且备份文件不可用。请检查 configs/config.json 或 configs/config.json.bak",
+          );
+        }
+      } else {
+        throw new Error(
+          "配置文件损坏，无法解析。请检查 configs/config.json",
+        );
+      }
+    }
 
     // 检查是否为旧格式配置文件（直接包含配置项）
     if (!data.profiles && !data.currentProfile) {
@@ -182,21 +272,62 @@ function readConfig() {
  */
 function saveConfig(config) {
   ensureConfigDir();
-  fs.writeFileSync(CONFIG_FILE, JSON.stringify(config, null, 4), "utf8");
+
+  // 保留最近一次可解析的配置作为备份，避免损坏后无法恢复
+  if (fs.existsSync(CONFIG_FILE)) {
+    try {
+      const previous = fs.readFileSync(CONFIG_FILE, "utf8");
+      JSON.parse(previous);
+      fs.writeFileSync(CONFIG_BACKUP_FILE, previous, "utf8");
+    } catch (error) {
+      // 当前文件已损坏时不覆盖已有备份
+    }
+  }
+
+  const tempFile = `${CONFIG_FILE}.tmp`;
+  fs.writeFileSync(tempFile, JSON.stringify(config, null, 4), "utf8");
+  try {
+    fs.renameSync(tempFile, CONFIG_FILE);
+  } catch (error) {
+    // 某些 Windows 环境（如杀毒软件占用）下重命名覆盖可能失败，降级为直接覆盖
+    if (fs.existsSync(CONFIG_FILE)) {
+      fs.copyFileSync(tempFile, CONFIG_FILE);
+      fs.unlinkSync(tempFile);
+    } else {
+      try {
+        fs.unlinkSync(tempFile);
+      } catch (cleanupError) {
+        // ignore cleanup error
+      }
+      throw error;
+    }
+  }
 }
 
 /**
  * 获取当前激活的配置
  * @returns {Object} 当前配置对象（包含全局 isFirstLaunch）
  */
+function getCurrentProfileId() {
+  const data = readConfig();
+  const currentProfile = data.currentProfile || "default";
+  if (data.profiles && hasOwn(data.profiles, currentProfile)) {
+    return currentProfile;
+  }
+  if (data.profiles && hasOwn(data.profiles, "default")) {
+    return "default";
+  }
+  return currentProfile;
+}
+
 function getCurrentConfig() {
   const data = readConfig();
   const currentProfile = data.currentProfile || "default";
 
   let config;
-  if (data.profiles && data.profiles[currentProfile]) {
+  if (data.profiles && hasOwn(data.profiles, currentProfile)) {
     config = { ...data.profiles[currentProfile].config };
-  } else if (data.profiles && data.profiles.default) {
+  } else if (data.profiles && hasOwn(data.profiles, "default")) {
     // 如果找不到当前配置，返回默认配置
     config = { ...data.profiles.default.config };
   } else {
@@ -214,22 +345,38 @@ function getCurrentConfig() {
  * 保存当前激活配置的更改
  * @param {Object} newConfig - 新的配置对象
  */
+function saveProfileConfig(profileId, newConfig) {
+  if (typeof profileId !== "string" || !profileId) {
+    throw new Error("缺少配置 ID");
+  }
+  if (!isPlainObject(newConfig)) {
+    throw new Error("配置内容格式不正确");
+  }
+
+  const data = readConfig();
+  if (!data.profiles || !hasOwn(data.profiles, profileId)) {
+    throw new Error(`配置 "${profileId}" 不存在`);
+  }
+
+  // 提取全局配置项
+  const { isFirstLaunch, ...profileConfig } = newConfig;
+
+  // 保存全局配置
+  if (isFirstLaunch !== undefined) {
+    data.isFirstLaunch = isFirstLaunch;
+  }
+
+  // 保存配置项（不包含全局配置）
+  data.profiles[profileId].config = profileConfig;
+  saveConfig(data);
+}
+
 function saveCurrentConfig(newConfig) {
   const data = readConfig();
   const currentProfile = data.currentProfile || "default";
 
-  if (data.profiles && data.profiles[currentProfile]) {
-    // 提取全局配置项
-    const { isFirstLaunch, ...profileConfig } = newConfig;
-
-    // 保存全局配置
-    if (isFirstLaunch !== undefined) {
-      data.isFirstLaunch = isFirstLaunch;
-    }
-
-    // 保存配置项（不包含全局配置）
-    data.profiles[currentProfile].config = profileConfig;
-    saveConfig(data);
+  if (data.profiles && hasOwn(data.profiles, currentProfile)) {
+    saveProfileConfig(currentProfile, newConfig);
   }
 }
 
@@ -258,14 +405,21 @@ function getProfileList() {
 function switchProfile(profileId) {
   const data = readConfig();
 
-  if (!data.profiles || !data.profiles[profileId]) {
+  if (
+    typeof profileId !== "string" ||
+    !data.profiles ||
+    !hasOwn(data.profiles, profileId)
+  ) {
     throw new Error(`配置 "${profileId}" 不存在`);
   }
 
   data.currentProfile = profileId;
   saveConfig(data);
 
-  return data.profiles[profileId].config;
+  const config = { ...data.profiles[profileId].config };
+  config.isFirstLaunch =
+    data.isFirstLaunch !== undefined ? data.isFirstLaunch : true;
+  return config;
 }
 
 /**
@@ -275,23 +429,25 @@ function switchProfile(profileId) {
  */
 function createProfile(name) {
   const data = readConfig();
+  const normalizedName = validateProfileName(name, data);
 
   // 生成唯一ID
-  const id = `profile_${Date.now()}`;
+  const id = generateProfileId();
 
   // 使用默认配置作为新配置的模板（不包含全局配置项）
   const defaultConfigData = readDefaultConfig();
   const { isFirstLaunch, ...profileConfig } = defaultConfigData;
 
+  data.profiles = data.profiles || {};
   data.profiles[id] = {
-    name: name,
+    name: normalizedName,
     isDefault: false,
     config: { ...profileConfig },
   };
 
   saveConfig(data);
 
-  return { id, name };
+  return { id, name: normalizedName };
 }
 
 /**
@@ -302,7 +458,11 @@ function createProfile(name) {
 function renameProfile(profileId, newName) {
   const data = readConfig();
 
-  if (!data.profiles || !data.profiles[profileId]) {
+  if (
+    typeof profileId !== "string" ||
+    !data.profiles ||
+    !hasOwn(data.profiles, profileId)
+  ) {
     throw new Error(`配置 "${profileId}" 不存在`);
   }
 
@@ -310,7 +470,11 @@ function renameProfile(profileId, newName) {
     throw new Error("默认配置不能重命名");
   }
 
-  data.profiles[profileId].name = newName;
+  data.profiles[profileId].name = validateProfileName(
+    newName,
+    data,
+    profileId,
+  );
   saveConfig(data);
 }
 
@@ -322,13 +486,22 @@ function renameProfile(profileId, newName) {
 function duplicateProfile(profileId) {
   const data = readConfig();
 
-  if (!data.profiles || !data.profiles[profileId]) {
+  if (
+    typeof profileId !== "string" ||
+    !data.profiles ||
+    !hasOwn(data.profiles, profileId)
+  ) {
     throw new Error(`配置 "${profileId}" 不存在`);
   }
 
   const sourceProfile = data.profiles[profileId];
-  const newId = `profile_${Date.now()}`;
-  const newName = `${sourceProfile.name} 副本`;
+  const newId = generateProfileId();
+  const suffix = " 副本";
+  const baseName = String(sourceProfile.name || "配置").slice(
+    0,
+    80 - suffix.length,
+  );
+  const newName = `${baseName}${suffix}`;
 
   // 复制配置时不包含全局配置项（如果存在）
   const { isFirstLaunch, ...profileConfig } = sourceProfile.config;
@@ -351,7 +524,11 @@ function duplicateProfile(profileId) {
 function deleteProfile(profileId) {
   const data = readConfig();
 
-  if (!data.profiles || !data.profiles[profileId]) {
+  if (
+    typeof profileId !== "string" ||
+    !data.profiles ||
+    !hasOwn(data.profiles, profileId)
+  ) {
     throw new Error(`配置 "${profileId}" 不存在`);
   }
 
@@ -414,7 +591,9 @@ module.exports = {
   readConfig,
   saveConfig,
   getCurrentConfig,
+  getCurrentProfileId,
   saveCurrentConfig,
+  saveProfileConfig,
   getProfileList,
   switchProfile,
   createProfile,

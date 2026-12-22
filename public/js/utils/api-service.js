@@ -20,6 +20,8 @@ class ApiService {
       }
 
       const loadedConfig = await response.json();
+      this.lastProfileId =
+        response.headers.get("X-Profile-Id") || this.lastProfileId || "default";
       console.log("✅ 配置加载成功:", loadedConfig);
       return loadedConfig;
     } catch (error) {
@@ -34,22 +36,27 @@ class ApiService {
    * @param {Object} config - 配置对象
    * @returns {Promise<Object>} 服务器响应
    */
-  async saveConfig(config) {
+  async saveConfig(config, profileId, options = {}) {
     try {
       if (window.location.protocol === "file:") {
         console.warn(
-          "⚠️ 当前为 file:// 模式，将尝试保存到本地服务器，失败则下载 config.json",
+          "⚠️ 当前为 file:// 模式，将尝试保存到本地服务器",
         );
       }
 
       console.log("💾 正在保存配置到服务器...");
 
+      const payload =
+        typeof profileId === "string" && profileId
+          ? { profileId, config }
+          : config;
       const response = await fetch(`${this.apiBaseUrl}/config`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(config),
+        body: JSON.stringify(payload),
+        ...(options.keepalive ? { keepalive: true } : {}),
       });
 
       if (!response.ok) {
@@ -62,31 +69,6 @@ class ApiService {
     } catch (error) {
       console.error("❌ 配置保存失败:", error);
       throw error;
-    }
-  }
-
-  /**
-   * 下载配置文件（用于 file:// 模式或服务器不可用时）
-   * @param {Object} config - 配置对象
-   * @returns {boolean} 是否下载成功
-   */
-  downloadConfig(config) {
-    try {
-      const blob = new Blob([JSON.stringify(config, null, 4)], {
-        type: "application/json;charset=utf-8",
-      });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "config.json";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      return true;
-    } catch (downloadError) {
-      console.error("❌ 配置下载失败:", downloadError);
-      return false;
     }
   }
 
@@ -133,6 +115,39 @@ class ApiService {
       console.warn("⚠️ 无法获取版本信息:", error.message);
       return null;
     }
+  }
+
+  /**
+   * 检查是否有可用更新
+   * @returns {Promise<Object>} 更新检查结果
+   */
+  async checkUpdate() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/check-update?t=${Date.now()}`,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * 应用更新
+   * @returns {Promise<Object>} 更新结果
+   */
+  async applyUpdate() {
+    const response = await fetch(`${this.apiBaseUrl}/apply-update`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.success === false) {
+      throw new Error(result.message || `HTTP ${response.status}: ${response.statusText}`);
+    }
+    return result;
   }
 
   /**
