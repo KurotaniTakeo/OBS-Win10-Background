@@ -103,11 +103,18 @@ class DialogManager {
     // 静态样式由 config.html 加载的 css/w10/bridge.css 提供
   }
 
-  static createModalShell({ title, maxWidth = "800px", maxHeight = "80vh" }) {
+  static createModalShell({
+    title,
+    maxWidth = "800px",
+    maxHeight = "80vh",
+    onCloseRequest = null,
+  }) {
     DialogManager.ensureModalStyles();
 
     const modal = document.createElement("div");
     modal.className = "app-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
 
     const content = document.createElement("div");
     content.className = "app-modal-content";
@@ -132,14 +139,20 @@ class DialogManager {
     modal.appendChild(content);
     document.body.appendChild(modal);
 
+    const requestClose = () => {
+      if (typeof onCloseRequest === "function") {
+        onCloseRequest();
+      } else {
+        DialogManager.closeModal(modal);
+      }
+    };
+
     const closeBtn = headerDiv.querySelector(".app-modal-close");
-    closeBtn.addEventListener("click", () => {
-      DialogManager.closeModal(modal);
-    });
+    closeBtn.addEventListener("click", requestClose);
 
     modal.addEventListener("click", (e) => {
       if (e.target === modal) {
-        DialogManager.closeModal(modal);
+        requestClose();
       }
     });
 
@@ -336,6 +349,698 @@ class DialogManager {
 
     footerDiv.appendChild(cancelBtn);
     footerDiv.appendChild(confirmBtn);
+  }
+
+  /**
+   * 自定义输入对话框（替代浏览器 prompt）
+   * @returns {Promise<string|null>} 提交的文本（已 trim），取消返回 null
+   */
+  static showInputDialog({
+    anchor = null,
+    title = "请输入",
+    message = "",
+    defaultValue = "",
+    placeholder = "",
+    confirmText = "确定",
+    cancelText = "取消",
+    maxLength = 0,
+    validator = null,
+    themeColor = null,
+  } = {}) {
+    if (anchor) {
+      return DialogManager.showInputFlyout({
+        anchor,
+        title,
+        message,
+        defaultValue,
+        placeholder,
+        confirmText,
+        cancelText,
+        maxLength,
+        validator,
+        themeColor,
+      });
+    }
+    return new Promise((resolve) => {
+      const previousActive =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      let settled = false;
+
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener("keydown", onKeyDown, true);
+        DialogManager.closeModal(modal);
+        window.setTimeout(() => {
+          if (previousActive && document.contains(previousActive)) {
+            try {
+              previousActive.focus({ preventScroll: true });
+            } catch (e) {
+              // ignore focus restore errors
+            }
+          }
+        }, 0);
+        resolve(value);
+      };
+
+      const onKeyDown = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          finish(null);
+        }
+      };
+
+      const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
+        title,
+        maxWidth: "440px",
+        maxHeight: "60vh",
+        onCloseRequest: () => finish(null),
+      });
+      if (themeColor) {
+        modal.style.setProperty("--theme-color", themeColor);
+      }
+
+      if (message) {
+        message
+          .split("\n")
+          .filter((line) => line.trim() !== "")
+          .forEach((line) => {
+            const p = document.createElement("p");
+            p.className = "app-modal-text";
+            p.textContent = line;
+            bodyDiv.appendChild(p);
+          });
+      }
+
+      const fieldWrap = document.createElement("div");
+      fieldWrap.className = "app-modal-field";
+
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className =
+        "w10-input w10-input--medium w10-input--motion app-modal-input";
+      input.value = defaultValue;
+      if (placeholder) input.placeholder = placeholder;
+      if (maxLength > 0) input.maxLength = maxLength;
+      input.setAttribute("autocomplete", "off");
+      input.setAttribute("spellcheck", "false");
+      input.setAttribute("aria-label", title);
+
+      const errorEl = document.createElement("div");
+      errorEl.className = "app-modal-error";
+      errorEl.setAttribute("role", "alert");
+      errorEl.hidden = true;
+
+      fieldWrap.appendChild(input);
+      fieldWrap.appendChild(errorEl);
+      bodyDiv.appendChild(fieldWrap);
+
+      const showError = (text) => {
+        if (!text) {
+          errorEl.hidden = true;
+          errorEl.textContent = "";
+          input.classList.remove("w10-input--error");
+          input.removeAttribute("aria-invalid");
+          return;
+        }
+        errorEl.textContent = text;
+        errorEl.hidden = false;
+        input.classList.add("w10-input--error");
+        input.setAttribute("aria-invalid", "true");
+      };
+
+      const submit = () => {
+        const raw = input.value;
+        const value = raw.trim();
+        let error = "";
+        if (!value) {
+          error = "名称不能为空";
+        } else if (maxLength > 0 && raw.length > maxLength) {
+          error = `名称不能超过 ${maxLength} 个字符`;
+        } else if (typeof validator === "function") {
+          try {
+            const result = validator(value);
+            if (typeof result === "string") error = result;
+          } catch (e) {
+            error = "输入内容无效";
+          }
+        }
+        if (error) {
+          showError(error);
+          input.focus();
+          return;
+        }
+        finish(value);
+      };
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className =
+        "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+      cancelBtn.textContent = cancelText;
+      cancelBtn.addEventListener("click", () => finish(null));
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.className =
+        "app-modal-btn app-modal-btn-primary w10-button w10-button--accent w10-button--medium w10-button--motion";
+      confirmBtn.textContent = confirmText;
+      confirmBtn.addEventListener("click", submit);
+
+      footerDiv.appendChild(cancelBtn);
+      footerDiv.appendChild(confirmBtn);
+
+      input.addEventListener("input", () => {
+        if (!errorEl.hidden) showError("");
+      });
+      input.addEventListener("keydown", (event) => {
+        if (
+          event.key === "Enter" &&
+          !event.isComposing &&
+          event.keyCode !== 229
+        ) {
+          event.preventDefault();
+          submit();
+        }
+      });
+
+      document.addEventListener("keydown", onKeyDown, true);
+
+      window.requestAnimationFrame(() => {
+        input.focus({ preventScroll: true });
+        input.select();
+      });
+    });
+  }
+
+  /**
+   * 自定义确认对话框（替代浏览器 confirm）
+   * @returns {Promise<boolean>}
+   */
+  static showConfirmDialog({
+    anchor = null,
+    title = "确认操作",
+    message = "",
+    detail = "",
+    confirmText = "确定",
+    cancelText = "取消",
+    danger = false,
+    themeColor = null,
+  } = {}) {
+    if (anchor) {
+      return DialogManager.showConfirmFlyout({
+        anchor,
+        title,
+        message,
+        detail,
+        confirmText,
+        cancelText,
+        danger,
+        themeColor,
+      });
+    }
+    return new Promise((resolve) => {
+      const previousActive =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      let settled = false;
+
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener("keydown", onKeyDown, true);
+        DialogManager.closeModal(modal);
+        window.setTimeout(() => {
+          if (previousActive && document.contains(previousActive)) {
+            try {
+              previousActive.focus({ preventScroll: true });
+            } catch (e) {
+              // ignore focus restore errors
+            }
+          }
+        }, 0);
+        resolve(value);
+      };
+
+      const onKeyDown = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          finish(false);
+        }
+      };
+
+      const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
+        title,
+        maxWidth: "440px",
+        maxHeight: "60vh",
+        onCloseRequest: () => finish(false),
+      });
+      if (themeColor) {
+        modal.style.setProperty("--theme-color", themeColor);
+      }
+
+      if (message) {
+        message
+          .split("\n")
+          .filter((line) => line.trim() !== "")
+          .forEach((line) => {
+            const p = document.createElement("p");
+            p.className = "app-modal-text";
+            p.textContent = line;
+            bodyDiv.appendChild(p);
+          });
+      }
+
+      if (detail) {
+        const p = document.createElement("p");
+        p.className = danger
+          ? "app-modal-text app-modal-text-danger"
+          : "app-modal-text app-modal-text-small";
+        p.textContent = detail;
+        bodyDiv.appendChild(p);
+      }
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className =
+        "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+      cancelBtn.textContent = cancelText;
+      cancelBtn.addEventListener("click", () => finish(false));
+
+      const confirmBtn = document.createElement("button");
+      confirmBtn.type = "button";
+      confirmBtn.className = danger
+        ? "app-modal-btn app-modal-btn-danger w10-button w10-button--danger w10-button--danger-solid w10-button--medium w10-button--motion"
+        : "app-modal-btn app-modal-btn-primary w10-button w10-button--accent w10-button--medium w10-button--motion";
+      confirmBtn.textContent = confirmText;
+      confirmBtn.addEventListener("click", () => finish(true));
+
+      footerDiv.appendChild(cancelBtn);
+      footerDiv.appendChild(confirmBtn);
+
+      document.addEventListener("keydown", onKeyDown, true);
+
+      window.requestAnimationFrame(() => {
+        const target = danger ? cancelBtn : confirmBtn;
+        target.focus({ preventScroll: true });
+      });
+    });
+  }
+
+  /**
+   * 轻量浮出对话框（Flyout）通用外壳：
+   * 锚定在触发按钮旁、支持视口翻转/钳制、点击外部或 Esc 取消、Tab 焦点循环。
+   */
+  static _showFlyoutDialog({
+    anchor,
+    title = "",
+    cancelValue = null,
+    themeColor = null,
+    build,
+  }) {
+    return new Promise((resolve) => {
+      if (!anchor || !anchor.isConnected) {
+        resolve(cancelValue);
+        return;
+      }
+
+      const sequence = (DialogManager._flyoutDialogSeq || 0) + 1;
+      DialogManager._flyoutDialogSeq = sequence;
+      const popupId = `w10-flyout-dialog-${sequence}`;
+
+      const popup = document.createElement("div");
+      popup.id = popupId;
+      popup.className = "w10-flyout-dialog w10-popup";
+      popup.setAttribute("role", "dialog");
+      popup.setAttribute("aria-label", title);
+      popup.tabIndex = -1;
+      popup.style.position = "fixed";
+      popup.style.top = "0px";
+      popup.style.left = "0px";
+      popup.style.visibility = "hidden";
+      if (themeColor) {
+        popup.style.setProperty("--theme-color", themeColor);
+      }
+
+      const body = document.createElement("div");
+      body.className = "w10-popup__body w10-flyout-dialog__body";
+
+      const content = document.createElement("div");
+      content.className = "w10-flyout-dialog__content";
+
+      const footer = document.createElement("div");
+      footer.className = "w10-flyout-dialog__footer";
+
+      body.appendChild(content);
+      body.appendChild(footer);
+      popup.appendChild(body);
+      document.body.appendChild(popup);
+
+      const prevAria = {
+        expanded: anchor.getAttribute("aria-expanded"),
+        haspopup: anchor.getAttribute("aria-haspopup"),
+        controls: anchor.getAttribute("aria-controls"),
+      };
+      anchor.setAttribute("aria-expanded", "true");
+      anchor.setAttribute("aria-haspopup", "dialog");
+      anchor.setAttribute("aria-controls", popupId);
+
+      const restoreAnchorAria = () => {
+        const restore = (name, value) => {
+          if (value === null) anchor.removeAttribute(name);
+          else anchor.setAttribute(name, value);
+        };
+        restore("aria-expanded", prevAria.expanded);
+        restore("aria-haspopup", prevAria.haspopup);
+        restore("aria-controls", prevAria.controls);
+      };
+
+      let settled = false;
+      let rafReveal = 0;
+      let cleanupViewport = null;
+
+      const finish = (value, { restoreFocus = true } = {}) => {
+        if (settled) return;
+        settled = true;
+        if (rafReveal) {
+          cancelAnimationFrame(rafReveal);
+          rafReveal = 0;
+        }
+        document.removeEventListener("pointerdown", onDocPointerDown, true);
+        document.removeEventListener("keydown", onKeyDown, true);
+        if (cleanupViewport) {
+          cleanupViewport();
+          cleanupViewport = null;
+        }
+        popup.remove();
+        restoreAnchorAria();
+        if (restoreFocus && anchor.isConnected) {
+          window.setTimeout(() => {
+            if (!anchor.isConnected) return;
+            try {
+              anchor.focus({ preventScroll: true });
+            } catch (e) {
+              // ignore focus restore errors
+            }
+          }, 0);
+        }
+        resolve(value);
+      };
+
+      const getFocusables = () =>
+        Array.from(
+          popup.querySelectorAll(
+            'button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => !el.hidden && el.offsetParent !== null);
+
+      function onDocPointerDown(event) {
+        if (settled) return;
+        const target = event.target;
+        if (!(target instanceof Node)) return;
+        if (popup.contains(target)) return;
+        if (anchor.contains(target)) {
+          DialogManager._suppressNextClick(anchor);
+          finish(cancelValue, { restoreFocus: false });
+          return;
+        }
+        finish(cancelValue, { restoreFocus: false });
+      }
+
+      function onKeyDown(event) {
+        if (settled) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          finish(cancelValue);
+          return;
+        }
+        if (event.key === "Tab") {
+          const items = getFocusables();
+          if (items.length === 0) {
+            event.preventDefault();
+            popup.focus({ preventScroll: true });
+            return;
+          }
+          const first = items[0];
+          const last = items[items.length - 1];
+          const active = document.activeElement;
+          if (!popup.contains(active)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+            return;
+          }
+          if (event.shiftKey && active === first) {
+            event.preventDefault();
+            last.focus();
+            return;
+          }
+          if (!event.shiftKey && active === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      }
+
+      document.addEventListener("pointerdown", onDocPointerDown, true);
+      document.addEventListener("keydown", onKeyDown, true);
+
+      const buildResult = build(content, footer, finish);
+      const focusTarget =
+        buildResult && buildResult.focusEl ? buildResult.focusEl : popup;
+
+      const position = () => {
+        W10Popup.positionAnchored(anchor, popup, {
+          placement: "bottom",
+          align: "start",
+          offset: 6,
+        });
+      };
+
+      cleanupViewport = W10Popup.watchViewport(popup, () => {
+        if (!settled) position();
+      });
+
+      rafReveal = requestAnimationFrame(() => {
+        rafReveal = 0;
+        if (settled) return;
+        position();
+        popup.style.visibility = "visible";
+        popup.classList.add("w10-popup--open-y");
+        if (focusTarget && typeof focusTarget.focus === "function") {
+          focusTarget.focus({ preventScroll: true });
+        }
+      });
+    });
+  }
+
+  static _suppressNextClick(target) {
+    const cleanup = () => {
+      document.removeEventListener("click", handler, true);
+      if (timer) window.clearTimeout(timer);
+    };
+    const handler = (event) => {
+      if (target.contains(event.target)) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+      }
+      cleanup();
+    };
+    const timer = window.setTimeout(cleanup, 400);
+    document.addEventListener("click", handler, true);
+  }
+
+  static showInputFlyout({
+    anchor,
+    title = "请输入",
+    message = "",
+    defaultValue = "",
+    placeholder = "",
+    confirmText = "确定",
+    cancelText = "取消",
+    maxLength = 0,
+    validator = null,
+    themeColor = null,
+  } = {}) {
+    return DialogManager._showFlyoutDialog({
+      anchor,
+      title,
+      cancelValue: null,
+      themeColor,
+      build(content, footer, finish) {
+        if (message) {
+          message
+            .split("\n")
+            .filter((line) => line.trim() !== "")
+            .forEach((line) => {
+              const p = document.createElement("p");
+              p.className = "app-modal-text";
+              p.textContent = line;
+              content.appendChild(p);
+            });
+        }
+
+        const fieldWrap = document.createElement("div");
+        fieldWrap.className = "app-modal-field";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className =
+          "w10-input w10-input--medium w10-input--motion app-modal-input";
+        input.value = defaultValue;
+        if (placeholder) input.placeholder = placeholder;
+        if (maxLength > 0) input.maxLength = maxLength;
+        input.setAttribute("autocomplete", "off");
+        input.setAttribute("spellcheck", "false");
+        input.setAttribute("aria-label", title);
+
+        const errorEl = document.createElement("div");
+        errorEl.className = "app-modal-error";
+        errorEl.setAttribute("role", "alert");
+        errorEl.hidden = true;
+
+        fieldWrap.appendChild(input);
+        fieldWrap.appendChild(errorEl);
+        content.appendChild(fieldWrap);
+
+        const showError = (text) => {
+          if (!text) {
+            errorEl.hidden = true;
+            errorEl.textContent = "";
+            input.classList.remove("w10-input--error");
+            input.removeAttribute("aria-invalid");
+            return;
+          }
+          errorEl.textContent = text;
+          errorEl.hidden = false;
+          input.classList.add("w10-input--error");
+          input.setAttribute("aria-invalid", "true");
+        };
+
+        const submit = () => {
+          const raw = input.value;
+          const value = raw.trim();
+          let error = "";
+          if (!value) {
+            error = "名称不能为空";
+          } else if (maxLength > 0 && raw.length > maxLength) {
+            error = `名称不能超过 ${maxLength} 个字符`;
+          } else if (typeof validator === "function") {
+            try {
+              const result = validator(value);
+              if (typeof result === "string") error = result;
+            } catch (e) {
+              error = "输入内容无效";
+            }
+          }
+          if (error) {
+            showError(error);
+            input.focus();
+            return;
+          }
+          finish(value);
+        };
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className =
+          "w10-button w10-button--standard w10-button--medium w10-button--motion";
+        cancelBtn.textContent = cancelText;
+        cancelBtn.addEventListener("click", () => finish(null));
+
+        const confirmBtn = document.createElement("button");
+        confirmBtn.type = "button";
+        confirmBtn.className =
+          "w10-button w10-button--accent w10-button--medium w10-button--motion";
+        confirmBtn.textContent = confirmText;
+        confirmBtn.addEventListener("click", submit);
+
+        footer.appendChild(cancelBtn);
+        footer.appendChild(confirmBtn);
+
+        input.addEventListener("input", () => {
+          if (!errorEl.hidden) showError("");
+        });
+        input.addEventListener("keydown", (event) => {
+          if (
+            event.key === "Enter" &&
+            !event.isComposing &&
+            event.keyCode !== 229
+          ) {
+            event.preventDefault();
+            submit();
+          }
+        });
+
+        return { focusEl: input };
+      },
+    });
+  }
+
+  static showConfirmFlyout({
+    anchor,
+    title = "确认操作",
+    message = "",
+    detail = "",
+    confirmText = "确定",
+    cancelText = "取消",
+    danger = false,
+    themeColor = null,
+  } = {}) {
+    return DialogManager._showFlyoutDialog({
+      anchor,
+      title,
+      cancelValue: false,
+      themeColor,
+      build(content, footer, finish) {
+        if (message) {
+          message
+            .split("\n")
+            .filter((line) => line.trim() !== "")
+            .forEach((line) => {
+              const p = document.createElement("p");
+              p.className = "app-modal-text";
+              p.textContent = line;
+              content.appendChild(p);
+            });
+        }
+
+        if (detail) {
+          const p = document.createElement("p");
+          p.className = danger
+            ? "app-modal-text app-modal-text-danger"
+            : "app-modal-text app-modal-text-small";
+          p.textContent = detail;
+          content.appendChild(p);
+        }
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className =
+          "w10-button w10-button--standard w10-button--medium w10-button--motion";
+        cancelBtn.textContent = cancelText;
+        cancelBtn.addEventListener("click", () => finish(false));
+
+        const confirmBtn = document.createElement("button");
+        confirmBtn.type = "button";
+        confirmBtn.className = danger
+          ? "w10-button w10-button--danger w10-button--danger-solid w10-button--medium w10-button--motion"
+          : "w10-button w10-button--accent w10-button--medium w10-button--motion";
+        confirmBtn.textContent = confirmText;
+        confirmBtn.addEventListener("click", () => finish(true));
+
+        footer.appendChild(cancelBtn);
+        footer.appendChild(confirmBtn);
+
+        return { focusEl: danger ? cancelBtn : confirmBtn };
+      },
+    });
   }
 
   static showUpdateConfirmDialog({

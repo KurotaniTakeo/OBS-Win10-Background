@@ -58,7 +58,6 @@
                 <span class="nav-icon">&#xE737;</span>
                 <span>标题栏设置</span>
             </button>
-            <div class="config-nav-divider"></div>
             <button class="config-nav-item" data-page="page-about">
                 <span class="nav-icon">&#xE946;</span>
                 <span>关于</span>
@@ -84,7 +83,7 @@
                 <div class="config-section-group">
                     <div class="config-group-title"><span class="group-title-icon">&#xE8B7;</span><span>配置管理</span></div>
                     
-                    <div class="config-section profile-selector-section">
+                    <div class="config-section">
                         <label class="config-label">当前配置</label>
                         <div class="profile-selector-wrapper">
                             <select class="config-input profile-selector" id="profile-selector">
@@ -109,7 +108,7 @@
                     <div class="config-section">
                         <label class="config-label">主题颜色</label>
                         <div class="color-picker-wrapper">
-                            <input type="color" class="config-input config-color-input" id="theme-color" value="#006eca">
+                            <input type="color" class="w10-color-picker__native" id="theme-color" value="#006eca">
                             <input type="text" class="color-picker-value w10-input w10-input--medium w10-input--motion" id="theme-color-value" value="#006eca" placeholder="输入颜色代码">
                             <button class="color-format-toggle w10-button w10-button--standard w10-button--small w10-button--motion" id="theme-color-toggle" data-format="hex" title="切换颜色格式">HEX</button>
                         </div>
@@ -136,7 +135,7 @@
                     <div class="config-section">
                         <label class="config-label">侧栏背景色</label>
                         <div class="color-picker-wrapper">
-                            <input type="color" class="config-input config-color-input" id="sidebar-bg-color" value="#1a1a1a">
+                            <input type="color" class="w10-color-picker__native" id="sidebar-bg-color" value="#1a1a1a">
                             <input type="text" class="color-picker-value w10-input w10-input--medium w10-input--motion" id="sidebar-bg-color-value" value="#1a1a1a" placeholder="输入颜色代码">
                             <button class="color-format-toggle w10-button w10-button--standard w10-button--small w10-button--motion" id="sidebar-bg-color-toggle" data-format="hex" title="切换颜色格式">HEX</button>
                         </div>
@@ -287,6 +286,7 @@
     <script src="js/utils/w10-select.js"></script>
     <script src="js/utils/w10-number-input.js"></script>
     <script src="js/utils/color-utils.js"></script>
+    <script src="js/utils/w10-color-picker.js"></script>
     <script src="js/utils/notification-manager.js"></script>
     <script src="js/utils/dialog-manager.js"></script>
     <script src="js/utils/api-service.js"></script>

@@ -440,23 +440,6 @@ body.titlebar-hidden .config-panel {
   box-sizing: border-box;
 }
 
-.config-color-input {
-  width: 50px;
-  height: 44px;
-  padding: 4px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.config-color-input::-webkit-color-swatch-wrapper {
-  padding: 2px;
-}
-
-.config-color-input::-webkit-color-swatch {
-  border: 3px solid #666666;
-  border-radius: 0;
-}
-
 .color-picker-value {
   flex: 1;
   min-width: 0;

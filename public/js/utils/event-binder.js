@@ -98,9 +98,12 @@ class EventBinder {
       });
 
       themeColorInput.addEventListener("input", (e) => {
+        const hexColor = ColorUtils.rgbToHex(e.target.value);
+        this.configManager.config.themeColor = hexColor;
+        ConfigApplier.applyThemeColor(hexColor);
         if (themeColorValue && themeColorToggle) {
           const format = themeColorToggle.dataset.format || "hex";
-          this.updateColorDisplay(e.target.value, themeColorValue, format);
+          this.updateColorDisplay(hexColor, themeColorValue, format);
         }
       });
     }
@@ -175,9 +178,12 @@ class EventBinder {
       });
 
       sidebarBgColorInput.addEventListener("input", (e) => {
+        const hexColor = ColorUtils.rgbToHex(e.target.value);
+        this.configManager.config.sidebarBgColor = hexColor;
+        ConfigApplier.applySidebarBgColor(hexColor);
         if (sidebarBgColorValue && sidebarBgColorToggle) {
           const format = sidebarBgColorToggle.dataset.format || "hex";
-          this.updateColorDisplay(e.target.value, sidebarBgColorValue, format);
+          this.updateColorDisplay(hexColor, sidebarBgColorValue, format);
         }
       });
     }
@@ -482,7 +488,7 @@ class EventBinder {
     const newProfileBtn = document.getElementById("btn-new-profile");
     if (newProfileBtn) {
       newProfileBtn.addEventListener("click", () => {
-        this.configManager.createProfile();
+        this.configManager.createProfile(newProfileBtn);
       });
     }
 
@@ -490,7 +496,7 @@ class EventBinder {
     const renameProfileBtn = document.getElementById("btn-rename-profile");
     if (renameProfileBtn) {
       renameProfileBtn.addEventListener("click", () => {
-        this.configManager.renameProfile();
+        this.configManager.renameProfile(renameProfileBtn);
       });
     }
 
@@ -508,7 +514,7 @@ class EventBinder {
     const deleteProfileBtn = document.getElementById("btn-delete-profile");
     if (deleteProfileBtn) {
       deleteProfileBtn.addEventListener("click", () => {
-        this.configManager.deleteProfile();
+        this.configManager.deleteProfile(deleteProfileBtn);
       });
     }
   }

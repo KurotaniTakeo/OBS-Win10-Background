@@ -380,6 +380,82 @@
   min-width: 88px;
 }
 
+.app-modal-field {
+  margin-top: 4px;
+}
+
+.app-modal-input {
+  width: 100%;
+}
+
+.app-modal-error {
+  margin-top: 6px;
+  color: var(--w10-color-error, #ff5a67);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.app-modal-error[hidden] {
+  display: none;
+}
+
+/* ==========================================================================
+   浮出对话框（.w10-flyout-dialog*，配置管理操作）
+   ========================================================================== */
+.w10-flyout-dialog {
+  width: 340px;
+  max-width: calc(100vw - 16px);
+  z-index: var(--w10-z-flyout, 1000);
+  border: var(--w10-stroke-width-thin, 1px) solid
+    var(--w10-color-flyout-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
+  background-color: var(--w10-color-flyout-bg, #2b2b2b);
+  color: var(--w10-color-text-primary, #ffffff);
+  box-shadow: var(--w10-shadow-flyout);
+  font-family: var(--w10-font-family);
+}
+
+.w10-flyout-dialog__body {
+  max-height: var(--w10-popup-max-height, none);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
+}
+
+.w10-flyout-dialog__body::-webkit-scrollbar {
+  width: 12px;
+}
+
+.w10-flyout-dialog__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.w10-flyout-dialog__body::-webkit-scrollbar-thumb {
+  background-color: var(--w10-color-border-strong, #6d6d6d);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+.w10-flyout-dialog__content {
+  padding: 16px 16px 12px 16px;
+}
+
+.w10-flyout-dialog__content .app-modal-text:last-child {
+  margin-bottom: 0;
+}
+
+.w10-flyout-dialog__footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--w10-space-2, 8px);
+  padding: 0 16px 16px 16px;
+}
+
+.w10-flyout-dialog__footer .w10-button {
+  min-width: 72px;
+}
+
 /* ==========================================================================
    通知（.app-toast*）
    ========================================================================== */

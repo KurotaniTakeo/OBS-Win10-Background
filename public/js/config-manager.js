@@ -347,7 +347,13 @@ class ConfigManager {
     const themeColor = get("theme-color");
     if (themeColor) themeColor.value = c.themeColor || "#006eca";
     const themeColorValue = get("theme-color-value");
-    if (themeColorValue) themeColorValue.value = c.themeColor || "#006eca";
+    if (themeColorValue) {
+      const themeFormat = get("theme-color-toggle")?.dataset.format || "hex";
+      themeColorValue.value = this.formatColorValue(
+        c.themeColor || "#006eca",
+        themeFormat,
+      );
+    }
 
     const sidebarBgColor = get("sidebar-bg-color");
     if (sidebarBgColor) {
@@ -355,7 +361,12 @@ class ConfigManager {
     }
     const sidebarBgColorValue = get("sidebar-bg-color-value");
     if (sidebarBgColorValue) {
-      sidebarBgColorValue.value = ColorUtils.rgbToHex(c.sidebarBgColor || "#1a1a1a");
+      const sidebarFormat =
+        get("sidebar-bg-color-toggle")?.dataset.format || "hex";
+      sidebarBgColorValue.value = this.formatColorValue(
+        ColorUtils.rgbToHex(c.sidebarBgColor || "#1a1a1a"),
+        sidebarFormat,
+      );
     }
 
     if (this.iconPicker) {
@@ -414,6 +425,32 @@ class ConfigManager {
         "配置面板: " + (panel.classList.contains("show") ? "已打开" : "已关闭"),
       );
     }
+  }
+
+  formatColorValue(hexColor, format) {
+    const hex = ColorUtils.rgbToHex(hexColor);
+    switch (format) {
+      case "rgb": {
+        const rgb = ColorUtils.hexToRgb(hex);
+        return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+      }
+      case "hsl": {
+        const hsl = ColorUtils.hexToHsl(hex);
+        return `hsl(${hsl.h}°, ${hsl.s}%, ${hsl.l}%)`;
+      }
+      case "hex":
+      default:
+        return hex.toUpperCase();
+    }
+  }
+
+  getProfileNames(excludeName = "") {
+    const selector = document.getElementById("profile-selector");
+    if (!selector) return [];
+    const excluded = String(excludeName || "").trim().toLowerCase();
+    return Array.from(selector.options)
+      .map((option) => (option.textContent || "").trim())
+      .filter((name) => name && name.toLowerCase() !== excluded);
   }
 
   /**
@@ -501,14 +538,33 @@ class ConfigManager {
   /**
    * 新建配置
    */
-  async createProfile() {
-    const name = prompt("请输入新配置的名称:", "新配置");
-    if (!name || name.trim() === "") {
+  async createProfile(anchor = null) {
+    const trigger = anchor || document.getElementById("btn-new-profile");
+    const name = await DialogManager.showInputDialog({
+      anchor: trigger,
+      title: "新建配置",
+      message: "请输入新配置的名称：",
+      defaultValue: "新配置",
+      placeholder: "配置名称",
+      confirmText: "创建",
+      maxLength: 40,
+      themeColor: this.config.themeColor,
+      validator: (value) => {
+        const existing = this.getProfileNames().map((item) =>
+          item.toLowerCase(),
+        );
+        if (existing.includes(value.toLowerCase())) {
+          return "已存在同名配置";
+        }
+        return "";
+      },
+    });
+    if (!name) {
       return;
     }
 
     try {
-      const profile = await this.apiService.createProfile(name.trim());
+      const profile = await this.apiService.createProfile(name);
       console.log(`✅ 已创建配置: ${profile.name}`);
 
       // 重新加载配置列表
@@ -539,9 +595,10 @@ class ConfigManager {
   /**
    * 重命名配置
    */
-  async renameProfile() {
+  async renameProfile(anchor = null) {
     const selector = document.getElementById("profile-selector");
     if (!selector) return;
+    const trigger = anchor || document.getElementById("btn-rename-profile");
 
     const profileId = selector.value;
     if (profileId === "default") {
@@ -554,14 +611,35 @@ class ConfigManager {
     }
 
     const currentName = selector.options[selector.selectedIndex].text;
-    const newName = prompt("请输入新名称:", currentName);
+    const newName = await DialogManager.showInputDialog({
+      anchor: trigger,
+      title: "重命名配置",
+      message: `请输入 "${currentName}" 的新名称：`,
+      defaultValue: currentName,
+      placeholder: "配置名称",
+      confirmText: "重命名",
+      maxLength: 40,
+      themeColor: this.config.themeColor,
+      validator: (value) => {
+        if (value === currentName.trim()) {
+          return "新名称与原名称相同";
+        }
+        const existing = this.getProfileNames(currentName).map((item) =>
+          item.toLowerCase(),
+        );
+        if (existing.includes(value.toLowerCase())) {
+          return "已存在同名配置";
+        }
+        return "";
+      },
+    });
 
-    if (!newName || newName.trim() === "" || newName.trim() === currentName) {
+    if (!newName) {
       return;
     }
 
     try {
-      await this.apiService.renameProfile(profileId, newName.trim());
+      await this.apiService.renameProfile(profileId, newName);
       console.log(`✅ 配置已重命名: ${newName}`);
 
       // 重新加载配置列表
@@ -572,7 +650,7 @@ class ConfigManager {
 
       this.notificationManager.showSaveNotification(
         true,
-        `配置已重命名为 "${newName.trim()}"`,
+        `配置已重命名为 "${newName}"`,
         this.config.themeColor,
       );
     } catch (error) {
@@ -623,9 +701,10 @@ class ConfigManager {
   /**
    * 删除配置
    */
-  async deleteProfile() {
+  async deleteProfile(anchor = null) {
     const selector = document.getElementById("profile-selector");
     if (!selector) return;
+    const trigger = anchor || document.getElementById("btn-delete-profile");
 
     const profileId = selector.value;
     if (profileId === "default") {
@@ -638,7 +717,17 @@ class ConfigManager {
     }
 
     const profileName = selector.options[selector.selectedIndex].text;
-    if (!confirm(`确定要删除配置 "${profileName}" 吗？`)) {
+    const confirmed = await DialogManager.showConfirmDialog({
+      anchor: trigger,
+      title: "删除配置",
+      message: `确定要删除配置 "${profileName}" 吗？`,
+      detail: "此操作无法撤销，请确认后继续。",
+      confirmText: "删除",
+      cancelText: "取消",
+      danger: true,
+      themeColor: this.config.themeColor,
+    });
+    if (!confirmed) {
       return;
     }
 
