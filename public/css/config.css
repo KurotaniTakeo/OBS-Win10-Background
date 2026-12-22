@@ -993,17 +993,25 @@ body {
   width: 100%;
 }
 
-/* 配置操作按钮容器 */
+/* 当前配置选择区与按钮区之间不显示分隔线 */
+.profile-selector-section {
+  border-bottom: none;
+}
+
+/* 配置操作按钮容器：按内容宽度紧凑平铺，空间不足时自动换行 */
 .profile-actions {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
 .profile-action-btn {
-  width: 100%;
+  flex: 0 0 auto;
+  width: auto;
   padding: 0 var(--w10-space-3, 12px);
   gap: 6px;
+  white-space: nowrap;
 }
 
 .profile-action-btn .btn-icon {
