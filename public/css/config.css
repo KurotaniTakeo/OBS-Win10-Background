@@ -29,6 +29,20 @@ body {
   font-size: 14px;
   line-height: 20px;
   color: var(--w10-color-text-primary, #ffffff);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 界面标签默认不可选中；仅保留输入、文档正文与代码等需要复制的区域 */
+input,
+textarea,
+[contenteditable="true"],
+.app-modal-body,
+.w10-flyout-dialog__content,
+pre,
+code {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* ========== 顶部栏 ========== */
@@ -227,7 +241,8 @@ html.aside-init-hidden #btn-copy-url {
 }
 
 .config-nav-toggle {
-  padding: 6px 18px;
+  margin: 4px 0 12px;
+  padding: 8px 18px;
   font-size: 15px;
   line-height: 22px;
   cursor: pointer;
@@ -528,7 +543,7 @@ html.aside-init-hidden #btn-copy-url {
 }
 
 .icon-card:hover {
-  border-color: var(--w10-color-accent, #006eca);
+  border-color: var(--w10-color-border-strong, #6d6d6d);
   background-color: var(--w10-color-control-fill-hover, #3d3d3d);
 }
 
@@ -782,8 +797,8 @@ html.aside-init-hidden #btn-copy-url {
   align-items: center;
   gap: 8px;
   padding: 12px;
-  background-color: #1e1e1e;
-  border: 1px solid var(--w10-color-border-subtle, #2b2b2b);
+  background-color: var(--w10-color-bg-card, #1f1f1f);
+  border: var(--w10-stroke-width-thin, 1px) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
   box-sizing: border-box;
   text-align: left;
@@ -1057,36 +1072,45 @@ html.aside-init-hidden #btn-copy-url {
   font-size: 14px;
 }
 
-.about-list {
+.about-property-title {
+  margin: 0 0 14px 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 400;
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.about-property-list {
   display: grid;
+  row-gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.about-spec-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 24px;
-}
-
-.about-list li {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+.about-property-list li {
+  display: grid;
+  grid-template-columns: clamp(140px, 38%, 240px) minmax(0, 1fr);
+  column-gap: 24px;
+  align-items: start;
   min-width: 0;
   font-size: 14px;
   line-height: 20px;
 }
 
-.about-spec-label {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--w10-color-text-tertiary, #a6a6a6);
+.about-property-list .about-spec-label {
+  color: var(--w10-color-text-primary, #ffffff);
 }
 
-.about-spec-value {
-  color: var(--w10-color-text-primary, #ffffff);
+.about-property-list .about-spec-label::after {
+  content: ":";
+  margin-left: 2px;
+}
+
+.about-property-list .about-spec-value {
+  min-width: 0;
+  color: var(--w10-color-text-secondary, #c5c5c5);
+  overflow-wrap: anywhere;
 }
 
 .about-inline-links {
@@ -1191,8 +1215,26 @@ html.aside-init-hidden #btn-copy-url {
   margin: 0;
 }
 
+/* 关于页设置区块之间保留更充足的留白，贴近 Windows 10 设置的分组节奏 */
+.about-container .config-section-group {
+  margin-bottom: 56px;
+}
+
+.about-container .config-group-title {
+  padding-bottom: 12px;
+}
+
+.about-container .config-section {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.about-container .config-section-group > .config-section + .config-section {
+  margin-top: 40px;
+}
+
 .about-footer {
-  margin-top: 24px;
+  margin-top: 0;
   text-align: left;
 }
 
@@ -1203,9 +1245,20 @@ html.aside-init-hidden #btn-copy-url {
   color: var(--w10-color-text-disabled, #6d6d6d);
 }
 
-@media (max-width: 640px) {
-  .about-spec-grid {
+@media (max-width: 720px) {
+  .about-container .config-section-group {
+    margin-bottom: 44px;
+  }
+
+  .about-container .config-section-group > .config-section + .config-section {
+    margin-top: 32px;
+  }
+}
+
+@media (max-width: 480px) {
+  .about-property-list li {
     grid-template-columns: minmax(0, 1fr);
+    row-gap: 2px;
   }
 }
 
@@ -1473,30 +1526,37 @@ html.aside-init-hidden #btn-copy-url {
 
 /* 当前配置摘要 */
 .summary-list {
+  display: grid;
+  row-gap: 10px;
   margin: 0;
 }
 
 .summary-row {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
+  grid-template-columns: clamp(92px, 34%, 148px) minmax(0, 1fr);
+  align-items: start;
+  column-gap: 16px;
   font-size: 14px;
   line-height: 20px;
 }
 
 .summary-row dt {
-  color: var(--w10-color-text-tertiary, #a6a6a6);
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.summary-row dt::after {
+  content: ":";
+  margin-left: 2px;
 }
 
 .summary-row dd {
   margin: 0;
   min-width: 0;
+  min-height: 20px;
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--w10-color-text-primary, #ffffff);
+  color: var(--w10-color-text-secondary, #c5c5c5);
 }
 
 .summary-row dd.summary-ellipsis {
@@ -1516,8 +1576,7 @@ html.aside-init-hidden #btn-copy-url {
 }
 
 .summary-mono {
-  font-family: Consolas, "Courier New", monospace;
-  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 #summary-save-state.is-pending {

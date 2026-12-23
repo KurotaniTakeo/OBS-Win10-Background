@@ -364,13 +364,13 @@ class W10ColorPicker {
     const cancelBtn = document.createElement("button");
     cancelBtn.type = "button";
     cancelBtn.className =
-      "w10-button w10-button--standard w10-button--small w10-button--motion";
+      "w10-button w10-button--standard w10-button--medium w10-button--motion";
     cancelBtn.textContent = "取消";
     cancelBtn.addEventListener("click", () => this._cancel());
     const confirmBtn = document.createElement("button");
     confirmBtn.type = "button";
     confirmBtn.className =
-      "w10-button w10-button--accent w10-button--small w10-button--motion";
+      "w10-button w10-button--accent w10-button--medium w10-button--motion";
     confirmBtn.textContent = "确定";
     confirmBtn.addEventListener("click", () => this._commit());
     actions.appendChild(cancelBtn);

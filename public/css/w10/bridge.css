@@ -66,6 +66,9 @@
   /* 项目内所有临时浮层统一继承该参数；新浮层只需加 --acrylic 修饰类即可复用 */
   --w10-acrylic-transient-tint: var(--w10-config-acrylic-popup-tint);
   --w10-acrylic-transient-fallback: var(--w10-config-acrylic-popup-fallback);
+  /* Toast 通知：半透明深色 + 模糊 + 噪点，略高于浮层的不透明度以保证亮色背景上的可读性 */
+  --w10-config-acrylic-toast-tint: rgba(28, 28, 28, 0.76);
+  --w10-config-acrylic-toast-fallback: #1f1f1f;
 }
 
 /* ==========================================================================
@@ -508,7 +511,14 @@
   width: 380px;
   max-width: calc(100vw - 40px);
   box-sizing: border-box;
-  background-color: var(--w10-color-flyout-bg, #2b2b2b);
+  isolation: isolate;
+  background-color: var(--w10-config-acrylic-toast-tint);
+  background-image: var(--w10-noise);
+  background-repeat: repeat;
+  background-size: 128px 128px;
+  background-clip: padding-box;
+  -webkit-backdrop-filter: blur(var(--w10-acrylic-blur)) saturate(var(--w10-acrylic-saturation));
+  backdrop-filter: blur(var(--w10-acrylic-blur)) saturate(var(--w10-acrylic-saturation));
   color: var(--w10-color-text-primary, #ffffff);
   border: 1px solid var(--w10-color-border, #3a3a3a);
   border-left: 4px solid var(--toast-accent, var(--w10-color-accent, #0078d7));
@@ -520,6 +530,24 @@
   transition:
     right var(--w10-motion-duration-normal) var(--w10-ease-out),
     top var(--w10-motion-duration-normal) var(--w10-ease-out);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-toast {
+    background-color: var(--w10-config-acrylic-toast-fallback, #1f1f1f);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app-toast {
+    background-color: var(--w10-config-acrylic-toast-fallback, #1f1f1f);
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .app-toast *,
@@ -571,8 +599,8 @@
 .app-toast-url {
   margin-top: 6px;
   padding: 6px 8px;
-  background-color: var(--w10-color-bg-base, #000000);
-  border: 1px solid var(--w10-color-border-subtle, #2b2b2b);
+  background-color: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   color: var(--w10-color-text-secondary, #c5c5c5);
   font-family: Consolas, "Courier New", monospace;
   font-size: 11px;
