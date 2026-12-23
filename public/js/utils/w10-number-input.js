@@ -329,7 +329,7 @@ class W10NumberInput {
 
 (function enhanceNumberInputs() {
   document
-    .querySelectorAll('input[type="number"].config-input')
+    .querySelectorAll('input[type="number"].config-input:not([data-w10-slider])')
     .forEach((input) => {
       input._w10NumberInput = new W10NumberInput(input);
     });

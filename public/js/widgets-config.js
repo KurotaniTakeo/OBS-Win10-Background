@@ -137,6 +137,28 @@ class WidgetsConfigUI {
     }
 
     const addButton = document.getElementById("btn-widget-todo-add");
+    const clearButton = document.getElementById("btn-widget-todo-clear");
+    if (clearButton) {
+      clearButton.addEventListener("click", async () => {
+        const items = todo().items;
+        if (items.length === 0) return;
+        const confirmed = await DialogManager.showConfirmDialog({
+          anchor: clearButton,
+          title: "清除全部条目？",
+          message: `清除全部条目？\n将删除 Todolist 中的 ${items.length} 个条目。`,
+          detail: "此操作无法撤销。",
+          confirmText: "清除条目",
+          cancelText: "取消",
+          danger: true,
+        });
+        if (!confirmed) return;
+        todo().items = [];
+        this.commit();
+        this.renderTodoItems();
+        if (addButton) addButton.focus();
+      });
+    }
+
     if (addButton) {
       addButton.addEventListener("click", () => {
         const items = todo().items;
@@ -177,6 +199,8 @@ class WidgetsConfigUI {
     const container = document.getElementById("widget-todo-items");
     if (!container) return;
     const items = this.widgets.todo.items;
+    const clearButton = document.getElementById("btn-widget-todo-clear");
+    if (clearButton) clearButton.disabled = items.length === 0;
     container.innerHTML = "";
 
     if (items.length === 0) {
@@ -238,31 +262,20 @@ class WidgetsConfigUI {
       const actions = document.createElement("div");
       actions.className = "widget-todo-row-actions";
 
-      const makeButton = (icon, label, disabled, handler) => {
+      const makeButton = (icon, label, handler) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className =
           "widget-icon-btn w10-button w10-button--subtle w10-button--medium w10-button--motion";
         button.title = label;
         button.setAttribute("aria-label", label);
-        button.disabled = disabled;
         button.innerHTML = icon;
         button.addEventListener("click", handler);
         return button;
       };
 
       actions.appendChild(
-        makeButton("&#xE74A;", "上移", index === 0, () => {
-          this.moveTodoItem(index, index - 1);
-        }),
-      );
-      actions.appendChild(
-        makeButton("&#xE74B;", "下移", index === items.length - 1, () => {
-          this.moveTodoItem(index, index + 1);
-        }),
-      );
-      actions.appendChild(
-        makeButton("&#xE74D;", "删除", false, () => {
+        makeButton("&#xE74D;", "删除", () => {
           items.splice(index, 1);
           this.commit();
           this.renderTodoItems();
@@ -661,7 +674,7 @@ class WidgetsConfigUI {
       setRetry(true);
       if (desc) {
         desc.textContent =
-          "macOS 需要通过 nowplaying-cli 2.0 或更高版本读取系统正在播放信息。请使用 Homebrew 安装，或从 GitHub 下载：";
+          "需要 nowplaying-cli 2.0 或更高版本，可通过 Homebrew 安装或从 GitHub 下载：";
       }
       this.npInstallCommand =
         (dependency && dependency.installCommand) ||
@@ -683,7 +696,7 @@ class WidgetsConfigUI {
       const diagnostic = state.diagnostic ? `（${state.diagnostic}）` : "";
       if (desc) {
         desc.textContent =
-          `请确认已安装 nowplaying-cli 2.0 或更高版本；旧版本或 macOS 更新可能导致读取失败。可尝试升级${diagnostic}：`;
+          `请确认版本不低于 2.0，或尝试升级${diagnostic}：`;
       }
       this.npInstallCommand =
         (dependency && dependency.upgradeCommand) ||
@@ -735,14 +748,11 @@ class WidgetsConfigUI {
     const hint = document.getElementById("widget-np-platform-hint");
     if (!hint) return;
     if (platform === "darwin") {
-      hint.textContent =
-        "通过 macOS 系统正在播放接口（nowplaying-cli）读取歌曲信息。服务需运行在正在播放音乐的同一台 Mac 上。";
+      hint.textContent = "读取 macOS 正在播放信息，需在同一台 Mac 上运行服务。";
     } else if (platform === "win32") {
-      hint.textContent =
-        "读取当前 Windows 系统媒体控件（SMTC）的歌曲信息。服务需运行在正在播放音乐的同一台 Windows 电脑上。";
+      hint.textContent = "读取 Windows 媒体控件（SMTC）信息，需在同一台电脑上运行服务。";
     } else if (platform) {
-      hint.textContent =
-        "当前系统暂不支持 Now Playing。Windows 使用系统媒体控件（SMTC），macOS 需要 nowplaying-cli。";
+      hint.textContent = "当前系统暂不支持 Now Playing。";
     }
   }
 

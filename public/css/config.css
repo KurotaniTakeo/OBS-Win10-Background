@@ -1801,6 +1801,13 @@ a.config-nav-item {
   margin-bottom: 0;
 }
 
+.widget-items-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
 .widget-todo-items {
   display: flex;
   flex-direction: column;

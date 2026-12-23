@@ -322,7 +322,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-todo" aria-pressed="false" aria-label="启用 Todolist"></button>
                             </div>
                         </div>
-                        <div class="config-hint">在场景页直播区域展示手动维护的计划清单，勾选状态与配置同步保存。</div>
+                        <div class="config-hint">在场景页显示手动维护的计划清单。</div>
                     </div>
                 </div>
 
@@ -332,16 +332,19 @@
                     <div class="config-section">
                         <div class="config-label">清单标题</div>
                         <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-title" maxlength="60" placeholder="例如：今日计划" autocomplete="off" aria-label="清单标题">
-                        <div class="config-hint">留空时不显示标题，只显示任务列表。</div>
+                        <div class="config-hint">留空则不显示标题。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="widget-items-heading">
                             <div class="config-label">计划条目</div>
-                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-todo-add"><span class="btn-icon">&#xE710;</span><span>添加条目</span></button>
+                            <div class="widget-items-actions">
+                                <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-todo-clear" disabled><span class="btn-icon">&#xE74D;</span><span>清除条目</span></button>
+                                <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-todo-add"><span class="btn-icon">&#xE710;</span><span>添加条目</span></button>
+                            </div>
                         </div>
                         <div class="widget-todo-items" id="widget-todo-items"></div>
-                        <div class="config-hint">勾选表示已完成；可拖动左侧手柄或使用上下箭头调整顺序。场景页仅展示，不会响应点击。</div>
+                        <div class="config-hint">拖动左侧手柄调整顺序；场景页仅展示。</div>
                     </div>
 
                     <div class="config-section">
@@ -350,7 +353,7 @@
                             <option value="keep">保留并划线</option>
                             <option value="hide">隐藏</option>
                         </select>
-                        <div class="config-hint">完成条目会播放划线、变灰；保留时滑到底部，隐藏时淡出并收拢行高。</div>
+                        <div class="config-hint">“隐藏”会淡出并收起行高。</div>
                     </div>
 
                     <div class="config-section">
@@ -377,13 +380,13 @@
                             <span class="w10-checkbox__box" aria-hidden="true"></span>
                             <span>全部完成时播放彩带</span>
                         </label>
-                        <div class="config-hint">全部完成后播放一次彩带庆祝动画；隐藏已完成条目时仍会在退出动画结束后提示“全部完成”。</div>
+                        <div class="config-hint">全部完成时播放一次彩带。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">每页显示条数</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-max-visible" min="1" max="10" step="1" value="6" aria-label="每页显示条数">
-                        <div class="config-hint">条目超过每页显示条数时会自动分页；只在多页时翻页。</div>
+                        <div class="config-hint">超出后自动分页显示。</div>
                     </div>
 
                     <div class="config-section">
@@ -396,9 +399,9 @@
                     <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE7B3;</span><span>外观与位置</span></div>
 
                     <div class="config-section">
-                        <div class="config-label">背景不透明度（%）</div>
-                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-opacity" min="0" max="100" step="1" value="100" aria-label="背景不透明度（%）">
-                        <div class="config-hint">只影响卡片背景，文字、图标和复选框保持不透明；0 为完全透明，100 为完全不透明。</div>
+                        <div class="config-label">背景不透明度</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-opacity" min="0" max="100" step="1" value="100" aria-label="背景不透明度（%）" data-w10-slider data-w10-slider-suffix="%">
+                        <div class="config-hint">仅影响卡片背景，文字和图标保持不透明。</div>
                     </div>
 
                     <div class="config-section">
@@ -440,7 +443,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-now-playing" aria-pressed="false" aria-label="启用 Now Playing"></button>
                             </div>
                         </div>
-                        <div class="config-hint" id="widget-np-platform-hint">读取系统正在播放的歌曲信息。服务需运行在正在播放音乐的同一台电脑上。</div>
+                        <div class="config-hint" id="widget-np-platform-hint">读取本机正在播放的歌曲信息。</div>
                         <div class="np-runtime" id="widget-np-runtime" hidden>
                             <div class="np-runtime-status">
                                 <span class="np-runtime-icon" id="widget-np-runtime-icon" aria-hidden="true">&#xE946;</span>
@@ -460,7 +463,7 @@
                                     <a class="about-link" id="widget-np-download-link" href="https://github.com/kirtan-shah/nowplaying-cli/releases" target="_blank" rel="noopener">下载 nowplaying-cli</a>
                                     <a class="about-link" id="widget-np-docs-link" href="https://github.com/kirtan-shah/nowplaying-cli#installation" target="_blank" rel="noopener">安装说明</a>
                                 </div>
-                                <div class="config-hint">安装完成后会自动检测并恢复，也可以点击“重新检测”。</div>
+                                <div class="config-hint">安装后会自动检测并恢复。</div>
                             </div>
                         </div>
                     </div>
@@ -472,7 +475,7 @@
                             <option value="always">常驻展开卡片</option>
                             <option value="strip">仅显示迷你条（永不展开）</option>
                         </select>
-                        <div class="config-hint">首次进入场景页或打开 OBS 时只显示迷你条状态，不会立刻弹出；只有检测到换歌才触发整体展开。</div>
+                        <div class="config-hint">“换歌时展开”会在换歌后自动收起。</div>
                     </div>
 
                     <div class="config-section">
@@ -482,18 +485,18 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-np-controls" aria-pressed="true" aria-label="显示播放器按钮"></button>
                             </div>
                         </div>
-                        <div class="config-hint">统一控制上一首、播放 / 暂停与下一首按钮，同时作用于迷你条与展开卡片；按钮仅作视觉展示，不控制播放器。</div>
+                        <div class="config-hint">仅作展示，不控制播放。</div>
                     </div>
 
                     <div class="config-section" id="widget-np-duration-section">
                         <div class="config-label">弹出停留时长（秒）</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-duration" min="2" max="30" step="1" value="8" aria-label="弹出停留时长（秒）">
-                        <div class="config-hint">歌名过长时会滚动一遍；若滚动尚未结束，会自动延长停留时间，避免文字被截断。</div>
+                        <div class="config-hint">歌名过长时自动延长停留时间。</div>
                     </div>
 
                     <div class="config-section">
                         <button type="button" class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-widget-np-demo" style="width: 100%;"><span class="btn-icon">&#xE768;</span><span>在实时预览中演示弹出效果</span></button>
-                        <div class="config-hint">仅在配置页右侧的预览中播放一次演示，不影响 OBS 场景。若系统未提供专辑封面，会显示主题色占位图。</div>
+                        <div class="config-hint">仅在右侧预览中演示一次。</div>
                     </div>
                 </div>
 
@@ -501,15 +504,15 @@
                     <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE7B3;</span><span>外观与位置</span></div>
 
                     <div class="config-section">
-                        <div class="config-label">迷你条背景不透明度（%）</div>
-                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-opacity" min="0" max="100" step="1" value="100" aria-label="迷你条背景不透明度（%）">
-                        <div class="config-hint">收起为迷你条或仅显示迷你条时生效，专辑封面同步呈半透明；文字与控件保持不透明。</div>
+                        <div class="config-label">迷你条背景不透明度</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-opacity" min="0" max="100" step="1" value="100" aria-label="迷你条背景不透明度（%）" data-w10-slider data-w10-slider-suffix="%">
+                        <div class="config-hint">同时影响迷你条背景与专辑封面。</div>
                     </div>
 
                     <div class="config-section">
-                        <div class="config-label">展开卡片背景不透明度（%）</div>
-                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-expanded-opacity" min="0" max="100" step="1" value="100" aria-label="展开卡片背景不透明度（%）">
-                        <div class="config-hint">展开或常驻卡片时生效，设为 100 即为不透明；专辑封面在展开态保持不透明，并在状态切换时同步过渡。</div>
+                        <div class="config-label">展开卡片背景不透明度</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-expanded-opacity" min="0" max="100" step="1" value="100" aria-label="展开卡片背景不透明度（%）" data-w10-slider data-w10-slider-suffix="%">
+                        <div class="config-hint">展开卡片时生效，不影响专辑封面。</div>
                     </div>
 
                     <div class="config-section">
@@ -738,6 +741,7 @@
     <script src="/js/utils/w10-popup.js"></script>
     <script src="/js/utils/w10-tooltip.js"></script>
     <script src="/js/utils/w10-select.js"></script>
+    <script src="/js/utils/w10-slider.js"></script>
     <script src="/js/utils/w10-number-input.js"></script>
     <script src="/js/utils/color-utils.js"></script>
     <script src="/js/utils/widget-utils.js"></script>
