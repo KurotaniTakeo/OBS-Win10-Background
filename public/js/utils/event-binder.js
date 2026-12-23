@@ -1,6 +1,8 @@
 /**
  * 事件绑定管理 - 处理所有UI事件的绑定
  */
+const uiLog = ObsLog.scope("ui");
+
 class EventBinder {
   constructor(configManager) {
     this.configManager = configManager;
@@ -481,8 +483,7 @@ class EventBinder {
         const port = url.port || (url.protocol === "https:" ? "443" : "80");
         const obsUrl = `http://localhost:${port}`;
 
-        const fallbackCopy = (err) => {
-          if (err) console.error("复制失败:", err);
+        const fallbackCopy = () => {
           const textarea = document.createElement("textarea");
           textarea.value = obsUrl;
           textarea.style.position = "fixed";
@@ -498,7 +499,7 @@ class EventBinder {
               );
             }
           } catch (e) {
-            console.error("降级复制也失败:", e);
+            uiLog.error("复制地址失败:", e);
           }
           document.body.removeChild(textarea);
         };

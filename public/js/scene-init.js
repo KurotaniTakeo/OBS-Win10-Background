@@ -5,6 +5,7 @@
 (function () {
   "use strict";
 
+  var log = ObsLog.scope("scene");
   const DEFAULT_CONFIG = {
     fontFamily:
       "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
@@ -84,7 +85,7 @@
       var loaded = await response.json();
       return normalizeConfig(loaded);
     } catch (error) {
-      console.warn("⚠️ 无法加载配置:", error.message);
+      log.warn("无法加载配置:", error.message);
       return null;
     }
   }
@@ -197,7 +198,7 @@
         if (newJson !== currentConfigJson) {
           currentConfigJson = newJson;
           applySceneConfig(newConfig);
-          console.log("🔄 配置已自动更新");
+          log.debug("配置已自动更新");
         }
       } catch (e) {
         // ignore polling errors
@@ -208,7 +209,7 @@
   async function init() {
     if (isPreviewMode()) {
       initPreviewMode();
-      console.log("🖼️ 场景页预览模式已启动");
+      log.info("场景页已启动（预览模式）");
       return;
     }
 
@@ -228,10 +229,10 @@
         if (nextJson === currentConfigJson) return;
         currentConfigJson = nextJson;
         applySceneConfig(nextConfig);
-        console.log("🔄 小组件配置已实时更新");
+        log.debug("小组件配置已实时更新");
       };
     }
-    console.log("🎬 OBS 场景页已启动");
+    log.info("场景页已启动");
   }
 
   if (document.readyState === "loading") {

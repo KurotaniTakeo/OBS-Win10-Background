@@ -1,6 +1,8 @@
 /**
  * 模态框和对话框管理 - 处理首次启动、更新说明、重置确认等对话框
  */
+const dialogLog = ObsLog.scope("dialog");
+
 class DialogManager {
   static escapeHtml(value) {
     return String(value == null ? "" : value)
@@ -329,7 +331,7 @@ class DialogManager {
         if (text && text.trim()) return text;
       }
     } catch (err) {
-      console.log("📖 使用内置文档内容");
+      dialogLog.debug("无法读取远程文档，使用内置文档内容");
     }
     return fallbackContent;
   }

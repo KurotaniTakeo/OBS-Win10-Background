@@ -4,6 +4,9 @@
  */
 
 const { readAppVersion, readRepo } = require("../config/app-info");
+const { createLogger } = require("../utils/logger");
+
+const log = createLogger("version");
 
 /**
  * 处理 GET /api/version 请求
@@ -23,7 +26,7 @@ function handleVersionRequest(req, res) {
       }),
     );
   } catch (error) {
-    console.error("❌ 读取版本信息失败:", error);
+    log.error("读取版本信息失败", error);
     res.writeHead(500, { "Content-Type": "application/json" });
     res.end(
       JSON.stringify({

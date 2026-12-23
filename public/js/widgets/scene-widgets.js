@@ -5,9 +5,10 @@
 (function (global) {
   "use strict";
 
+  var log = global.ObsLog.scope("scene-widgets");
   var utils = global.WidgetUtils;
   if (!utils) {
-    console.warn("WidgetUtils 未加载，场景小组件不可用");
+    log.warn("WidgetUtils 未加载，场景小组件不可用");
     return;
   }
 

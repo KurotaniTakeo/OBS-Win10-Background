@@ -9,7 +9,9 @@ const { spawn } = require("child_process");
 const crypto = require("crypto");
 const path = require("path");
 const { MacNowPlayingBackend } = require("./macos-now-playing");
+const { createLogger } = require("../utils/logger");
 
+const log = createLogger("widgets");
 const RESTART_DELAY_MS = 2000;
 const MAX_ARTWORK_ENTRIES = 4;
 const INACTIVE_STATUSES = new Set(["Stopped", "Closed"]);
@@ -249,7 +251,7 @@ class NowPlayingService {
     });
 
     child.on("error", (error) => {
-      console.warn("⚠️ SMTC 桥接进程启动失败:", error.message);
+      log.warn("SMTC 桥接进程启动失败:", error.message);
       this.setUnavailable("bridge-spawn-failed");
     });
 
@@ -257,7 +259,7 @@ class NowPlayingService {
       if (this.child === child) this.child = null;
       if (this.stopping || !this.started) return;
       if (code && this.stderrTail) {
-        console.warn("⚠️ SMTC 桥接进程异常退出:", this.stderrTail.trim());
+        log.warn("SMTC 桥接进程异常退出:", this.stderrTail.trim());
       }
       this.setUnavailable("bridge-restarting");
       this.scheduleRestart();
@@ -290,7 +292,7 @@ class NowPlayingService {
       const diagnostic = String(message.message || "");
       if (diagnostic && diagnostic !== this.lastDiagnostic) {
         this.lastDiagnostic = diagnostic;
-        console.warn("⚠️ SMTC 桥接提示:", diagnostic);
+        log.warn("SMTC 桥接提示:", diagnostic);
       }
       return;
     }
@@ -410,7 +412,7 @@ class NowPlayingService {
     const diag = String(diagnostic || "").slice(0, 300);
     if (diag && diag !== this.lastDiagnostic) {
       this.lastDiagnostic = diag;
-      console.warn("⚠️ Now Playing 提示:", diag);
+      log.warn("Now Playing 提示:", diag);
     }
     const nextState = this.createInactiveState(reason, diag || null);
     // 保留 supported 标记，供 UI 区分平台不支持与暂时无歌曲

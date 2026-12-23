@@ -14,7 +14,9 @@ const {
 const { compareVersions } = require("../utils/version");
 const { fetchJson, downloadFile } = require("../utils/http");
 const { extractProjectFromZip } = require("../utils/file");
+const { createLogger } = require("../utils/logger");
 
+const log = createLogger("update");
 const GITHUB_API = "https://api.github.com";
 const ROOT_DIR = path.resolve(__dirname, "..", "..");
 
@@ -213,7 +215,7 @@ async function handleCheckUpdate(req, res) {
       releaseNotes: release.body || "",
     });
   } catch (error) {
-    console.error("❌ 检查更新失败:", error);
+    log.error("检查更新失败", error);
     sendJson(res, 500, {
       success: false,
       message: "检查更新失败: " + error.message,
@@ -291,11 +293,12 @@ async function handleApplyUpdate(req, res, options = {}) {
     fs.mkdirSync(stagingDir, { recursive: true });
     fs.mkdirSync(backupDir, { recursive: true });
 
-    console.log(`🔄 开始更新: 下载 ${zipballUrl}`);
+    log.info(`开始更新: ${latestVersion}`);
+    log.debug(`下载更新包: ${zipballUrl}`);
     await downloadFile(zipballUrl, zipPath);
-    console.log("✅ 下载完成");
+    log.debug("下载完成");
 
-    console.log("📂 解压更新包到临时目录...");
+    log.debug("解压并校验更新包");
     extractProjectFromZip(
       zipPath,
       stagingDir,
@@ -303,7 +306,7 @@ async function handleApplyUpdate(req, res, options = {}) {
       ["configs/config.json"],
     );
     validateStagingDir(stagingDir);
-    console.log("✅ 更新包校验通过");
+    log.debug("更新包校验通过");
 
     topLevels = fs.readdirSync(stagingDir);
     existedBefore = createBackup(stagingDir, ROOT_DIR, backupDir, topLevels);
@@ -314,11 +317,11 @@ async function handleApplyUpdate(req, res, options = {}) {
     try {
       fs.rmSync(workDir, { recursive: true, force: true });
     } catch (cleanupError) {
-      console.warn("⚠️ 清理更新临时目录失败:", cleanupError.message);
+      log.warn("清理更新临时目录失败:", cleanupError.message);
     }
     workDir = null;
 
-    console.log("✅ 更新完成，即将重启服务器...");
+    log.info(`更新完成: ${latestVersion}，即将重启服务器`);
     sendJson(res, 200, {
       success: true,
       version: latestVersion,
@@ -329,15 +332,15 @@ async function handleApplyUpdate(req, res, options = {}) {
       options.onRestart();
     }
   } catch (error) {
-    console.error("❌ 更新失败:", error);
+    log.error("更新失败", error);
 
     if (updateApplied && backupDir && fs.existsSync(backupDir)) {
       try {
-        console.log("⏪ 更新失败，正在回滚...");
+        log.warn("更新失败，正在回滚...");
         rollbackUpdate(ROOT_DIR, backupDir, topLevels, existedBefore);
-        console.log("✅ 回滚完成");
+        log.info("回滚完成");
       } catch (rollbackError) {
-        console.error("❌ 回滚失败:", rollbackError);
+        log.error("回滚失败", rollbackError);
       }
     }
 
@@ -345,7 +348,7 @@ async function handleApplyUpdate(req, res, options = {}) {
       try {
         fs.rmSync(workDir, { recursive: true, force: true });
       } catch (cleanupError) {
-        console.warn("⚠️ 清理更新临时目录失败:", cleanupError.message);
+        log.warn("清理更新临时目录失败:", cleanupError.message);
       }
     }
 

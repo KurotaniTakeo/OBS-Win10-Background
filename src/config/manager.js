@@ -6,7 +6,9 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { createLogger } = require("../utils/logger");
 
+const log = createLogger("config");
 const ROOT_DIR = path.dirname(path.dirname(__dirname));
 const CONFIG_DIR = path.join(ROOT_DIR, "configs");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
@@ -95,10 +97,10 @@ function ensureConfigDir() {
   if (fs.existsSync(LEGACY_ROOT_CONFIG_FILE) && !fs.existsSync(CONFIG_FILE)) {
     try {
       fs.renameSync(LEGACY_ROOT_CONFIG_FILE, CONFIG_FILE);
-      console.log("🔁 已迁移根目录 config.json 到 configs 目录");
+      log.info("已迁移根目录 config.json 到 configs 目录");
     } catch (error) {
       fs.copyFileSync(LEGACY_ROOT_CONFIG_FILE, CONFIG_FILE);
-      console.log("🔁 已复制根目录 config.json 到 configs 目录");
+      log.info("已复制根目录 config.json 到 configs 目录");
     }
   }
 
@@ -109,10 +111,10 @@ function ensureConfigDir() {
   ) {
     try {
       fs.renameSync(LEGACY_ROOT_DEFAULT_CONFIG_FILE, DEFAULT_CONFIG_FILE);
-      console.log("🔁 已迁移根目录 config.default.json 到 configs 目录");
+      log.info("已迁移根目录 config.default.json 到 configs 目录");
     } catch (error) {
       fs.copyFileSync(LEGACY_ROOT_DEFAULT_CONFIG_FILE, DEFAULT_CONFIG_FILE);
-      console.log("🔁 已复制根目录 config.default.json 到 configs 目录");
+      log.info("已复制根目录 config.default.json 到 configs 目录");
     }
   }
 
@@ -120,10 +122,10 @@ function ensureConfigDir() {
   if (fs.existsSync(LEGACY_CONFIG_FILE) && !fs.existsSync(CONFIG_FILE)) {
     try {
       fs.renameSync(LEGACY_CONFIG_FILE, CONFIG_FILE);
-      console.log("🔁 已迁移旧位置 config.json 到 configs 目录");
+      log.info("已迁移旧位置 config.json 到 configs 目录");
     } catch (error) {
       fs.copyFileSync(LEGACY_CONFIG_FILE, CONFIG_FILE);
-      console.log("🔁 已复制旧位置 config.json 到 configs 目录");
+      log.info("已复制旧位置 config.json 到 configs 目录");
     }
   }
 
@@ -134,10 +136,10 @@ function ensureConfigDir() {
   ) {
     try {
       fs.renameSync(LEGACY_DEFAULT_CONFIG_FILE, DEFAULT_CONFIG_FILE);
-      console.log("🔁 已迁移旧位置 config.default.json 到 configs 目录");
+      log.info("已迁移旧位置 config.default.json 到 configs 目录");
     } catch (error) {
       fs.copyFileSync(LEGACY_DEFAULT_CONFIG_FILE, DEFAULT_CONFIG_FILE);
-      console.log("🔁 已复制旧位置 config.default.json 到 configs 目录");
+      log.info("已复制旧位置 config.default.json 到 configs 目录");
     }
   }
 }
@@ -199,14 +201,14 @@ function readConfig() {
     try {
       data = readConfigFile(CONFIG_FILE);
     } catch (error) {
-      console.error("❌ 配置文件解析失败:", error.message);
+      log.error("配置文件解析失败:", error.message);
       if (fs.existsSync(CONFIG_BACKUP_FILE)) {
         try {
           data = readConfigFile(CONFIG_BACKUP_FILE);
           fs.copyFileSync(CONFIG_BACKUP_FILE, CONFIG_FILE);
-          console.warn("⚠️ 已从 config.json.bak 恢复配置");
+          log.warn("已从 config.json.bak 恢复配置");
         } catch (backupError) {
-          console.error("❌ 备份配置文件也无法恢复:", backupError.message);
+          log.error("备份配置文件也无法恢复:", backupError.message);
           throw new Error(
             "配置文件损坏，且备份文件不可用。请检查 configs/config.json 或 configs/config.json.bak",
           );
@@ -220,7 +222,7 @@ function readConfig() {
 
     // 检查是否为旧格式配置文件（直接包含配置项）
     if (!data.profiles && !data.currentProfile) {
-      console.log("🔁 检测到旧格式配置文件，正在迁移...");
+      log.info("检测到旧格式配置文件，正在迁移...");
       // 将旧配置迁移为新格式
       const oldConfig = { ...data };
       delete oldConfig._comment;

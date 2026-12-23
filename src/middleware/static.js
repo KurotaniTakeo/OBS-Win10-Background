@@ -5,7 +5,9 @@
 
 const fs = require("fs");
 const path = require("path");
+const { createLogger } = require("../utils/logger");
 
+const log = createLogger("static");
 const ROOT_DIR = path.dirname(path.dirname(__dirname));
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const DOCS_DIR = path.join(ROOT_DIR, "docs");
@@ -90,11 +92,9 @@ function handleStaticFile(req, res, options = {}) {
 
       res.writeHead(200, headers);
       res.end(content);
-
-      console.log(`📄 访问文件: ${filePath}`);
       return true;
     } catch (error) {
-      console.error(`❌ 读取文件失败: ${filePath}`, error);
+      log.error(`读取静态文件失败: ${filePath}`, error);
       res.writeHead(500);
       res.end("Internal Server Error");
       return true;

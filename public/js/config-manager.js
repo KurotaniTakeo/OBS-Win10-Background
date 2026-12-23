@@ -3,6 +3,8 @@
  * 配置文件存储在 config.json 中，通过后端 API 读写
  */
 
+const configLog = ObsLog.scope("config");
+
 class ConfigManager {
   constructor() {
     this.config = null;
@@ -130,7 +132,7 @@ class ConfigManager {
         }
       }
     } catch (error) {
-      console.warn("⚠️ 加载版本信息失败:", error.message);
+      configLog.warn("加载版本信息失败:", error.message);
     }
   }
 
@@ -178,7 +180,7 @@ class ConfigManager {
       this.loadFailed = false;
       return this.config;
     } catch (error) {
-      console.warn("⚠️ 无法从服务器加载配置，使用默认配置");
+      configLog.warn("无法从服务器加载配置，使用默认配置:", error.message);
       this.loadFailed = true;
       this.config = this.normalizeConfig(null);
       return this.config;
@@ -216,7 +218,7 @@ class ConfigManager {
         }
         return true;
       } catch (error) {
-        console.error("❌ 配置保存失败:", error);
+        configLog.error("配置保存失败", error);
         if (revision === this.editRevision) {
           this.saveStatus = "error";
         }
@@ -296,7 +298,7 @@ class ConfigManager {
 
   async checkFirstLaunch() {
     if (this.config.isFirstLaunch === true) {
-      console.log("🎉 检测到首次启动，显示帮助提示");
+      configLog.debug("首次启动，显示帮助提示");
       await DialogManager.showFirstLaunchModal(async () => {
         this.config.isFirstLaunch = false;
         await this.saveConfig({ showNotification: false });
@@ -373,7 +375,7 @@ class ConfigManager {
         }
       }
     } catch (error) {
-      console.warn("⚠️ 更新检查异常:", error.message);
+      configLog.warn("更新检查异常:", error.message);
       if (manual) {
         this.notificationManager.showUpdateStatusNotification({
           title: "检测失败",
@@ -410,7 +412,7 @@ class ConfigManager {
         window.location.reload();
       }, 4000);
     } catch (error) {
-      console.error("❌ 更新应用失败:", error);
+      configLog.error("更新应用失败", error);
       this.notificationManager.showUpdateStatusNotification({
         title: "更新失败",
         message: error.message || "更新应用失败，请稍后再试",
@@ -433,8 +435,7 @@ class ConfigManager {
         await this.saveQueue.catch(() => false);
       }
 
-      const result = await this.apiService.resetConfig();
-      console.log("✅ 已恢复默认配置:", result);
+      await this.apiService.resetConfig();
 
       this.currentProfileId = "default";
       await this.loadConfig();
@@ -455,7 +456,7 @@ class ConfigManager {
         this.config.themeColor,
       );
     } catch (error) {
-      console.error("❌ 恢复配置失败:", error);
+      configLog.error("恢复配置失败", error);
       this.notificationManager.showSaveNotification(
         false,
         "恢复配置失败，请检查服务器",
@@ -477,7 +478,7 @@ class ConfigManager {
       true,
     );
 
-    console.log("✅ 快捷键已绑定: Ctrl+S / Cmd+S 保存配置");
+    configLog.debug("已绑定保存快捷键: Ctrl+S / Cmd+S");
   }
 
   get(key) {
@@ -593,7 +594,7 @@ class ConfigManager {
       this.widgetsUI.syncFromConfig();
     }
 
-    console.log("🔄 配置项 UI 已同步");
+    configLog.debug("配置项 UI 已同步");
   }
 
   /**
@@ -603,7 +604,7 @@ class ConfigManager {
     const panel = document.getElementById("config-panel");
     if (panel) {
       panel.classList.toggle("show");
-      console.log(
+      configLog.debug(
         "配置面板: " + (panel.classList.contains("show") ? "已打开" : "已关闭"),
       );
     }
@@ -650,7 +651,7 @@ class ConfigManager {
       // 更新按钮状态
       this.updateProfileButtonStates();
     } catch (error) {
-      console.error("❌ 加载配置列表失败:", error);
+      configLog.error("加载配置列表失败", error);
     }
   }
 
@@ -716,10 +717,8 @@ class ConfigManager {
       this.notificationManager.showProfileSwitchNotification(
         this.config.themeColor,
       );
-
-      console.log(`✅ 已切换到配置: ${profileId}`);
     } catch (error) {
-      console.error("❌ 配置切换失败:", error);
+      configLog.error("配置切换失败", error);
       if (selector) selector.value = this.currentProfileId;
       this.updateProfileButtonStates();
       this.notificationManager.showSaveNotification(
@@ -769,8 +768,6 @@ class ConfigManager {
         return;
       }
       const profile = await this.apiService.createProfile(name);
-      console.log(`✅ 已创建配置: ${profile.name}`);
-
       // 重新加载配置列表
       await this.loadProfileList();
 
@@ -787,7 +784,7 @@ class ConfigManager {
         this.config.themeColor,
       );
     } catch (error) {
-      console.error("❌ 配置创建失败:", error);
+      configLog.error("配置创建失败", error);
       this.notificationManager.showSaveNotification(
         false,
         "配置创建失败: " + error.message,
@@ -844,8 +841,6 @@ class ConfigManager {
 
     try {
       await this.apiService.renameProfile(profileId, newName);
-      console.log(`✅ 配置已重命名: ${newName}`);
-
       // 重新加载配置列表
       await this.loadProfileList();
 
@@ -858,7 +853,7 @@ class ConfigManager {
         this.config.themeColor,
       );
     } catch (error) {
-      console.error("❌ 配置重命名失败:", error);
+      configLog.error("配置重命名失败", error);
       this.notificationManager.showSaveNotification(
         false,
         "配置重命名失败: " + error.message,
@@ -887,8 +882,6 @@ class ConfigManager {
         return;
       }
       const profile = await this.apiService.duplicateProfile(profileId);
-      console.log(`✅ 配置已复制: ${profile.name}`);
-
       // 重新加载配置列表
       await this.loadProfileList();
 
@@ -902,7 +895,7 @@ class ConfigManager {
         this.config.themeColor,
       );
     } catch (error) {
-      console.error("❌ 配置复制失败:", error);
+      configLog.error("配置复制失败", error);
       this.notificationManager.showSaveNotification(
         false,
         "配置复制失败: " + error.message,
@@ -955,8 +948,6 @@ class ConfigManager {
         return;
       }
       await this.apiService.deleteProfile(profileId);
-      console.log(`✅ 配置已删除: ${profileId}`);
-
       // 重新加载配置列表（会自动切换到默认配置）
       await this.loadProfileList();
 
@@ -970,7 +961,7 @@ class ConfigManager {
         this.config.themeColor,
       );
     } catch (error) {
-      console.error("❌ 配置删除失败:", error);
+      configLog.error("配置删除失败", error);
       this.notificationManager.showSaveNotification(
         false,
         "配置删除失败: " + error.message,

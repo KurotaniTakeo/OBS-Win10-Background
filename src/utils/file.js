@@ -6,6 +6,9 @@
 const fs = require("fs");
 const path = require("path");
 const AdmZip = require("adm-zip");
+const { createLogger } = require("./logger");
+
+const log = createLogger("update");
 
 /**
  * 判断目标路径是否位于指定目录内（防范 ../ 与前缀绕过）
@@ -57,14 +60,14 @@ function extractProjectFromZip(
       (dir) => entryName.startsWith(dir + "/") || entryName === dir,
     );
     if (shouldExcludeDir) {
-      console.log(`⏭️ 跳过受保护目录: ${entryName}`);
+      log.debug(`跳过受保护目录: ${entryName}`);
       return;
     }
 
     // 检查是否应该排除此文件
     const shouldExcludeFile = excludeFiles.some((file) => entryName === file);
     if (shouldExcludeFile) {
-      console.log(`🔒 保护用户配置文件: ${entryName}`);
+      log.debug(`保护用户配置文件: ${entryName}`);
       return;
     }
 
@@ -76,7 +79,7 @@ function extractProjectFromZip(
       /^[a-zA-Z]:/.test(entryName) ||
       entryName.startsWith("/")
     ) {
-      console.warn(`⚠️ 拒绝提取危险路径: ${entryName}`);
+      log.warn(`拒绝提取危险路径: ${entryName}`);
       return;
     }
 
@@ -85,7 +88,7 @@ function extractProjectFromZip(
 
     // 安全检查：防止路径遍历
     if (!isPathInside(targetDir, normalizedTarget)) {
-      console.warn(`⚠️ 拒绝提取危险路径: ${entryName}`);
+      log.warn(`拒绝提取危险路径: ${entryName}`);
       return;
     }
 

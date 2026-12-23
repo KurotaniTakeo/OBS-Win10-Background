@@ -1,6 +1,8 @@
 /**
  * 配置应用和UI渲染 - 处理配置的应用和UI更新
  */
+const applierLog = ObsLog.scope("applier");
+
 class ConfigApplier {
   static _decodeHtmlEntity(str) {
     if (!str) return str;
@@ -16,8 +18,6 @@ class ConfigApplier {
    * @param {Object} config - 配置对象
    */
   static applyConfig(config) {
-    console.log("📋 应用配置中...", config);
-
     // 应用字体到全局及配置面板
     if (config.fontFamily) {
       document.body.style.fontFamily = config.fontFamily;
@@ -117,7 +117,6 @@ class ConfigApplier {
     }
 
     // 动态生成导航栏icons（传递侧栏背景色与高亮索引）
-    console.log("🎨 准备生成导航icons:", config.navIconsBlack);
     ConfigApplier.renderNavIcons(
       config.navIconsBlack,
       config.sidebarBgColor,
@@ -158,7 +157,7 @@ class ConfigApplier {
     // 应用标题栏按钮
     ConfigApplier.renderTitleBarButtons(config);
 
-    console.log("✅ 配置应用完成");
+    applierLog.debug("配置已应用");
   }
 
   /**
@@ -211,7 +210,6 @@ class ConfigApplier {
       }
     `;
 
-    console.log(`🎨 主题颜色已应用: ${color}, 文字颜色: ${textColor}`);
   }
 
   /**
@@ -242,7 +240,6 @@ class ConfigApplier {
       `${iconRgb.r}, ${iconRgb.g}, ${iconRgb.b}`,
     );
 
-    console.log(`🎨 侧栏背景色已应用: ${normalizedColor}, Icon颜色: ${iconColor}`);
   }
 
   /**
