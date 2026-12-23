@@ -350,8 +350,10 @@ button {
   border-radius: 0;
   background-color: transparent;
   color: rgba(255, 255, 255, 0.88);
-  font-size: 0;
-  line-height: 0;
+  font-family: "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif;
+  font-size: calc(10px * var(--scene-scale));
+  font-weight: 400;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -359,13 +361,6 @@ button {
   transition:
     background-color 0.1s ease,
     color 0.1s ease;
-}
-
-.title-bar .control-button svg {
-  display: block;
-  flex: 0 0 auto;
-  width: calc(12px * var(--scene-scale));
-  height: calc(12px * var(--scene-scale));
 }
 
 .title-bar .control-button:hover {

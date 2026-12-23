@@ -91,14 +91,48 @@ function updatePackageVersion(version) {
 
     const { normalizeVersion } = require("../utils/version");
     const normalized = normalizeVersion(version);
+    let changed = false;
 
     if (parsed.version !== normalized) {
       parsed.version = normalized;
       fs.writeFileSync(
         packageJsonPath,
-        JSON.stringify(parsed, null, 2),
+        JSON.stringify(parsed, null, 2) + "\n",
         "utf8",
       );
+      changed = true;
+    }
+
+    const lockPath = path.join(ROOT_DIR, "package-lock.json");
+    if (fs.existsSync(lockPath)) {
+      try {
+        const lockRaw = fs.readFileSync(lockPath, "utf8");
+        const lock = JSON.parse(lockRaw);
+        let lockChanged = false;
+
+        if (lock.version !== normalized) {
+          lock.version = normalized;
+          lockChanged = true;
+        }
+        if (lock.packages && lock.packages[""] && lock.packages[""].version !== normalized) {
+          lock.packages[""].version = normalized;
+          lockChanged = true;
+        }
+
+        if (lockChanged) {
+          fs.writeFileSync(
+            lockPath,
+            JSON.stringify(lock, null, 2) + "\n",
+            "utf8",
+          );
+          changed = true;
+        }
+      } catch (lockError) {
+        console.warn("⚠️ 更新 package-lock.json 版本号失败:", lockError.message);
+      }
+    }
+
+    if (changed) {
       console.log(`📝 版本号已更新: ${normalized}`);
     }
   } catch (error) {

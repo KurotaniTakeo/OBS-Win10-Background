@@ -32,6 +32,9 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Check version consistency
+        run: node scripts/check-version.js --tag "${{ github.ref_name }}"
+
       - name: Install production dependencies
         run: npm ci --omit=dev
 
@@ -39,17 +42,12 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $tag = "${{ github.ref_name }}"
-          if ($tag -ne "v$version") {
-            throw "Tag $tag does not match package.json version $version"
-          }
-
           $name = "OBS-Win10-Background-$tag-win-x64"
           $stage = "dist/$name"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
 
-          Copy-Item src, public -Destination $stage -Recurse
+          Copy-Item src, public, scripts -Destination $stage -Recurse
           Copy-Item package.json, package-lock.json, README.md, LICENSE -Destination $stage
           Copy-Item "启动服务器.bat", "启动服务器.command", "启动服务器.sh" -Destination $stage
 

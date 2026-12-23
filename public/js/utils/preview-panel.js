@@ -126,7 +126,7 @@ class PreviewPanel {
       this.toggleButtonText.textContent = label;
     }
     if (this.toggleButtonIcon) {
-      this.toggleButtonIcon.textContent = hidden ? "\uE7B3" : "\uE890";
+      this.toggleButtonIcon.textContent = hidden ? "\uEA5B" : "\uE890";
     }
   }
 

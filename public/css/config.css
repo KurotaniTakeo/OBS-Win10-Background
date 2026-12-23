@@ -383,12 +383,6 @@ html.aside-init-hidden #btn-copy-url {
   height: 1em;
 }
 
-.group-title-icon svg {
-  width: 1em;
-  height: 1em;
-  display: block;
-}
-
 .group-title-icon:empty {
   display: none;
   margin: 0;

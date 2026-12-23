@@ -313,23 +313,20 @@ class ConfigApplier {
         code: "E921",
         entity: "&#xE921;",
         title: "Minimize",
-        svg: '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0 5h10" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
       },
       {
         key: "maximize",
         code: "E923",
         entity: "&#xE923;",
+        glyph: "&#xE922;",
+        restoreGlyph: "&#xE923;",
         title: "Maximize",
-        svg: '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
-        restoreSvg:
-          '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M2.5 2.5V0.5h7v7h-2" fill="none" stroke="currentColor" stroke-width="1"/><rect x="0.5" y="2.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
       },
       {
         key: "close",
         code: "E8BB",
         entity: "&#xE8BB;",
         title: "Close",
-        svg: '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0.5 0.5l9 9M9.5 0.5l-9 9" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
       },
     ];
   }
@@ -422,7 +419,7 @@ class ConfigApplier {
       button.className = "control-button";
       button.id = `titlebar-btn-${def.key}`;
       button.dataset.action = def.key;
-      button.innerHTML = def.svg || def.entity;
+      button.innerHTML = def.glyph || def.entity;
       button.title = def.title;
       button.setAttribute("aria-label", def.title);
 
@@ -476,7 +473,9 @@ class ConfigApplier {
 
     const isMaximized = !!maximized;
     button.dataset.state = isMaximized ? "maximized" : "normal";
-    button.innerHTML = isMaximized ? def.restoreSvg || def.svg : def.svg;
+    button.innerHTML = isMaximized
+      ? def.restoreGlyph || def.glyph || def.entity
+      : def.glyph || def.entity;
     const label = isMaximized ? "Restore" : "Maximize";
     button.title = label;
     button.setAttribute("aria-label", label);

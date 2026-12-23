@@ -94,6 +94,6 @@ Only `Ctrl+S` is implemented. The README lists older shortcuts (Ctrl+K, Esc, etc
 - `configs/config.json.bak` is written before each save and used to recover corrupted config files; `config.json.tmp` is used for atomic writes.
 - Port fallback: tries `PORT` env var, then 18080, incrementing up to 10 attempts (`EADDRINUSE` and `EACCES`)
 - No tests, no linter, no typechecker
-- Release CI: `.github/workflows/release.yml` builds a Windows portable ZIP (bundled `node.exe`) on `v*` tag pushes and creates a GitHub Release
+- CI: `.github/workflows/ci.yml` runs version consistency checks (`npm run check:version`) and JS syntax checks; `.github/workflows/release.yml` builds a Windows portable ZIP (bundled `node.exe`) on `v*` tag pushes and creates a GitHub Release. Follow `docs/RELEASE.md` when releasing.
 - CSS variable `background-color: transparent` is required for OBS chroma key
 - `configs/` dir and `configs/config.json` are gitignored; only `configs/config.default.json` is tracked
