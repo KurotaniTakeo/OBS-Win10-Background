@@ -141,7 +141,7 @@ class ConfigApplier {
         // 标题栏高度随画布缩放；字号按 1080p 设计尺寸换算，并限制在可读且不撑破标题栏的范围内
         var configuredTitleSize = Number(config.windowTitleFontSize);
         if (!isFinite(configuredTitleSize) || configuredTitleSize <= 0) {
-          configuredTitleSize = 14;
+          configuredTitleSize = 20;
         }
         var fittedTitleSize = Math.min(
           32,

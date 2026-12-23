@@ -241,12 +241,12 @@ class EventBinder {
     );
     if (windowTitleFontSizeInput) {
       windowTitleFontSizeInput.value =
-        this.configManager.config.windowTitleFontSize || 14;
+        this.configManager.config.windowTitleFontSize || 20;
       windowTitleFontSizeInput.addEventListener("change", (e) => {
         const parsed = parseInt(e.target.value, 10);
         const size = Number.isFinite(parsed)
           ? Math.min(32, Math.max(8, parsed))
-          : 14;
+          : 20;
         e.target.value = size;
         this.configManager.config.windowTitleFontSize = size;
         this.configManager.scheduleSaveConfig();

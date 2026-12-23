@@ -24,7 +24,7 @@
     windowTitle: "OBS Windows 10 Background",
     windowTitleFont:
       "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-    windowTitleFontSize: 14,
+    windowTitleFontSize: 20,
     titleBarMaximized: false,
     titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
     titleBarButtonVisibility: {
@@ -52,7 +52,7 @@
     merged.windowTitleFontSize =
       isFinite(titleSize) && titleSize > 0
         ? Math.min(32, Math.max(8, titleSize))
-        : 14;
+        : 20;
     var navActive = Number(merged.navActiveIndex);
     merged.navActiveIndex =
       merged.navActiveIndex !== null &&

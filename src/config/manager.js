@@ -176,7 +176,7 @@ function readDefaultConfig() {
     windowTitle: "OBS Windows 10 Background",
     windowTitleFont:
       "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-    windowTitleFontSize: 14,
+    windowTitleFontSize: 20,
     titleBarMaximized: false,
     titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
     titleBarButtonVisibility: {

@@ -48,7 +48,7 @@ class ConfigManager {
       windowTitle: "OBS Windows 10 Background",
       windowTitleFont:
         "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-      windowTitleFontSize: 14,
+      windowTitleFontSize: 20,
       titleBarMaximized: false,
       titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
       titleBarButtonVisibility: {
@@ -131,7 +131,7 @@ class ConfigManager {
     config.windowTitleFontSize =
       Number.isFinite(titleSize) && titleSize > 0
         ? Math.min(32, Math.max(8, titleSize))
-        : 14;
+        : 20;
     const navActive = Number(config.navActiveIndex);
     config.navActiveIndex =
       config.navActiveIndex !== null &&
@@ -525,7 +525,7 @@ class ConfigManager {
     if (windowTitleFont) windowTitleFont.value = c.windowTitleFont || "";
 
     const windowTitleFontSize = get("window-title-font-size-input");
-    if (windowTitleFontSize) windowTitleFontSize.value = c.windowTitleFontSize || 14;
+    if (windowTitleFontSize) windowTitleFontSize.value = c.windowTitleFontSize || 20;
 
     const syncToggle = (toggleId, visible, detailsId) => {
       const toggle = get(toggleId);
