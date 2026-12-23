@@ -43,6 +43,7 @@ class ConfigManager {
       enableTitleBarFont: true,
       logoIcon: "",
       navIconsBlack: "",
+      navActiveIndex: 0,
       bottomIcon: "",
       windowTitle: "OBS Windows 10 Background",
       windowTitleFont:
@@ -131,6 +132,14 @@ class ConfigManager {
       Number.isFinite(titleSize) && titleSize > 0
         ? Math.min(32, Math.max(8, titleSize))
         : 14;
+    const navActive = Number(config.navActiveIndex);
+    config.navActiveIndex =
+      config.navActiveIndex !== null &&
+      config.navActiveIndex !== "" &&
+      Number.isInteger(navActive) &&
+      navActive >= 0
+        ? navActive
+        : -1;
     return config;
   }
 
@@ -490,7 +499,11 @@ class ConfigManager {
 
     if (this.iconPicker) {
       this.iconPicker.syncSingleFromConfig("logo-icon-picker", c.logoIcon || "");
-      this.iconPicker.syncArrangerFromConfig("nav-icons-arranger", c.navIconsBlack || "");
+      this.iconPicker.syncArrangerFromConfig(
+        "nav-icons-arranger",
+        c.navIconsBlack || "",
+        c.navActiveIndex,
+      );
       this.iconPicker.syncSingleFromConfig("bottom-icon-picker", c.bottomIcon || "");
     }
 

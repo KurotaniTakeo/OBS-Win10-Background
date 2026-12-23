@@ -474,10 +474,6 @@ html.aside-init-hidden #btn-copy-url {
   transition: border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
-.icon-arranger-wrapper:focus-within {
-  border-color: var(--w10-color-accent, #0078d7);
-}
-
 .icon-arranger-items {
   display: flex;
   flex-wrap: wrap;
@@ -545,6 +541,23 @@ html.aside-init-hidden #btn-copy-url {
 
 .icon-card:active {
   cursor: grabbing;
+}
+
+.icon-card.is-active {
+  border-color: var(--w10-color-accent, #006eca);
+}
+
+.icon-card.is-active:hover {
+  border-color: var(--w10-color-accent, #006eca);
+}
+
+.icon-card:focus {
+  outline: none;
+}
+
+.icon-card:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 1px;
 }
 
 .icon-card.dragging {

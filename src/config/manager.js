@@ -171,6 +171,7 @@ function readDefaultConfig() {
     enableTitleBarFont: true,
     logoIcon: "",
     navIconsBlack: "",
+    navActiveIndex: 0,
     bottomIcon: "",
     windowTitle: "OBS Windows 10 Background",
     windowTitleFont:

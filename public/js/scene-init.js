@@ -19,6 +19,7 @@
     enableTitleBarFont: true,
     logoIcon: "",
     navIconsBlack: "",
+    navActiveIndex: 0,
     bottomIcon: "",
     windowTitle: "OBS Windows 10 Background",
     windowTitleFont:
@@ -52,6 +53,14 @@
       isFinite(titleSize) && titleSize > 0
         ? Math.min(32, Math.max(8, titleSize))
         : 14;
+    var navActive = Number(merged.navActiveIndex);
+    merged.navActiveIndex =
+      merged.navActiveIndex !== null &&
+      merged.navActiveIndex !== "" &&
+      Number.isInteger(navActive) &&
+      navActive >= 0
+        ? navActive
+        : -1;
     return merged;
   }
 

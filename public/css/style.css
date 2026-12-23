@@ -177,7 +177,7 @@ button {
   flex-direction: column;
   align-items: center;
   width: 100%;
-  padding-top: 0;
+  padding-top: calc(8px * var(--scene-scale));
   flex: 0 1 auto;
   min-height: 0;
   overflow: hidden;
@@ -223,13 +223,13 @@ button {
   background-color: rgba(var(--sidebar-fg-rgb), 0.09);
 }
 
-.nav-icon-btn:first-child {
+.nav-icon-btn.is-active {
   background-color: rgba(var(--sidebar-fg-rgb), 0.08);
   border-left-color: var(--theme-color);
   opacity: 1;
 }
 
-.nav-icon-btn:first-child:hover {
+.nav-icon-btn.is-active:hover {
   background-color: rgba(var(--sidebar-fg-rgb), 0.11);
 }
 

@@ -204,7 +204,9 @@ class EventBinder {
     this.iconPicker.createSinglePicker("logo-icon-picker", "logoIcon", {
       defaultCode: "E700",
     });
-    this.iconPicker.createArranger("nav-icons-arranger", "navIconsBlack");
+    this.iconPicker.createArranger("nav-icons-arranger", "navIconsBlack", {
+      activeConfigKey: "navActiveIndex",
+    });
     this.iconPicker.createSinglePicker("bottom-icon-picker", "bottomIcon", {
       defaultCode: "E713",
     });

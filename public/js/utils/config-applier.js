@@ -116,9 +116,13 @@ class ConfigApplier {
       logoIcon.textContent = ConfigApplier._decodeHtmlEntity(config.logoIcon) || "\uE700";
     }
 
-    // 动态生成导航栏icons（传递侧栏背景色）
+    // 动态生成导航栏icons（传递侧栏背景色与高亮索引）
     console.log("🎨 准备生成导航icons:", config.navIconsBlack);
-    ConfigApplier.renderNavIcons(config.navIconsBlack, config.sidebarBgColor);
+    ConfigApplier.renderNavIcons(
+      config.navIconsBlack,
+      config.sidebarBgColor,
+      config.navActiveIndex,
+    );
 
     // 应用底部icon
     const bottomIcon = document.getElementById("bottom-icon");
@@ -261,8 +265,9 @@ class ConfigApplier {
    * 动态生成导航栏icons
    * @param {string} iconsString - 逗号分隔的icon字符串
    * @param {string} sidebarBgColor - 侧栏背景色
+   * @param {number} activeIndex - 高亮项索引，-1 表示无高亮
    */
-  static renderNavIcons(iconsString, sidebarBgColor) {
+  static renderNavIcons(iconsString, sidebarBgColor, activeIndex) {
     const container = document.getElementById("nav-icons-container");
     if (!container) return;
 
@@ -276,6 +281,8 @@ class ConfigApplier {
       .split(",")
       .map((icon) => icon.trim())
       .filter((icon) => icon !== "");
+    const rawActive = Number(activeIndex);
+    const active = Number.isInteger(rawActive) && rawActive >= 0 ? rawActive : -1;
 
     icons.forEach((icon, index) => {
       const button = document.createElement("button");
@@ -283,6 +290,10 @@ class ConfigApplier {
       button.className = "nav-icon-btn";
       button.id = `nav-icon-dynamic-${index}`;
       button.textContent = ConfigApplier._decodeHtmlEntity(icon);
+      if (index === active) {
+        button.classList.add("is-active");
+        button.setAttribute("aria-current", "true");
+      }
       container.appendChild(button);
     });
 
