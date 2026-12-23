@@ -66,7 +66,7 @@ class NowPlayingService {
     this.stopping = false;
     this.child = null;
     this.restartTimer = null;
-    this.stdoutBuffer = "";
+    this.stdoutChunks = [];
     this.stderrTail = "";
     this.artwork = new Map();
     this.signature = "";
@@ -218,16 +218,30 @@ class NowPlayingService {
     }
 
     this.child = child;
-    this.stdoutBuffer = "";
+    this.stdoutChunks = [];
     this.stderrTail = "";
     child.stdout.setEncoding("utf8");
     child.stderr.setEncoding("utf8");
 
     child.stdout.on("data", (chunk) => {
-      this.stdoutBuffer += chunk;
-      const lines = this.stdoutBuffer.split(/\r?\n/);
-      this.stdoutBuffer = lines.pop() || "";
-      lines.forEach((line) => this.handleBridgeLine(line));
+      // 按块查找换行并一次性拼接完整行，避免封面 base64 大行反复拼接/切分阻塞事件循环
+      let start = 0;
+      let newlineIndex = chunk.indexOf("\n", start);
+      while (newlineIndex !== -1) {
+        const part = chunk.slice(start, newlineIndex);
+        let line = part;
+        if (this.stdoutChunks.length > 0) {
+          this.stdoutChunks.push(part);
+          line = this.stdoutChunks.join("");
+          this.stdoutChunks = [];
+        }
+        this.handleBridgeLine(line);
+        start = newlineIndex + 1;
+        newlineIndex = chunk.indexOf("\n", start);
+      }
+      if (start < chunk.length) {
+        this.stdoutChunks.push(chunk.slice(start));
+      }
     });
 
     child.stderr.on("data", (chunk) => {

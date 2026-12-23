@@ -9,6 +9,19 @@
     return;
   }
 
+  // 预览 iframe 由父页面通过 postMessage 同步配置并随父页面刷新，
+  // 不需要各自建立 SSE 长连接；否则会占用浏览器同源连接数，阻塞保存请求。
+  try {
+    if (
+      window.self !== window.top &&
+      new URLSearchParams(window.location.search).get("preview") === "1"
+    ) {
+      return;
+    }
+  } catch (error) {
+    // 跨域 iframe 无法访问 window.top，按正常页面处理
+  }
+
   var hadConnection = false;
   var reloadScheduled = false;
 
