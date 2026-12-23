@@ -209,7 +209,6 @@ class W10ColorPicker {
       "aria-label",
       `选择颜色，当前 ${this.hex.toUpperCase()}`,
     );
-    this.trigger.title = `当前颜色 ${this.hex.toUpperCase()}`;
   }
 
   openPicker() {
@@ -284,10 +283,8 @@ class W10ColorPicker {
     preview.className = "w10-color-picker__preview";
     const origPreview = document.createElement("span");
     origPreview.className = "w10-color-picker__preview-orig";
-    origPreview.title = "原始颜色";
     const currPreview = document.createElement("span");
     currPreview.className = "w10-color-picker__preview-curr";
-    currPreview.title = "当前颜色";
     preview.appendChild(origPreview);
     preview.appendChild(currPreview);
 
@@ -321,14 +318,20 @@ class W10ColorPicker {
     presetsHeader.appendChild(presetsLabel);
     presetsHeader.appendChild(presetsToggle);
 
+    const presetsDrawer = document.createElement("div");
+    presetsDrawer.className = "w10-color-picker__presets-drawer";
+
     const presets = document.createElement("div");
     presets.className = "w10-color-picker__presets";
     presets.setAttribute("role", "group");
     presets.setAttribute("aria-label", "预设颜色");
+    presetsDrawer.appendChild(presets);
 
     let presetsHidden = this._readPresetsHidden();
     const syncPresetsVisibility = () => {
-      presets.hidden = presetsHidden;
+      presetsDrawer.classList.toggle("is-open", !presetsHidden);
+      presetsDrawer.toggleAttribute("inert", presetsHidden);
+      presetsDrawer.setAttribute("aria-hidden", String(presetsHidden));
       presetsToggle.setAttribute("aria-expanded", String(!presetsHidden));
       const label = presetsHidden ? "显示预设颜色" : "隐藏预设颜色";
       presetsToggle.title = label;
@@ -356,7 +359,7 @@ class W10ColorPicker {
     });
 
     presetsSection.appendChild(presetsHeader);
-    presetsSection.appendChild(presets);
+    presetsSection.appendChild(presetsDrawer);
 
     // 操作按钮
     const actions = document.createElement("div");
@@ -364,13 +367,13 @@ class W10ColorPicker {
     const cancelBtn = document.createElement("button");
     cancelBtn.type = "button";
     cancelBtn.className =
-      "w10-button w10-button--standard w10-button--small w10-button--motion";
+      "w10-button w10-button--standard w10-button--medium w10-button--motion";
     cancelBtn.textContent = "取消";
     cancelBtn.addEventListener("click", () => this._cancel());
     const confirmBtn = document.createElement("button");
     confirmBtn.type = "button";
     confirmBtn.className =
-      "w10-button w10-button--accent w10-button--small w10-button--motion";
+      "w10-button w10-button--accent w10-button--medium w10-button--motion";
     confirmBtn.textContent = "确定";
     confirmBtn.addEventListener("click", () => this._commit());
     actions.appendChild(cancelBtn);

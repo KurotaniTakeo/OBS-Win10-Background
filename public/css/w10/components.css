@@ -1094,7 +1094,6 @@
 .w10-color-picker__presets-section {
   display: flex;
   flex-direction: column;
-  gap: var(--w10-space-2);
 }
 
 .w10-color-picker__presets-header {
@@ -1123,14 +1122,32 @@
   line-height: 1;
 }
 
+/* 预设颜色抽屉：使用浮出组件的展开时长与曲线 */
+.w10-color-picker__presets-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows var(--w10-motion-duration-normal) var(--w10-ease-out),
+    margin-top var(--w10-motion-duration-normal) var(--w10-ease-out),
+    opacity var(--w10-motion-duration-normal) var(--w10-ease-out);
+}
+
+.w10-color-picker__presets-drawer.is-open {
+  grid-template-rows: 1fr;
+  margin-top: var(--w10-space-2);
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .w10-color-picker__presets {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: var(--w10-space-1);
-}
-
-.w10-color-picker__presets[hidden] {
-  display: none;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .w10-color-picker__preset {
@@ -1359,6 +1376,9 @@
 }
 
 .w10-tooltip__popup {
+  position: fixed;
+  top: 0;
+  left: 0;
   z-index: var(--w10-z-tooltip);
   max-width: var(--w10-tooltip-max-width);
   padding: var(--w10-space-1) var(--w10-space-2);
@@ -1371,7 +1391,24 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  overflow-wrap: break-word;
   font-size: var(--w10-font-size-caption);
   line-height: var(--w10-line-height-caption);
   font-weight: var(--w10-font-weight-normal);
+}
+
+/* 提示淡入 80ms、淡出 750ms（3 × normal），仅缓出 */
+.w10-tooltip-fade-enter-active {
+  transition: opacity var(--w10-motion-duration-faster) var(--w10-ease-out);
+}
+
+.w10-tooltip-fade-leave-active {
+  transition: opacity
+    var(--w10-tooltip-fade-out-duration, calc(var(--w10-motion-duration-normal) * 3))
+    var(--w10-ease-out);
+}
+
+.w10-tooltip-fade-enter-from,
+.w10-tooltip-fade-leave-to {
+  opacity: 0;
 }

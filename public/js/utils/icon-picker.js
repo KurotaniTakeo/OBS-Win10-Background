@@ -1391,6 +1391,7 @@ class IconPicker {
     this.configManager = configManager;
     this.activePicker = null;
     this.dragState = null;
+    this._suppressCardClick = false;
     this._pickerAnchorEl = null;
     this._pickerCleanup = null;
     this._pickerRaf = 0;
@@ -1445,6 +1446,9 @@ class IconPicker {
         c.classList.remove("dragging");
       });
       this.dragState = null;
+      window.setTimeout(() => {
+        this._suppressCardClick = false;
+      }, 50);
     });
   }
 
@@ -1526,11 +1530,6 @@ class IconPicker {
       previewGlyph.textContent = this._getIconChar(effectiveCode);
     }
 
-    const preview = container.querySelector(".icon-field-preview");
-    if (preview) {
-      preview.title = `当前图标 ${effectiveCode}`;
-    }
-
     const selectBtn = container.querySelector(".icon-field-select");
     if (selectBtn) {
       selectBtn.textContent = configuredCode ? "更换图标" : "选择图标";
@@ -1552,11 +1551,14 @@ class IconPicker {
     const container = document.getElementById(containerId);
     if (!container) return;
 
-    const { maxIcons = Infinity } = options;
+    const { maxIcons = Infinity, activeConfigKey = "" } = options;
     container.classList.add("icon-arranger-wrapper");
     container.dataset.configKey = configKey;
     container.dataset.mode = "multi";
     container.dataset.maxIcons = maxIcons;
+    if (activeConfigKey) {
+      container.dataset.activeConfigKey = activeConfigKey;
+    }
 
     const items = document.createElement("div");
     items.className = "icon-arranger-items";
@@ -1575,6 +1577,10 @@ class IconPicker {
       }
     });
 
+    if (container.dataset.activeConfigKey) {
+      this._applyActiveCardState(container, this._getActiveIndex(container));
+    }
+
     const footer = document.createElement("div");
     footer.className = "icon-arranger-footer";
 
@@ -1582,7 +1588,6 @@ class IconPicker {
     addBtn.type = "button";
     addBtn.className =
       "icon-arranger-add w10-button w10-button--standard w10-button--medium w10-button--motion icon-picker-trigger";
-    addBtn.title = "添加图标";
     addBtn.setAttribute("aria-label", "添加图标");
     addBtn.setAttribute("aria-haspopup", "dialog");
     addBtn.setAttribute("aria-expanded", "false");
@@ -1624,14 +1629,78 @@ class IconPicker {
     return found ? found.code : hex;
   }
 
+  _getActiveIndex(container) {
+    const key = container.dataset.activeConfigKey;
+    if (!key) return -1;
+    const value = Number(this.configManager.config[key]);
+    return Number.isInteger(value) && value >= 0 ? value : -1;
+  }
+
+  _getActiveCardIndex(container) {
+    const cards = Array.from(container.querySelectorAll(".icon-card"));
+    const activeCard = cards.find((card) =>
+      card.classList.contains("is-active"),
+    );
+    return activeCard ? cards.indexOf(activeCard) : -1;
+  }
+
+  _applyActiveCardState(container, activeIndex) {
+    if (!container.dataset.activeConfigKey) return;
+    const cards = Array.from(container.querySelectorAll(".icon-card"));
+    const index = Number(activeIndex);
+    const active =
+      Number.isInteger(index) && index >= 0 && index < cards.length
+        ? index
+        : -1;
+    cards.forEach((card, i) => {
+      const isActive = i === active;
+      card.classList.toggle("is-active", isActive);
+      if (isActive) {
+        card.setAttribute("aria-current", "true");
+      } else {
+        card.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  _toggleActiveCard(container, card) {
+    const key = container.dataset.activeConfigKey;
+    if (!key) return;
+    const cards = Array.from(container.querySelectorAll(".icon-card"));
+    const index = cards.indexOf(card);
+    if (index < 0) return;
+    const current = this._getActiveIndex(container);
+    const next = current === index ? -1 : index;
+    this.configManager.config[key] = next;
+    this._applyActiveCardState(container, next);
+    this._refreshArrangerState(container);
+    ConfigApplier.applyConfig(this.configManager.config);
+    this.configManager.scheduleSaveConfig();
+  }
+
   _appendCard(container, iconCode) {
     const items = container.querySelector(".icon-arranger-items") || container;
     const card = document.createElement("div");
     card.className = "icon-card";
     card.draggable = true;
     card.dataset.code = iconCode;
-    card.title = "拖动调整顺序";
     card.setAttribute("role", "listitem");
+
+    if (container.dataset.activeConfigKey) {
+      card.tabIndex = 0;
+      card.addEventListener("click", (e) => {
+        if (e.target.closest(".icon-card-delete")) return;
+        if (this._suppressCardClick) return;
+        this._toggleActiveCard(container, card);
+      });
+      card.addEventListener("keydown", (e) => {
+        if (e.target !== card) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          this._toggleActiveCard(container, card);
+        }
+      });
+    }
 
     const iconSpan = document.createElement("span");
     iconSpan.className = "icon-card-glyph";
@@ -1688,6 +1757,7 @@ class IconPicker {
     container.addEventListener("dragstart", (e) => {
       const card = e.target.closest(".icon-card");
       if (!card) return;
+      this._suppressCardClick = true;
       card.classList.add("dragging");
       this.dragState = card;
       e.dataTransfer.effectAllowed = "move";
@@ -1711,6 +1781,13 @@ class IconPicker {
 
     const value = icons.join(",");
     this.configManager.config[configKey] = value;
+
+    if (container.dataset.activeConfigKey) {
+      const activeIndex = this._getActiveCardIndex(container);
+      this.configManager.config[container.dataset.activeConfigKey] =
+        activeIndex;
+      this._applyActiveCardState(container, activeIndex);
+    }
 
     ConfigApplier.applyConfig(this.configManager.config);
     this.configManager.scheduleSaveConfig();
@@ -1736,7 +1813,14 @@ class IconPicker {
 
     const meta = container.querySelector(".icon-arranger-meta");
     if (meta) {
-      meta.textContent = `已添加 ${cards.length} 个`;
+      if (container.dataset.activeConfigKey) {
+        const activeIndex = this._getActiveCardIndex(container);
+        const activeLabel =
+          activeIndex >= 0 ? `高亮第 ${activeIndex + 1} 个` : "无高亮";
+        meta.textContent = `已添加 ${cards.length} 个 · ${activeLabel}`;
+      } else {
+        meta.textContent = `已添加 ${cards.length} 个`;
+      }
     }
   }
 
@@ -1832,6 +1916,10 @@ class IconPicker {
             }
 
             this._appendCard(arrangerContainer, icon.code);
+            this._applyActiveCardState(
+              arrangerContainer,
+              this._getActiveIndex(arrangerContainer),
+            );
             this._syncConfig(arrangerContainer);
             this._refreshArrangerState(arrangerContainer);
           }
@@ -1904,7 +1992,7 @@ class IconPicker {
     }
   }
 
-  syncArrangerFromConfig(containerId, iconString) {
+  syncArrangerFromConfig(containerId, iconString, activeIndex) {
     const container = document.getElementById(containerId);
     if (!container) return;
 
@@ -1920,6 +2008,12 @@ class IconPicker {
         this._appendCard(container, code);
       }
     });
+
+    if (container.dataset.activeConfigKey) {
+      const resolved =
+        activeIndex === undefined ? this._getActiveIndex(container) : activeIndex;
+      this._applyActiveCardState(container, resolved);
+    }
 
     this._refreshArrangerState(container);
   }

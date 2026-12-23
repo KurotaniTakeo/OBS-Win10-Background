@@ -43,11 +43,13 @@ class ConfigManager {
       enableTitleBarFont: true,
       logoIcon: "",
       navIconsBlack: "",
+      navActiveIndex: 0,
       bottomIcon: "",
       windowTitle: "OBS Windows 10 Background",
       windowTitleFont:
         "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-      windowTitleFontSize: 14,
+      windowTitleFontSize: 20,
+      titleBarMaximized: false,
       titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
       titleBarButtonVisibility: {
         minimize: true,
@@ -124,11 +126,20 @@ class ConfigManager {
     config.titleBarButtons = ConfigApplier.buildTitleBarButtonsString(
       config.titleBarButtonVisibility,
     );
+    config.titleBarMaximized = config.titleBarMaximized === true;
     const titleSize = Number(config.windowTitleFontSize);
     config.windowTitleFontSize =
       Number.isFinite(titleSize) && titleSize > 0
-        ? Math.min(18, Math.max(11, titleSize))
-        : 14;
+        ? Math.min(32, Math.max(8, titleSize))
+        : 20;
+    const navActive = Number(config.navActiveIndex);
+    config.navActiveIndex =
+      config.navActiveIndex !== null &&
+      config.navActiveIndex !== "" &&
+      Number.isInteger(navActive) &&
+      navActive >= 0
+        ? navActive
+        : -1;
     return config;
   }
 
@@ -488,7 +499,11 @@ class ConfigManager {
 
     if (this.iconPicker) {
       this.iconPicker.syncSingleFromConfig("logo-icon-picker", c.logoIcon || "");
-      this.iconPicker.syncArrangerFromConfig("nav-icons-arranger", c.navIconsBlack || "");
+      this.iconPicker.syncArrangerFromConfig(
+        "nav-icons-arranger",
+        c.navIconsBlack || "",
+        c.navActiveIndex,
+      );
       this.iconPicker.syncSingleFromConfig("bottom-icon-picker", c.bottomIcon || "");
     }
 
@@ -510,7 +525,7 @@ class ConfigManager {
     if (windowTitleFont) windowTitleFont.value = c.windowTitleFont || "";
 
     const windowTitleFontSize = get("window-title-font-size-input");
-    if (windowTitleFontSize) windowTitleFontSize.value = c.windowTitleFontSize || 14;
+    if (windowTitleFontSize) windowTitleFontSize.value = c.windowTitleFontSize || 20;
 
     const syncToggle = (toggleId, visible, detailsId) => {
       const toggle = get(toggleId);
@@ -530,6 +545,7 @@ class ConfigManager {
       !!c.enableTitleBarFont,
       "titlebar-font-details",
     );
+    ConfigApplier.syncTitleBarMaximizeCard(!!c.titleBarMaximized);
     syncToggle("toggle-footer-bar", c.showFooterBar !== false, null);
     syncToggle(
       "toggle-sidebar-glow",
@@ -565,20 +581,7 @@ class ConfigManager {
   }
 
   formatColorValue(hexColor, format) {
-    const hex = ColorUtils.rgbToHex(hexColor);
-    switch (format) {
-      case "rgb": {
-        const rgb = ColorUtils.hexToRgb(hex);
-        return `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
-      }
-      case "hsl": {
-        const hsl = ColorUtils.hexToHsl(hex);
-        return `hsl(${hsl.h}°, ${hsl.s}%, ${hsl.l}%)`;
-      }
-      case "hex":
-      default:
-        return hex.toUpperCase();
-    }
+    return ColorUtils.formatColorCode(hexColor, format) || "#000000";
   }
 
   getProfileNames(excludeName = "") {

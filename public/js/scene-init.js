@@ -19,11 +19,13 @@
     enableTitleBarFont: true,
     logoIcon: "",
     navIconsBlack: "",
+    navActiveIndex: 0,
     bottomIcon: "",
     windowTitle: "OBS Windows 10 Background",
     windowTitleFont:
       "Segoe UI, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
-    windowTitleFontSize: 14,
+    windowTitleFontSize: 20,
+    titleBarMaximized: false,
     titleBarButtons: "&#xE921;,&#xE923;,&#xE8BB;",
     titleBarButtonVisibility: {
       minimize: true,
@@ -45,11 +47,20 @@
           };
     merged.titleBarButtonVisibility =
       ConfigApplier.resolveTitleBarButtonVisibility(visibilitySource);
+    merged.titleBarMaximized = merged.titleBarMaximized === true;
     var titleSize = Number(merged.windowTitleFontSize);
     merged.windowTitleFontSize =
       isFinite(titleSize) && titleSize > 0
-        ? Math.min(18, Math.max(11, titleSize))
-        : 14;
+        ? Math.min(32, Math.max(8, titleSize))
+        : 20;
+    var navActive = Number(merged.navActiveIndex);
+    merged.navActiveIndex =
+      merged.navActiveIndex !== null &&
+      merged.navActiveIndex !== "" &&
+      Number.isInteger(navActive) &&
+      navActive >= 0
+        ? navActive
+        : -1;
     return merged;
   }
 

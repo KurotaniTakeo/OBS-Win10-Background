@@ -73,11 +73,6 @@ class ConfigApplier {
       aboutText.forEach((text) => {
         text.style.fontFamily = config.fontFamily;
       });
-
-      const colorValues = document.querySelectorAll(".color-picker-value");
-      colorValues.forEach((val) => {
-        val.style.fontFamily = "monospace, " + config.fontFamily;
-      });
     }
 
     // 应用主题颜色
@@ -121,9 +116,13 @@ class ConfigApplier {
       logoIcon.textContent = ConfigApplier._decodeHtmlEntity(config.logoIcon) || "\uE700";
     }
 
-    // 动态生成导航栏icons（传递侧栏背景色）
+    // 动态生成导航栏icons（传递侧栏背景色与高亮索引）
     console.log("🎨 准备生成导航icons:", config.navIconsBlack);
-    ConfigApplier.renderNavIcons(config.navIconsBlack, config.sidebarBgColor);
+    ConfigApplier.renderNavIcons(
+      config.navIconsBlack,
+      config.sidebarBgColor,
+      config.navActiveIndex,
+    );
 
     // 应用底部icon
     const bottomIcon = document.getElementById("bottom-icon");
@@ -142,11 +141,11 @@ class ConfigApplier {
         // 标题栏高度随画布缩放；字号按 1080p 设计尺寸换算，并限制在可读且不撑破标题栏的范围内
         var configuredTitleSize = Number(config.windowTitleFontSize);
         if (!isFinite(configuredTitleSize) || configuredTitleSize <= 0) {
-          configuredTitleSize = 14;
+          configuredTitleSize = 20;
         }
         var fittedTitleSize = Math.min(
-          18,
-          Math.max(11, configuredTitleSize),
+          32,
+          Math.max(8, configuredTitleSize),
         );
         windowTitle.style.fontSize =
           "calc(" + fittedTitleSize + "px * var(--scene-scale, 1))";
@@ -266,8 +265,9 @@ class ConfigApplier {
    * 动态生成导航栏icons
    * @param {string} iconsString - 逗号分隔的icon字符串
    * @param {string} sidebarBgColor - 侧栏背景色
+   * @param {number} activeIndex - 高亮项索引，-1 表示无高亮
    */
-  static renderNavIcons(iconsString, sidebarBgColor) {
+  static renderNavIcons(iconsString, sidebarBgColor, activeIndex) {
     const container = document.getElementById("nav-icons-container");
     if (!container) return;
 
@@ -281,6 +281,8 @@ class ConfigApplier {
       .split(",")
       .map((icon) => icon.trim())
       .filter((icon) => icon !== "");
+    const rawActive = Number(activeIndex);
+    const active = Number.isInteger(rawActive) && rawActive >= 0 ? rawActive : -1;
 
     icons.forEach((icon, index) => {
       const button = document.createElement("button");
@@ -288,6 +290,10 @@ class ConfigApplier {
       button.className = "nav-icon-btn";
       button.id = `nav-icon-dynamic-${index}`;
       button.textContent = ConfigApplier._decodeHtmlEntity(icon);
+      if (index === active) {
+        button.classList.add("is-active");
+        button.setAttribute("aria-current", "true");
+      }
       container.appendChild(button);
     });
 
@@ -307,21 +313,20 @@ class ConfigApplier {
         code: "E921",
         entity: "&#xE921;",
         title: "Minimize",
-        svg: '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0 5h10" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
       },
       {
         key: "maximize",
         code: "E923",
         entity: "&#xE923;",
-        title: "Maximize/Restore",
-        svg: '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><rect x="0.5" y="0.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
+        glyph: "&#xE922;",
+        restoreGlyph: "&#xE923;",
+        title: "Maximize",
       },
       {
         key: "close",
         code: "E8BB",
         entity: "&#xE8BB;",
         title: "Close",
-        svg: '<svg viewBox="0 0 10 10" aria-hidden="true" focusable="false"><path d="M0.5 0.5l9 9M9.5 0.5l-9 9" fill="none" stroke="currentColor" stroke-width="1"/></svg>',
       },
     ];
   }
@@ -414,10 +419,66 @@ class ConfigApplier {
       button.className = "control-button";
       button.id = `titlebar-btn-${def.key}`;
       button.dataset.action = def.key;
-      button.innerHTML = def.svg || def.entity;
+      button.innerHTML = def.glyph || def.entity;
       button.title = def.title;
+      button.setAttribute("aria-label", def.title);
+
+      if (def.key === "maximize") {
+        ConfigApplier.setTitleBarMaximizeState(
+          button,
+          !!(config && config.titleBarMaximized === true),
+        );
+      }
 
       controlButtons.appendChild(button);
     });
+  }
+
+  /**
+   * 同步配置页中最大化/还原卡片的状态显示
+   * @param {boolean} maximized
+   */
+  static syncTitleBarMaximizeCard(maximized) {
+    const card = document.getElementById("titlebar-maximize-card");
+    if (!card) return;
+    const isMaximized = !!maximized;
+    card.dataset.state = isMaximized ? "maximized" : "normal";
+    card.setAttribute("aria-pressed", String(isMaximized));
+    const stateLabel = isMaximized
+      ? "当前状态：还原，点击切换为最大化"
+      : "当前状态：最大化，点击切换为还原";
+    card.setAttribute("aria-label", stateLabel);
+    card.title = stateLabel;
+    const glyph = document.getElementById("titlebar-maximize-glyph");
+    if (glyph) {
+      glyph.textContent = String.fromCodePoint(isMaximized ? 0xe923 : 0xe922);
+    }
+    const label = document.getElementById("titlebar-maximize-label");
+    if (label) {
+      label.textContent = isMaximized ? "还原" : "最大化";
+    }
+  }
+
+  /**
+   * 切换标题栏中间按钮的最大化 / 还原图标和状态
+   * @param {HTMLButtonElement} button
+   * @param {boolean} maximized
+   */
+  static setTitleBarMaximizeState(button, maximized) {
+    if (!button) return;
+    const def = ConfigApplier.getTitleBarButtonDefinitions().find(
+      (item) => item.key === "maximize",
+    );
+    if (!def) return;
+
+    const isMaximized = !!maximized;
+    button.dataset.state = isMaximized ? "maximized" : "normal";
+    button.innerHTML = isMaximized
+      ? def.restoreGlyph || def.glyph || def.entity
+      : def.glyph || def.entity;
+    const label = isMaximized ? "Restore" : "Maximize";
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-pressed", String(isMaximized));
   }
 }

@@ -43,163 +43,170 @@ class EventBinder {
   }
 
   bindThemeColorSettings() {
-    const themeColorInput = document.getElementById("theme-color");
-    if (themeColorInput) {
-      themeColorInput.value = this.configManager.config.themeColor || "#006eca";
-      const themeColorValue = document.getElementById("theme-color-value");
-      const themeColorToggle = document.getElementById("theme-color-toggle");
-
-      if (themeColorValue) {
-        themeColorValue.value = themeColorInput.value;
-      }
-
-      if (themeColorToggle) {
-        themeColorToggle.addEventListener("click", () => {
-          this.toggleColorFormat(
-            themeColorToggle,
-            themeColorInput,
-            themeColorValue,
-          );
-        });
-      }
-
-      if (themeColorValue) {
-        themeColorValue.addEventListener("input", (e) => {
-          const format = themeColorToggle?.dataset.format || "hex";
-          const hexColor = ColorUtils.parseColorInput(e.target.value, format);
-          if (hexColor) {
-            themeColorInput.value = hexColor;
-            this.configManager.config.themeColor = hexColor;
-            ConfigApplier.applyThemeColor(hexColor);
-          }
-        });
-
-        themeColorValue.addEventListener("change", (e) => {
-          const format = themeColorToggle?.dataset.format || "hex";
-          const hexColor = ColorUtils.parseColorInput(e.target.value, format);
-          if (hexColor) {
-            themeColorInput.value = hexColor;
-            this.configManager.config.themeColor = hexColor;
-            ConfigApplier.applyThemeColor(hexColor);
-            this.updateColorDisplay(hexColor, themeColorValue, format);
-            this.configManager.scheduleSaveConfig();
-          } else {
-            this.updateColorDisplay(
-              themeColorInput.value,
-              themeColorValue,
-              format,
-            );
-          }
-        });
-      }
-
-      themeColorInput.addEventListener("change", (e) => {
-        this.configManager.config.themeColor = e.target.value;
-        ConfigApplier.applyThemeColor(e.target.value);
-        if (themeColorValue && themeColorToggle) {
-          const format = themeColorToggle.dataset.format || "hex";
-          this.updateColorDisplay(e.target.value, themeColorValue, format);
-        }
-        this.configManager.scheduleSaveConfig();
-      });
-
-      themeColorInput.addEventListener("input", (e) => {
-        const hexColor = ColorUtils.rgbToHex(e.target.value);
-        this.configManager.config.themeColor = hexColor;
-        ConfigApplier.applyThemeColor(hexColor);
-        if (themeColorValue && themeColorToggle) {
-          const format = themeColorToggle.dataset.format || "hex";
-          this.updateColorDisplay(hexColor, themeColorValue, format);
-        }
-      });
-    }
+    this.bindInlineColorSetting({
+      colorInputId: "theme-color",
+      valueInputId: "theme-color-value",
+      toggleId: "theme-color-toggle",
+      configKey: "themeColor",
+      fallbackHex: "#006eca",
+      applyColor: (hex) => ConfigApplier.applyThemeColor(hex),
+    });
   }
 
   bindSidebarBgColorSettings() {
-    const sidebarBgColorInput = document.getElementById("sidebar-bg-color");
-    if (sidebarBgColorInput) {
-      const hexColor = ColorUtils.rgbToHex(
-        this.configManager.config.sidebarBgColor || "#1a1a1a",
-      );
-      sidebarBgColorInput.value = hexColor;
-      const sidebarBgColorValue = document.getElementById(
-        "sidebar-bg-color-value",
-      );
-      const sidebarBgColorToggle = document.getElementById(
-        "sidebar-bg-color-toggle",
-      );
+    this.bindInlineColorSetting({
+      colorInputId: "sidebar-bg-color",
+      valueInputId: "sidebar-bg-color-value",
+      toggleId: "sidebar-bg-color-toggle",
+      configKey: "sidebarBgColor",
+      fallbackHex: "#1a1a1a",
+      applyColor: (hex) => ConfigApplier.applySidebarBgColor(hex),
+    });
+  }
 
-      if (sidebarBgColorValue) {
-        sidebarBgColorValue.value = hexColor;
+  bindInlineColorSetting({
+    colorInputId,
+    valueInputId,
+    toggleId,
+    configKey,
+    fallbackHex,
+    applyColor,
+  }) {
+    const colorInput = document.getElementById(colorInputId);
+    if (!colorInput) return;
+
+    const valueInput = document.getElementById(valueInputId);
+    const toggleBtn = document.getElementById(toggleId);
+    const initialHex =
+      ColorUtils.normalizeHex(this.configManager.config[configKey]) ||
+      fallbackHex;
+    colorInput.value = initialHex;
+
+    const getFormat = () => toggleBtn?.dataset.format || "hex";
+
+    const setFormat = (format) => {
+      if (!toggleBtn) return;
+      toggleBtn.dataset.format = format;
+      toggleBtn.textContent = format.toUpperCase();
+    };
+
+    const renderValue = () => {
+      if (!valueInput) return;
+      this.updateColorDisplay(colorInput.value, valueInput, getFormat());
+    };
+
+    const applyHex = (hex, { commit = false } = {}) => {
+      const normalized = ColorUtils.normalizeHex(hex);
+      if (!normalized) return;
+      if (colorInput.value !== normalized) {
+        colorInput.value = normalized;
       }
+      this.configManager.config[configKey] = normalized;
+      applyColor(normalized);
+      if (commit) this.configManager.scheduleSaveConfig();
+    };
 
-      if (sidebarBgColorToggle) {
-        sidebarBgColorToggle.addEventListener("click", () => {
-          this.toggleColorFormat(
-            sidebarBgColorToggle,
-            sidebarBgColorInput,
-            sidebarBgColorValue,
-          );
-        });
+    const parseValue = (raw) => {
+      const currentFormat = getFormat();
+      const detected =
+        ColorUtils.detectColorFormat(raw, currentFormat) || currentFormat;
+      const hex = ColorUtils.parseColorCode(raw, detected);
+      if (hex) return { hex, format: detected };
+      const fallbackHex = ColorUtils.parseColorCode(raw, currentFormat);
+      if (fallbackHex) return { hex: fallbackHex, format: currentFormat };
+      return null;
+    };
+
+    const syncParsedValue = (
+      raw,
+      { commit = false, normalize = false } = {},
+    ) => {
+      const parsed = parseValue(raw);
+      if (!parsed) {
+        if (normalize) renderValue();
+        return;
       }
-
-      if (sidebarBgColorValue) {
-        sidebarBgColorValue.addEventListener("input", (e) => {
-          const format = sidebarBgColorToggle?.dataset.format || "hex";
-          const hexColor = ColorUtils.parseColorInput(e.target.value, format);
-          if (hexColor) {
-            sidebarBgColorInput.value = hexColor;
-            this.configManager.config.sidebarBgColor = hexColor;
-            ConfigApplier.applySidebarBgColor(hexColor);
-          }
-        });
-
-        sidebarBgColorValue.addEventListener("change", (e) => {
-          const format = sidebarBgColorToggle?.dataset.format || "hex";
-          const hexColor = ColorUtils.parseColorInput(e.target.value, format);
-          if (hexColor) {
-            sidebarBgColorInput.value = hexColor;
-            this.configManager.config.sidebarBgColor = hexColor;
-            ConfigApplier.applySidebarBgColor(hexColor);
-            this.updateColorDisplay(hexColor, sidebarBgColorValue, format);
-            this.configManager.scheduleSaveConfig();
-          } else {
-            this.updateColorDisplay(
-              sidebarBgColorInput.value,
-              sidebarBgColorValue,
-              format,
-            );
-          }
-        });
+      if (parsed.format !== getFormat()) {
+        setFormat(parsed.format);
+        this.updateColorInputMeta(valueInput, parsed.format);
       }
+      applyHex(parsed.hex, { commit });
+      if (normalize) renderValue();
+    };
 
-      sidebarBgColorInput.addEventListener("change", (e) => {
-        this.configManager.config.sidebarBgColor = e.target.value;
-        ConfigApplier.applySidebarBgColor(e.target.value);
-        if (sidebarBgColorValue && sidebarBgColorToggle) {
-          const format = sidebarBgColorToggle.dataset.format || "hex";
-          this.updateColorDisplay(e.target.value, sidebarBgColorValue, format);
-        }
-        this.configManager.scheduleSaveConfig();
+    if (valueInput) {
+      this.updateColorInputMeta(valueInput, getFormat());
+      renderValue();
+
+      toggleBtn?.addEventListener("click", () => {
+        const formats = ["hex", "rgb", "hsl"];
+        const currentFormat = getFormat();
+        const nextFormat =
+          formats[(formats.indexOf(currentFormat) + 1) % formats.length];
+        setFormat(nextFormat);
+        valueInput.value = ColorUtils.formatColorCode(
+          colorInput.value,
+          nextFormat,
+        );
+        this.updateColorInputMeta(valueInput, nextFormat);
       });
 
-      sidebarBgColorInput.addEventListener("input", (e) => {
-        const hexColor = ColorUtils.rgbToHex(e.target.value);
-        this.configManager.config.sidebarBgColor = hexColor;
-        ConfigApplier.applySidebarBgColor(hexColor);
-        if (sidebarBgColorValue && sidebarBgColorToggle) {
-          const format = sidebarBgColorToggle.dataset.format || "hex";
-          this.updateColorDisplay(hexColor, sidebarBgColorValue, format);
+      valueInput.addEventListener("input", () => {
+        let raw = valueInput.value;
+        if (raw.includes("，")) {
+          raw = raw.replace(/，/g, ",");
+          valueInput.value = raw;
         }
+        syncParsedValue(raw);
+      });
+
+      valueInput.addEventListener("paste", (event) => {
+        const clipboard = event.clipboardData || window.clipboardData;
+        if (!clipboard) return;
+        const text = clipboard.getData("text");
+        if (!text || !text.trim()) return;
+        event.preventDefault();
+        valueInput.value = text.replace(/，/g, ",").trim();
+        valueInput.dispatchEvent(new Event("input", { bubbles: true }));
+        valueInput.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+
+      valueInput.addEventListener("change", () => {
+        const raw = valueInput.value.replace(/，/g, ",");
+        valueInput.value = raw;
+        syncParsedValue(raw, { commit: true, normalize: true });
+      });
+
+      valueInput.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        valueInput.blur();
       });
     }
+
+    colorInput.addEventListener("change", (e) => {
+      const hex = ColorUtils.normalizeHex(e.target.value) || fallbackHex;
+      this.configManager.config[configKey] = hex;
+      applyColor(hex);
+      renderValue();
+      this.configManager.scheduleSaveConfig();
+    });
+
+    colorInput.addEventListener("input", (e) => {
+      const hex = ColorUtils.normalizeHex(e.target.value) || fallbackHex;
+      this.configManager.config[configKey] = hex;
+      applyColor(hex);
+      renderValue();
+    });
   }
 
   bindIconSettings() {
     this.iconPicker.createSinglePicker("logo-icon-picker", "logoIcon", {
       defaultCode: "E700",
     });
-    this.iconPicker.createArranger("nav-icons-arranger", "navIconsBlack");
+    this.iconPicker.createArranger("nav-icons-arranger", "navIconsBlack", {
+      activeConfigKey: "navActiveIndex",
+    });
     this.iconPicker.createSinglePicker("bottom-icon-picker", "bottomIcon", {
       defaultCode: "E713",
     });
@@ -234,12 +241,12 @@ class EventBinder {
     );
     if (windowTitleFontSizeInput) {
       windowTitleFontSizeInput.value =
-        this.configManager.config.windowTitleFontSize || 14;
+        this.configManager.config.windowTitleFontSize || 20;
       windowTitleFontSizeInput.addEventListener("change", (e) => {
         const parsed = parseInt(e.target.value, 10);
         const size = Number.isFinite(parsed)
-          ? Math.min(18, Math.max(11, parsed))
-          : 14;
+          ? Math.min(32, Math.max(8, parsed))
+          : 20;
         e.target.value = size;
         this.configManager.config.windowTitleFontSize = size;
         this.configManager.scheduleSaveConfig();
@@ -279,15 +286,39 @@ class EventBinder {
         this.configManager.scheduleSaveConfig();
       });
     });
+
+    const maximizeCard = document.getElementById("titlebar-maximize-card");
+    if (maximizeCard) {
+      const syncMaximizeCard = () => {
+        ConfigApplier.syncTitleBarMaximizeCard(
+          this.configManager.config.titleBarMaximized === true,
+        );
+      };
+      const toggleMaximized = () => {
+        this.configManager.config.titleBarMaximized =
+          this.configManager.config.titleBarMaximized !== true;
+        syncMaximizeCard();
+        ConfigApplier.applyConfig(this.configManager.config);
+        this.configManager.scheduleSaveConfig();
+      };
+
+      syncMaximizeCard();
+      maximizeCard.addEventListener("click", (e) => {
+        if (e.target.closest(".titlebar-button-toggle")) return;
+        toggleMaximized();
+      });
+      maximizeCard.addEventListener("keydown", (e) => {
+        if (e.target !== maximizeCard) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleMaximized();
+        }
+      });
+    }
   }
 
   bindPanelControls() {
-    const saveBtnIds = [
-      "save-config-btn",
-      "save-config-btn-appearance",
-      "save-config-btn-sidebar",
-      "btn-save-topbar",
-    ];
+    const saveBtnIds = ["btn-save-topbar"];
     saveBtnIds.forEach((id) => {
       const btn = document.getElementById(id);
       if (btn) {
@@ -309,6 +340,7 @@ class EventBinder {
     const hoverDelay = 700;
     const expandIcon = "\uE76C";
     const collapseIcon = "\uE76B";
+    const pinIcon = "\uE718";
 
     let pinned = false;
     let hovered = false;
@@ -323,14 +355,23 @@ class EventBinder {
 
     const render = () => {
       const expanded = pinned || hovered;
-      const label = expanded ? "收起导航栏" : "展开导航栏";
+      const label = pinned
+        ? "收起导航栏"
+        : hovered
+          ? "固定侧边栏"
+          : "展开导航栏";
 
       nav.classList.toggle("expanded", expanded);
       nav.classList.toggle("pinned", pinned);
       toggle.setAttribute("aria-expanded", String(expanded));
-      toggle.title = label;
       toggle.setAttribute("aria-label", label);
-      if (toggleIcon) toggleIcon.textContent = expanded ? collapseIcon : expandIcon;
+      if (toggleIcon) {
+        toggleIcon.textContent = pinned
+          ? collapseIcon
+          : hovered
+            ? pinIcon
+            : expandIcon;
+      }
       if (toggleText) toggleText.textContent = label;
     };
 
@@ -481,7 +522,7 @@ class EventBinder {
     });
   }
 
-  bindToggle(toggleId, configKey) {
+  bindToggle(toggleId, configKey, defaultOn = true) {
     const toggle = document.getElementById(toggleId);
     if (toggle) {
       const collapsibleMap = {
@@ -496,13 +537,17 @@ class EventBinder {
         if (!collapsibleId) return;
         const collapsible = document.getElementById(collapsibleId);
         if (!collapsible) return;
-        const collapsed = this.configManager.config[configKey] === false;
+        const collapsed = defaultOn
+          ? this.configManager.config[configKey] === false
+          : !this.configManager.config[configKey];
         collapsible.classList.toggle("collapsed", collapsed);
         const section = toggle.closest(".config-section");
         if (section) section.classList.toggle("is-collapsed", collapsed);
       };
 
-      const active = this.configManager.config[configKey] !== false;
+      const active = defaultOn
+        ? this.configManager.config[configKey] !== false
+        : this.configManager.config[configKey] === true;
       toggle.classList.toggle("active", active);
       syncCollapsedState();
       toggle.setAttribute("aria-pressed", String(active));
@@ -535,22 +580,39 @@ class EventBinder {
     this.updateColorDisplay(colorInput.value, valueDisplay, nextFormat);
   }
 
+  getColorInputMeta(format) {
+    if (format === "rgb") {
+      return {
+        placeholder: "0, 120, 215",
+        ariaLabel: "RGB 颜色值，依次为红、绿、蓝，使用逗号或空格分隔",
+      };
+    }
+    if (format === "hsl") {
+      return {
+        placeholder: "210, 100, 50",
+        ariaLabel: "HSL 颜色值，依次为色相、饱和度、亮度，使用逗号或空格分隔",
+      };
+    }
+    return {
+      placeholder: "#000000",
+      ariaLabel: "十六进制颜色值",
+    };
+  }
+
+  updateColorInputMeta(valueInput, format) {
+    if (!valueInput) return;
+    const meta = this.getColorInputMeta(format);
+    valueInput.placeholder = meta.placeholder;
+    valueInput.setAttribute("aria-label", meta.ariaLabel);
+  }
+
   updateColorDisplay(hexColor, valueDisplay, format) {
     if (!valueDisplay) return;
-
-    switch (format) {
-      case "hex":
-        valueDisplay.value = hexColor.toUpperCase();
-        break;
-      case "rgb":
-        const rgb = ColorUtils.hexToRgb(hexColor);
-        valueDisplay.value = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
-        break;
-      case "hsl":
-        const hsl = ColorUtils.hexToHsl(hexColor);
-        valueDisplay.value = `hsl(${hsl.h}°, ${hsl.s}%, ${hsl.l}%)`;
-        break;
+    const formatted = ColorUtils.formatColorCode(hexColor, format);
+    if (formatted) {
+      valueDisplay.value = formatted;
     }
+    this.updateColorInputMeta(valueDisplay, format);
   }
 
   /**

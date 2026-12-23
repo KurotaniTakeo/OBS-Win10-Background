@@ -177,7 +177,7 @@ button {
   flex-direction: column;
   align-items: center;
   width: 100%;
-  padding-top: 0;
+  padding-top: calc(8px * var(--scene-scale));
   flex: 0 1 auto;
   min-height: 0;
   overflow: hidden;
@@ -223,13 +223,13 @@ button {
   background-color: rgba(var(--sidebar-fg-rgb), 0.09);
 }
 
-.nav-icon-btn:first-child {
+.nav-icon-btn.is-active {
   background-color: rgba(var(--sidebar-fg-rgb), 0.08);
   border-left-color: var(--theme-color);
   opacity: 1;
 }
 
-.nav-icon-btn:first-child:hover {
+.nav-icon-btn.is-active:hover {
   background-color: rgba(var(--sidebar-fg-rgb), 0.11);
 }
 
@@ -350,8 +350,10 @@ button {
   border-radius: 0;
   background-color: transparent;
   color: rgba(255, 255, 255, 0.88);
-  font-size: 0;
-  line-height: 0;
+  font-family: "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif;
+  font-size: calc(10px * var(--scene-scale));
+  font-weight: 400;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -359,13 +361,6 @@ button {
   transition:
     background-color 0.1s ease,
     color 0.1s ease;
-}
-
-.title-bar .control-button svg {
-  display: block;
-  flex: 0 0 auto;
-  width: calc(12px * var(--scene-scale));
-  height: calc(12px * var(--scene-scale));
 }
 
 .title-bar .control-button:hover {

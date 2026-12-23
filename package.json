@@ -1,11 +1,12 @@
 {
   "name": "obs-config-server",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "配置文件服务器，用于 OBS 背景配置管理",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js --dev"
+    "dev": "node --watch src/server.js --dev",
+    "check:version": "node scripts/check-version.js"
   },
   "keywords": [
     "obs",

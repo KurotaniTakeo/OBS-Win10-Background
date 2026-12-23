@@ -18,10 +18,11 @@ const W10Popup = (() => {
   function measurePopup(popupEl, horizontal) {
     const outer = popupEl.getBoundingClientRect();
     const body = popupEl.querySelector(".w10-popup__body");
+    // 无 .w10-popup__body 的浮层（如 W10Tooltip）outer 已包含边框，不能重复计入
     const inner = (body || popupEl).getBoundingClientRect();
     return {
-      width: horizontal ? inner.width + popupEl.clientLeft * 2 : outer.width,
-      height: horizontal ? outer.height : inner.height + popupEl.clientTop * 2,
+      width: horizontal ? (body ? inner.width + popupEl.clientLeft * 2 : outer.width) : outer.width,
+      height: horizontal ? outer.height : (body ? inner.height + popupEl.clientTop * 2 : outer.height),
     };
   }
 

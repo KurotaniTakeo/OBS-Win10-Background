@@ -60,5 +60,6 @@ obs-studio/
 docs/*
 !docs/README.md
 !docs/CHANGELOG.md
+!docs/RELEASE.md
 configs/*
 !configs/config.default.json
