@@ -41,6 +41,7 @@
 
 - Node.js 18.11+（推荐最新 LTS 版本）
 - OBS Studio 27.0+（推荐最新版本）
+- macOS 使用 Now Playing 小组件时需要 [nowplaying-cli](https://github.com/kirtan-shah/nowplaying-cli) 2.0+：`brew install nowplaying-cli`（未安装时配置页会给出下载与安装引导）
 
 ### 启动服务器
 
@@ -128,7 +129,7 @@ A: `/config` 是配置页面，用于编辑外观设置；`/`（根路径）是 
 
 **Q: 如何在 Mac/Linux 上使用？**
 
-A: 运行对应的启动脚本（`启动服务器.command` 或 `启动服务器.sh`）。配置管理与场景功能可用，但图标字体 Segoe MDL2 Assets 是 Windows 内置字体，非 Windows 平台可能需要手动[下载安装](https://aka.ms/SegoeFonts)，否则图标会显示为缺字方块。
+A: 运行对应的启动脚本（`启动服务器.command` 或 `启动服务器.sh`）。配置管理与场景功能可用，但图标字体 Segoe MDL2 Assets 是 Windows 内置字体，非 Windows 平台可能需要手动[下载安装](https://aka.ms/SegoeFonts)，否则图标会显示为缺字方块。macOS 若要使用 Now Playing 小组件，还需安装 `nowplaying-cli` 2.0+（`brew install nowplaying-cli`）。
 
 **Q: 端口被占用怎么办？**
 

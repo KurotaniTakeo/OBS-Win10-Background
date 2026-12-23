@@ -1908,3 +1908,116 @@ html.aside-init-hidden #btn-copy-url {
 }
 
 /* 下拉菜单统一由 W10Select 增强，使用 components.css 中的 .w10-select 样式 */
+
+/* ========== Now Playing 运行状态与依赖引导 ========== */
+.np-runtime {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+  border-left: 3px solid var(--w10-color-accent, #006eca);
+  background-color: rgba(255, 255, 255, 0.025);
+}
+
+.np-runtime[hidden],
+.np-runtime-guide[hidden],
+.np-runtime-retry[hidden] {
+  display: none;
+}
+
+.np-runtime.is-warning {
+  border-color: rgba(216, 59, 1, 0.42);
+  border-left-color: var(--w10-color-warning, #d83b01);
+  background-color: rgba(216, 59, 1, 0.08);
+}
+
+.np-runtime.is-info {
+  border-left-color: var(--w10-color-text-secondary, #9d9d9d);
+}
+
+.np-runtime-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.np-runtime-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--w10-color-accent, #006eca);
+}
+
+.np-runtime.is-warning .np-runtime-dot {
+  background-color: var(--w10-color-warning, #f7630c);
+}
+
+.np-runtime.is-info .np-runtime-dot {
+  background-color: var(--w10-color-text-secondary, #9d9d9d);
+}
+
+.np-runtime-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--w10-color-text-primary, #ffffff);
+  overflow-wrap: anywhere;
+}
+
+.np-runtime-retry,
+.np-runtime-copy {
+  flex-shrink: 0;
+  width: auto;
+  justify-content: center;
+  padding: 0 var(--w10-space-3, 12px);
+  text-align: center;
+}
+
+.np-runtime-guide {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+}
+
+.np-runtime-desc {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--w10-color-text-secondary, #b0b0b0);
+  overflow-wrap: anywhere;
+}
+
+.np-runtime-command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.np-runtime-command code {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  overflow-x: auto;
+  border: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+  background-color: rgba(0, 0, 0, 0.28);
+  color: var(--w10-color-text-primary, #ffffff);
+  font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.np-runtime-copy {
+  flex-shrink: 0;
+}
+
+.np-runtime-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 2px;
+}

@@ -122,7 +122,7 @@ function scheduleServerRestart(server) {
   }, 800);
 }
 
-// 小组件服务（Now Playing 仅在 Windows 上启动 SMTC 桥接）
+// 小组件服务（Now Playing：Windows 使用 SMTC 桥接，macOS 使用 nowplaying-cli）
 const nowPlayingService = new NowPlayingService({ rootDir: ROOT_DIR });
 const widgetRoutes = createWidgetRoutes(nowPlayingService);
 
@@ -251,6 +251,16 @@ const server = http.createServer((req, res) => {
 
   if (pathname === "/api/widgets/now-playing" && req.method === "GET") {
     widgetRoutes.handleNowPlayingState(req, res);
+    return;
+  }
+
+  if (pathname === "/api/widgets/now-playing/status" && req.method === "GET") {
+    widgetRoutes.handleNowPlayingStatus(req, res);
+    return;
+  }
+
+  if (pathname === "/api/widgets/now-playing/recheck" && req.method === "POST") {
+    widgetRoutes.handleNowPlayingRecheck(req, res);
     return;
   }
 

@@ -23,6 +23,14 @@ function createWidgetRoutes(nowPlayingService) {
     sendJson(res, 200, nowPlayingService.getState());
   }
 
+  function handleNowPlayingStatus(req, res) {
+    sendJson(res, 200, nowPlayingService.getStatus());
+  }
+
+  function handleNowPlayingRecheck(req, res) {
+    sendJson(res, 200, nowPlayingService.recheck());
+  }
+
   function handleNowPlayingArtwork(req, res, artworkId) {
     const artwork = nowPlayingService.getArtwork(artworkId);
     if (!artwork) {
@@ -46,6 +54,8 @@ function createWidgetRoutes(nowPlayingService) {
 
   return {
     handleNowPlayingState,
+    handleNowPlayingStatus,
+    handleNowPlayingRecheck,
     handleNowPlayingArtwork,
     handleWidgetEvents,
   };

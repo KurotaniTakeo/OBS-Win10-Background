@@ -6,6 +6,11 @@ class WidgetsConfigUI {
     this.configManager = configManager;
     this.draggingId = null;
     this.bound = false;
+    this.npStatusTimer = null;
+    this.npStatusRequestId = 0;
+    this.npInstallCommand = "brew install nowplaying-cli";
+    this.npCopyResetTimer = null;
+    this.npDependencyIssue = null;
   }
 
   init() {
@@ -14,6 +19,7 @@ class WidgetsConfigUI {
     this.bindTodoControls();
     this.bindNowPlayingControls();
     this.syncFromConfig();
+    this.initNowPlayingStatus();
   }
 
   get widgets() {
@@ -308,6 +314,9 @@ class WidgetsConfigUI {
         np().enabled = !np().enabled;
         this.setToggle("toggle-widget-now-playing", np().enabled);
         this.commit();
+        if (np().enabled) {
+          this.refreshNowPlayingStatus({ notify: true });
+        }
       });
     }
 
@@ -372,6 +381,281 @@ class WidgetsConfigUI {
           }
         });
       });
+    }
+  }
+
+  initNowPlayingStatus() {
+    const runtime = document.getElementById("widget-np-runtime");
+    if (!runtime) return;
+
+    const recheck = document.getElementById("btn-widget-np-recheck");
+    if (recheck) {
+      recheck.addEventListener("click", () => this.recheckNowPlaying());
+    }
+
+    const copy = document.getElementById("btn-widget-np-copy");
+    if (copy) {
+      copy.addEventListener("click", () => this.copyInstallCommand());
+    }
+
+    this.refreshNowPlayingStatus();
+    if (!this.npStatusTimer) {
+      this.npStatusTimer = setInterval(() => {
+        if (document.hidden) return;
+        this.refreshNowPlayingStatus();
+      }, 3000);
+    }
+  }
+
+  async refreshNowPlayingStatus(options) {
+    if (!this.configManager.apiService) return null;
+    const opts = options || {};
+    const requestId = ++this.npStatusRequestId;
+    try {
+      const status = await this.configManager.apiService.getNowPlayingStatus();
+      if (requestId !== this.npStatusRequestId) return null;
+      this.renderNowPlayingStatus(status);
+      this.noteNowPlayingDependency(status, opts.notify === true);
+      return status;
+    } catch (error) {
+      // 状态接口不可用时保持默认提示，不影响其他配置
+      return null;
+    }
+  }
+
+  noteNowPlayingDependency(status, forceNotify) {
+    const data = status && typeof status === "object" ? status : {};
+    const state = data.state || {};
+    const reason = data.reason || state.reason || "";
+    const isIssue =
+      reason === "dependency-missing" || reason === "backend-error";
+    const previousIssue = this.npDependencyIssue;
+    const notificationManager = this.configManager.notificationManager;
+    const themeColor = this.configManager.config
+      ? this.configManager.config.themeColor
+      : "#006eca";
+
+    if (isIssue) {
+      const enabled = !!(this.widgets.nowPlaying && this.widgets.nowPlaying.enabled);
+      if (!enabled && !forceNotify) return;
+      if (previousIssue === reason && !forceNotify) return;
+      this.npDependencyIssue = reason;
+      if (notificationManager) {
+        notificationManager.showNowPlayingDependencyNotification(
+          reason === "backend-error" ? "error" : "missing",
+          themeColor,
+        );
+      }
+      return;
+    }
+
+    this.npDependencyIssue = null;
+    const isReady = data.supported !== false && reason !== "unsupported-platform";
+    if (isReady && (previousIssue || (forceNotify && reason !== "unsupported-platform"))) {
+      if (notificationManager) {
+        notificationManager.showNowPlayingDependencyNotification(
+          "ready",
+          themeColor,
+        );
+      }
+    }
+  }
+
+  async recheckNowPlaying() {
+    const api = this.configManager.apiService;
+    if (!api) return;
+    const button = document.getElementById("btn-widget-np-recheck");
+    const originalText = button ? button.textContent : "";
+    if (button) {
+      button.disabled = true;
+      button.textContent = "检测中…";
+    }
+    const requestId = ++this.npStatusRequestId;
+    try {
+      const status = await api.recheckNowPlaying();
+      if (requestId === this.npStatusRequestId) {
+        this.renderNowPlayingStatus(status);
+        this.noteNowPlayingDependency(status, true);
+      }
+    } catch (error) {
+      // 忽略网络错误，保留当前引导
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+  }
+
+  copyInstallCommand() {
+    const command = this.npInstallCommand || "brew install nowplaying-cli";
+    const button = document.getElementById("btn-widget-np-copy");
+    const markCopied = () => {
+      if (!button) return;
+      button.textContent = "已复制";
+      if (this.npCopyResetTimer) clearTimeout(this.npCopyResetTimer);
+      this.npCopyResetTimer = setTimeout(() => {
+        button.textContent = "复制";
+        this.npCopyResetTimer = null;
+      }, 1800);
+    };
+
+    const fallbackCopy = () => {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = command;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        markCopied();
+      } catch (error) {
+        // 复制失败时保持按钮文案
+      }
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(command).then(markCopied, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  renderNowPlayingStatus(status) {
+    const runtime = document.getElementById("widget-np-runtime");
+    if (!runtime) return;
+    const data = status && typeof status === "object" ? status : {};
+    const platform = data.platform || "";
+    const dependency = data.dependency || null;
+    const state = data.state || {};
+    let reason = data.reason || state.reason || "";
+
+    this.applyNowPlayingPlatformHint(platform);
+
+    const text = document.getElementById("widget-np-runtime-text");
+    const retry = document.getElementById("btn-widget-np-recheck");
+    const guide = document.getElementById("widget-np-runtime-guide");
+    const desc = document.getElementById("widget-np-runtime-desc");
+    const commandEl = document.getElementById("widget-np-install-command");
+    const download = document.getElementById("widget-np-download-link");
+    const docs = document.getElementById("widget-np-docs-link");
+
+    const setClass = (className) => {
+      runtime.classList.remove("is-ok", "is-warning", "is-info");
+      if (className) runtime.classList.add(className);
+    };
+    const setGuide = (visible) => {
+      if (guide) guide.hidden = !visible;
+    };
+    const setRetry = (visible) => {
+      if (retry) retry.hidden = !visible;
+    };
+    const setLinks = (dependencyInfo) => {
+      if (download && dependencyInfo && dependencyInfo.downloadUrl) {
+        download.href = dependencyInfo.downloadUrl;
+      }
+      if (docs && dependencyInfo && dependencyInfo.docsUrl) {
+        docs.href = dependencyInfo.docsUrl;
+      }
+    };
+
+    if (download) {
+      download.textContent = platform === "darwin" ? "下载 nowplaying-cli" : "查看安装说明";
+    }
+    setLinks(dependency);
+
+    if (!data.supported || reason === "unsupported-platform") {
+      setClass("is-info");
+      if (text) text.textContent = "当前系统暂不支持 Now Playing";
+      setGuide(false);
+      setRetry(false);
+      runtime.hidden = false;
+      return;
+    }
+
+    const installed = !!(dependency && dependency.installed);
+    if (reason === "dependency-missing" && installed) {
+      reason = "waiting";
+    }
+
+    if (reason === "dependency-missing") {
+      setClass("is-warning");
+      if (text) text.textContent = "未检测到 nowplaying-cli，暂时无法读取正在播放信息";
+      setGuide(true);
+      setRetry(true);
+      if (desc) {
+        desc.textContent =
+          "macOS 需要通过 nowplaying-cli 2.0 或更高版本读取系统正在播放信息。请使用 Homebrew 安装，或从 GitHub 下载：";
+      }
+      this.npInstallCommand =
+        (dependency && dependency.installCommand) ||
+        "brew install nowplaying-cli";
+      if (commandEl) commandEl.textContent = this.npInstallCommand;
+      runtime.hidden = false;
+      return;
+    }
+
+    if (reason === "backend-error") {
+      setClass("is-warning");
+      if (text) text.textContent = "nowplaying-cli 运行异常，请检查版本或重新安装";
+      setGuide(true);
+      setRetry(true);
+      const diagnostic = state.diagnostic ? `（${state.diagnostic}）` : "";
+      if (desc) {
+        desc.textContent =
+          `请确认已安装 nowplaying-cli 2.0 或更高版本；旧版本或 macOS 更新可能导致读取失败。可尝试升级${diagnostic}：`;
+      }
+      this.npInstallCommand =
+        (dependency && dependency.upgradeCommand) ||
+        "brew upgrade nowplaying-cli";
+      if (commandEl) commandEl.textContent = this.npInstallCommand;
+      runtime.hidden = false;
+      return;
+    }
+
+    if (state.available) {
+      setClass("is-ok");
+      const playing = state.playbackStatus === "Playing";
+      const prefix = playing ? "正在播放" : "已暂停";
+      const title = state.title || "未知曲目";
+      const artist = state.artist ? ` — ${state.artist}` : "";
+      if (text) text.textContent = `${prefix}：${title}${artist}`;
+      setGuide(false);
+      setRetry(false);
+      runtime.hidden = false;
+      return;
+    }
+
+    setClass("is-ok");
+    if (text) {
+      if (reason === "no-session") {
+        text.textContent = "已连接，当前没有正在播放的内容";
+      } else if (platform === "darwin" && installed) {
+        text.textContent = "已检测到 nowplaying-cli，等待开始播放";
+      } else {
+        text.textContent = "已就绪，等待播放";
+      }
+    }
+    setGuide(false);
+    setRetry(false);
+    runtime.hidden = false;
+  }
+
+  applyNowPlayingPlatformHint(platform) {
+    const hint = document.getElementById("widget-np-platform-hint");
+    if (!hint) return;
+    if (platform === "darwin") {
+      hint.textContent =
+        "通过 macOS 系统正在播放接口（nowplaying-cli）读取歌曲信息。服务需运行在正在播放音乐的同一台 Mac 上。";
+    } else if (platform === "win32") {
+      hint.textContent =
+        "读取当前 Windows 系统媒体控件（SMTC）的歌曲信息。服务需运行在正在播放音乐的同一台 Windows 电脑上。";
+    } else if (platform) {
+      hint.textContent =
+        "当前系统暂不支持 Now Playing。Windows 使用系统媒体控件（SMTC），macOS 需要 nowplaying-cli。";
     }
   }
 

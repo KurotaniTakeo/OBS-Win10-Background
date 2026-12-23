@@ -1,6 +1,6 @@
 /**
  * 场景页小组件：Todolist 与 Now Playing
- * 仅负责展示；数据来自当前配置档案与本地 Windows SMTC 服务。
+ * 仅负责展示；数据来自当前配置档案与本地 Now Playing 服务。
  */
 (function (global) {
   "use strict";
@@ -34,6 +34,7 @@
     lastState: null,
     liveState: null,
     activeTrackId: null,
+    activeArtworkUrl: null,
     initialized: false,
     expanded: false,
     demoActive: false,
@@ -422,6 +423,7 @@
       if (np.demoActive) return;
       np.lastState = nextState || null;
       np.activeTrackId = null;
+      np.activeArtworkUrl = null;
       np.initialized = true;
       clearNowPlayingTimers();
       renderNowPlayingVisibility();
@@ -436,10 +438,18 @@
     np.lastState = nextState;
     np.initialized = true;
 
+    var artworkUrl = nextState.artworkUrl || null;
+    var artworkChanged = artworkUrl !== np.activeArtworkUrl;
     if (isNewTrack) {
       np.activeTrackId = nextState.trackId;
+      np.activeArtworkUrl = artworkUrl;
       setNowPlayingContent(nextState);
       stopMarquee();
+    } else if (artworkChanged) {
+      // 封面可能比曲目信息晚到，同一首歌内也要继续更新
+      np.activeArtworkUrl = artworkUrl;
+      settleArtwork(els.npCoverImg, els.npCoverFallback, artworkUrl);
+      settleArtwork(els.npDiscImg, els.npDiscFallback, artworkUrl);
     }
     var enabled = np.config.enabled || np.demoActive;
     renderNowPlayingVisibility();

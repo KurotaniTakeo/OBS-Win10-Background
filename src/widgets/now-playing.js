@@ -1,11 +1,14 @@
 /**
- * Windows SMTC Now Playing 服务
- * 通过系统自带 PowerShell 启动桥接进程，归一化歌曲信息并缓存专辑封面。
+ * Now Playing 服务
+ * Windows 通过系统自带 PowerShell 启动 SMTC 桥接进程；
+ * macOS 通过 nowplaying-cli 读取系统正在播放信息。
+ * 统一归一化歌曲信息并缓存专辑封面。
  */
 
 const { spawn } = require("child_process");
 const crypto = require("crypto");
 const path = require("path");
+const { MacNowPlayingBackend } = require("./macos-now-playing");
 
 const RESTART_DELAY_MS = 2000;
 const MAX_ARTWORK_ENTRIES = 4;
@@ -56,7 +59,9 @@ class NowPlayingService {
   constructor(options) {
     const opts = options || {};
     this.rootDir = opts.rootDir || path.resolve(__dirname, "../..");
-    this.supported = process.platform === "win32";
+    this.platform = process.platform;
+    this.supported =
+      this.platform === "win32" || this.platform === "darwin";
     this.started = false;
     this.stopping = false;
     this.child = null;
@@ -66,16 +71,68 @@ class NowPlayingService {
     this.artwork = new Map();
     this.signature = "";
     this.lastDiagnostic = "";
-    this.state = this.createInactiveState(
-      this.supported ? "waiting" : "unsupported-platform",
-    );
+    this.macBackend =
+      this.platform === "darwin"
+        ? new MacNowPlayingBackend({
+            onUpdate: (snapshot) => this.handleMacSnapshot(snapshot),
+            onUnavailable: (reason, diagnostic) =>
+              this.setUnavailable(reason, diagnostic),
+          })
+        : null;
+    const initialReason = !this.supported
+      ? "unsupported-platform"
+      : this.macBackend &&
+          !this.macBackend.getDependency().installed
+        ? "dependency-missing"
+        : "waiting";
+    this.state = this.createInactiveState(initialReason);
   }
 
-  createInactiveState(reason) {
+  getDependencyInfo() {
+    if (!this.macBackend) return null;
+    return this.macBackend.getDependency();
+  }
+
+  getStatus() {
+    const dependency = this.getDependencyInfo();
+    let reason = this.state.reason;
+    if (!this.supported) {
+      reason = "unsupported-platform";
+    } else if (dependency && !dependency.installed) {
+      reason = "dependency-missing";
+    } else if (!this.started) {
+      reason = "waiting";
+    }
+    return {
+      platform: this.platform,
+      supported: this.supported,
+      reason,
+      started: this.started,
+      dependency,
+      state: this.state,
+    };
+  }
+
+  recheck() {
+    if (this.macBackend) {
+      const found = this.macBackend.recheck();
+      if (found && !this.started && this.state.reason === "dependency-missing") {
+        this.setUnavailable("waiting");
+      } else if (!found) {
+        this.setUnavailable("dependency-missing");
+      }
+    }
+    return this.getStatus();
+  }
+
+  createInactiveState(reason, diagnostic) {
     return {
       available: false,
       supported: this.supported,
+      platform: this.platform,
+      dependency: this.getDependencyInfo(),
       reason: reason || "no-session",
+      diagnostic: diagnostic || null,
       trackId: null,
       title: "",
       artist: "",
@@ -101,12 +158,20 @@ class NowPlayingService {
     if (this.started || !this.supported) return;
     this.started = true;
     this.stopping = false;
+    if (this.macBackend) {
+      this.macBackend.start();
+      return;
+    }
     this.spawnBridge();
   }
 
   stop() {
     this.stopping = true;
     this.started = false;
+    if (this.macBackend) {
+      this.macBackend.stop();
+      return;
+    }
     if (this.restartTimer) {
       clearTimeout(this.restartTimer);
       this.restartTimer = null;
@@ -259,7 +324,10 @@ class NowPlayingService {
     const nextState = {
       available: true,
       supported: true,
+      platform: this.platform,
+      dependency: this.getDependencyInfo(),
       reason: null,
+      diagnostic: null,
       trackId,
       title,
       artist,
@@ -273,8 +341,64 @@ class NowPlayingService {
     this.commitState(nextState);
   }
 
-  setUnavailable(reason) {
-    const nextState = this.createInactiveState(reason);
+  handleMacSnapshot(snapshot) {
+    if (!snapshot || !snapshot.available) {
+      this.setUnavailable(
+        (snapshot && snapshot.reason) || "no-session",
+        snapshot && snapshot.diagnostic,
+      );
+      return;
+    }
+
+    const title = String(snapshot.title || "").trim() || "未知曲目";
+    const artist = String(snapshot.artist || "").trim();
+    const album = String(snapshot.album || "").trim();
+    const appId = String(snapshot.appId || "").trim();
+    const trackKey = String(snapshot.trackKey || "");
+    const trackId = createHash(
+      [appId, trackKey, title, artist, album].join("\u0001"),
+    ).slice(0, 20);
+    const artworkId = createHash(`artwork\u0000${trackKey}`);
+
+    if (snapshot.artwork && snapshot.artwork.buffer) {
+      const buffer = snapshot.artwork.buffer;
+      if (Buffer.isBuffer(buffer) && buffer.length > 0) {
+        const mime = normalizeMime(snapshot.artwork.mime, buffer);
+        this.artwork.set(artworkId, { buffer, mime });
+        while (this.artwork.size > MAX_ARTWORK_ENTRIES) {
+          const oldestKey = this.artwork.keys().next().value;
+          this.artwork.delete(oldestKey);
+        }
+      }
+    }
+
+    const nextState = {
+      available: true,
+      supported: true,
+      platform: this.platform,
+      dependency: this.getDependencyInfo(),
+      reason: null,
+      diagnostic: null,
+      trackId,
+      title,
+      artist,
+      album,
+      appId,
+      playbackStatus: String(snapshot.playbackStatus || "Paused"),
+      artworkUrl: this.artwork.has(artworkId)
+        ? `/api/widgets/now-playing/artwork/${artworkId}`
+        : null,
+    };
+    this.commitState(nextState);
+  }
+
+  setUnavailable(reason, diagnostic) {
+    const diag = String(diagnostic || "").slice(0, 300);
+    if (diag && diag !== this.lastDiagnostic) {
+      this.lastDiagnostic = diag;
+      console.warn("⚠️ Now Playing 提示:", diag);
+    }
+    const nextState = this.createInactiveState(reason, diag || null);
     // 保留 supported 标记，供 UI 区分平台不支持与暂时无歌曲
     nextState.supported = this.supported;
     this.commitState(nextState);
@@ -284,7 +408,12 @@ class NowPlayingService {
     const signature = JSON.stringify({
       available: nextState.available,
       supported: nextState.supported,
+      platform: nextState.platform,
+      dependencyInstalled: nextState.dependency
+        ? nextState.dependency.installed
+        : null,
       reason: nextState.reason,
+      diagnostic: nextState.diagnostic,
       trackId: nextState.trackId,
       title: nextState.title,
       artist: nextState.artist,

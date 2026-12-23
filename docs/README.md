@@ -69,8 +69,11 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 
 **Now Playing**
 
-- 读取 Windows 系统媒体控件（SMTC）中的歌名、歌手与专辑封面，仅 Windows 可用
-- 配置服务需要运行在正在播放音乐的同一台 Windows 电脑上
+- 读取系统“正在播放”信息中的歌名、歌手与专辑封面：Windows 使用系统媒体控件（SMTC），macOS 通过 `nowplaying-cli` 读取
+- 配置服务需要运行在正在播放音乐的同一台电脑上
+- **macOS 需要先安装 [nowplaying-cli](https://github.com/kirtan-shah/nowplaying-cli) 2.0 或更高版本**：`brew install nowplaying-cli`。未安装时配置页会显示安装引导与重新检测按钮；安装后自动恢复
+- 如果从精简环境中启动服务器，可用环境变量 `NOWPLAYING_CLI_PATH` 指定可执行文件路径
+- `nowplaying-cli` 依赖 macOS 私有 MediaRemote 框架，系统大版本更新后可能需要升级工具
 - 展示方式支持：
   - **弹出后收起**：换歌时弹出卡片，歌名过长会滚动一遍，随后向下折叠为仅含旋转专辑的迷你条
   - **常驻展开卡片**：歌曲变化时刷新内容，不折叠
@@ -78,7 +81,7 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 - 首次进入场景页或打开 OBS 时只显示当前状态，不会立刻弹出；之后只有检测到换歌才触发弹出
 - 暂停播放时旋转和歌名滚动会暂停；播放停止或关闭播放器后组件隐藏
 - 卡片上的上一首 / 播放 / 下一首仅作视觉展示，不控制播放器
-- 从 SMTC 获取专辑封面并缓存；仅当播放器确实未提供封面或读取失败时显示主题色占位图
+- 从系统接口获取专辑封面并缓存；仅当播放器确实未提供封面或读取失败时显示主题色占位图
 - 可设置背景不透明度（0%–100%），同时作用于弹出卡片与迷你条，文字、控件与封面保持不透明
 - 可在配置页点击“在实时预览中演示弹出效果”查看不依赖真实音乐播放的动画
 

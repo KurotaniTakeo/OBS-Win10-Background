@@ -303,4 +303,37 @@ class ApiService {
       throw error;
     }
   }
+
+  /**
+   * 获取 Now Playing 运行状态与依赖信息
+   * @returns {Promise<Object>}
+   */
+  async getNowPlayingStatus() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/now-playing/status?t=${Date.now()}`,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * 重新检测 Now Playing 依赖
+   * @returns {Promise<Object>}
+   */
+  async recheckNowPlaying() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/now-playing/recheck`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
 }

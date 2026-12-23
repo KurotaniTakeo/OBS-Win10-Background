@@ -144,6 +144,43 @@ class NotificationManager {
   }
 
 
+  /**
+   * 显示 Now Playing 依赖提示（macOS 的 nowplaying-cli）
+   * @param {"missing"|"error"|"ready"} state - 依赖状态
+   * @param {string} themeColor - 主题颜色
+   */
+  showNowPlayingDependencyNotification(state, themeColor = "#006eca") {
+    const presets = {
+      missing: {
+        accentColor: "#d83b01",
+        icon: "!",
+        title: "需要安装 nowplaying-cli",
+        message:
+          "macOS 需要通过 nowplaying-cli 2.0 或更高版本读取系统正在播放信息。",
+        hint: "在终端执行 brew install nowplaying-cli；安装后会自动检测并恢复。",
+        duration: 8000,
+      },
+      error: {
+        accentColor: "#d83b01",
+        icon: "!",
+        title: "nowplaying-cli 运行异常",
+        message:
+          "请确认 nowplaying-cli 版本不低于 2.0；旧版本或 macOS 更新可能导致读取失败。",
+        hint: "可执行 brew upgrade nowplaying-cli，然后在 Now Playing 设置中重新检测。",
+        duration: 8000,
+      },
+      ready: {
+        accentColor: themeColor,
+        icon: "✓",
+        title: "已检测到 nowplaying-cli",
+        message: "Now Playing 小组件已就绪，播放音乐时会自动显示。",
+        duration: 4500,
+      },
+    };
+    const preset = presets[state] || presets.missing;
+    this._createToast(preset);
+  }
+
   updateNotificationPositions() {
     if (!this.notificationContainer) return;
     let topOffset = 20;
