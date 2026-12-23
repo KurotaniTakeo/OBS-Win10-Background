@@ -18,10 +18,23 @@
   var isPreview = false;
 
   var els = {};
+  var TODO_REORDER_DELAY_MS = 560;
+  var TODO_HIDE_EXIT_DELAY_MS = 560;
+  var TODO_HIDE_EXIT_DURATION_MS = 380;
+  var TODO_CONFETTI_DELAY_MS = 320;
+  var TODO_CONFETTI_DURATION_MS = 3200;
   var todo = {
     pageIndex: 0,
     pageCount: 1,
     pageTimer: null,
+    layoutTimer: null,
+    hideTimer: null,
+    leaveTimer: null,
+    confettiDelayTimer: null,
+    previousDone: null,
+    allDone: false,
+    hasSnapshot: false,
+    confetti: null,
   };
 
   var np = {
@@ -63,7 +76,7 @@
     els.layer = layer;
     layer.innerHTML =
       '<div class="scene-widget tw-widget" id="widget-todo" hidden>' +
-      '  <section class="tw-card">' +
+      '  <section class="tw-card" id="tw-card">' +
       '    <div class="tw-accent" aria-hidden="true"></div>' +
       '    <header class="tw-header" id="tw-header">' +
       '      <span class="tw-title" id="tw-title"></span>' +
@@ -105,9 +118,12 @@
       "      </div>" +
       "    </div>" +
       "  </div>" +
-      "</div>";
+      "</div>" +
+      '<canvas class="tw-confetti" id="tw-confetti" aria-hidden="true"></canvas>';
 
     els.todo = document.getElementById("widget-todo");
+    els.twCard = document.getElementById("tw-card");
+    els.twConfetti = document.getElementById("tw-confetti");
     els.twHeader = document.getElementById("tw-header");
     els.twTitle = document.getElementById("tw-title");
     els.twProgress = document.getElementById("tw-progress");
@@ -154,29 +170,402 @@
     }
   }
 
-  function renderTodo() {
+  function clearTodoLayoutTimer() {
+    if (todo.layoutTimer) {
+      clearTimeout(todo.layoutTimer);
+      todo.layoutTimer = null;
+    }
+  }
+
+  function clearTodoHideTimers() {
+    if (todo.hideTimer) {
+      clearTimeout(todo.hideTimer);
+      todo.hideTimer = null;
+    }
+    if (todo.leaveTimer) {
+      clearTimeout(todo.leaveTimer);
+      todo.leaveTimer = null;
+    }
+  }
+
+  function clearTodoConfettiDelay() {
+    if (todo.confettiDelayTimer) {
+      clearTimeout(todo.confettiDelayTimer);
+      todo.confettiDelayTimer = null;
+    }
+  }
+
+  function prefersReducedMotion() {
+    if (typeof global.matchMedia !== "function") return false;
+    try {
+      return global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function stopTodoConfetti() {
+    var state = todo.confetti;
+    if (!state) return;
+    todo.confetti = null;
+    if (state.raf && typeof global.cancelAnimationFrame === "function") {
+      global.cancelAnimationFrame(state.raf);
+    }
+    var canvas = state.canvas || els.twConfetti;
+    if (!canvas) return;
+    if (state.ctx) {
+      try {
+        state.ctx.save();
+        state.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        state.ctx.clearRect(0, 0, canvas.width || 1, canvas.height || 1);
+        state.ctx.restore();
+      } catch (error) {
+        // ignore
+      }
+    }
+    canvas.classList.remove("is-active");
+  }
+
+  function getTodoVisibleItems(allItems, config, applySort, keepDoneIds) {
+    var items;
+    if (config.showCompleted === "hide") {
+      items = allItems.filter(function (item) {
+        return !item.done || (keepDoneIds && keepDoneIds[item.id]);
+      });
+    } else {
+      items = allItems.slice();
+    }
+    if (applySort && config.completedToBottom !== false) {
+      var pending = [];
+      var done = [];
+      items.forEach(function (item) {
+        if (item.done) done.push(item);
+        else pending.push(item);
+      });
+      items = pending.concat(done);
+    }
+    return items;
+  }
+
+  function markTodoLeaving(leavingIds) {
+    if (!els.twList || !leavingIds) return;
+    var nodes = els.twList.querySelectorAll(".tw-item[data-id]");
+    Array.prototype.forEach.call(nodes, function (node) {
+      var id = node.getAttribute("data-id");
+      if (!Object.prototype.hasOwnProperty.call(leavingIds, id)) return;
+      node.style.maxHeight = node.offsetHeight + "px";
+      node.style.marginBottom = global.getComputedStyle(node).marginBottom;
+      void node.offsetHeight;
+      node.classList.add("is-leaving");
+      void node.offsetHeight;
+      node.style.maxHeight = "0px";
+      node.style.marginBottom = "0px";
+    });
+  }
+
+  function getTodoConfettiPalette() {
+    var theme = "";
+    try {
+      theme = global
+        .getComputedStyle(els.twCard)
+        .getPropertyValue("--theme-color")
+        .trim();
+    } catch (error) {
+      theme = "";
+    }
+    if (!/^#[0-9a-f]{3,8}$/i.test(theme) && !/^rgba?\(/i.test(theme)) {
+      theme = "#006eca";
+    }
+    return [theme, "#ffd166", "#06d6a0", "#ef476f", "#4cc9f0", "#ffffff"];
+  }
+
+  function scheduleTodoConfetti() {
+    clearTodoConfettiDelay();
+    todo.confettiDelayTimer = setTimeout(function () {
+      todo.confettiDelayTimer = null;
+      if (!widgetConfig.todo.enabled || widgetConfig.todo.confetti === false) {
+        return;
+      }
+      launchTodoConfetti();
+    }, TODO_CONFETTI_DELAY_MS);
+  }
+
+  function launchTodoConfetti() {
+    if (!els.twConfetti || !els.twCard || prefersReducedMotion()) return;
+    stopTodoConfetti();
+    var canvas = els.twConfetti;
+    var ctx = canvas.getContext && canvas.getContext("2d");
+    if (!ctx) return;
+
+    canvas.classList.add("is-active");
+    var width = canvas.clientWidth;
+    var height = canvas.clientHeight;
+    if (!width || !height) {
+      canvas.classList.remove("is-active");
+      return;
+    }
+
+    var rect = canvas.getBoundingClientRect();
+    var cardRect = els.twCard.getBoundingClientRect();
+    var scaleX = rect.width > 0 ? rect.width / width : 1;
+    var scaleY = rect.height > 0 ? rect.height / height : 1;
+    var dpr = Math.min(2, Math.max(1, global.devicePixelRatio || 1));
+    canvas.width = Math.max(1, Math.round(width * scaleX * dpr));
+    canvas.height = Math.max(1, Math.round(height * scaleY * dpr));
+    ctx.setTransform(scaleX * dpr, 0, 0, scaleY * dpr, 0, 0);
+
+    var palette = getTodoConfettiPalette();
+    var cardLeft = (cardRect.left - rect.left) / scaleX;
+    var cardTop = (cardRect.top - rect.top) / scaleY;
+    var cardWidth = cardRect.width / scaleX;
+    var cardHeight = cardRect.height / scaleY;
+    var unit = Math.max(0.55, cardWidth / 420);
+    var edgeFade = 72 * unit;
+    var launchY = cardTop + cardHeight - 8 * unit;
+    var bursts = [
+      {
+        at: 0,
+        count: 26,
+        x: cardLeft + cardWidth * 0.12,
+        y: launchY,
+        vxMin: 30 * unit,
+        vxMax: 220 * unit,
+        vyMin: -520 * unit,
+        vyMax: -340 * unit,
+      },
+      {
+        at: 0,
+        count: 26,
+        x: cardLeft + cardWidth * 0.88,
+        y: launchY,
+        vxMin: -220 * unit,
+        vxMax: -30 * unit,
+        vyMin: -520 * unit,
+        vyMax: -340 * unit,
+      },
+      {
+        at: 150,
+        count: 22,
+        x: cardLeft + cardWidth * 0.5,
+        y: launchY + 4 * unit,
+        vxMin: -190 * unit,
+        vxMax: 190 * unit,
+        vyMin: -640 * unit,
+        vyMax: -420 * unit,
+      },
+    ];
+
+    var pieces = [];
+    var nextBurst = 0;
+    var startTime = 0;
+    var lastTime = 0;
+    var state = { raf: 0, canvas: canvas, ctx: ctx };
+    todo.confetti = state;
+
+    function edgeAlpha(x, y) {
+      var dx = Math.min(x, width - x);
+      var dy = Math.min(y, height - y);
+      var distance = Math.min(dx, dy);
+      var t = Math.max(0, Math.min(1, distance / edgeFade));
+      return t * t * (3 - 2 * t);
+    }
+
+    function spawnBurst(burst) {
+      for (var i = 0; i < burst.count; i++) {
+        var circle = Math.random() < 0.16;
+        var pieceWidth = (4 + Math.random() * 4) * unit;
+        var pieceHeight = circle
+          ? pieceWidth
+          : (8 + Math.random() * 8) * unit;
+        pieces.push({
+          x: burst.x + (Math.random() - 0.5) * 18 * unit,
+          y: burst.y + (Math.random() - 0.5) * 10 * unit,
+          vx: burst.vxMin + Math.random() * (burst.vxMax - burst.vxMin),
+          vy: burst.vyMin + Math.random() * (burst.vyMax - burst.vyMin),
+          w: pieceWidth,
+          h: pieceHeight,
+          circle: circle,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 10,
+          sway: (10 + Math.random() * 26) * unit,
+          phase: Math.random() * Math.PI * 2,
+          flipPhase: Math.random() * Math.PI * 2,
+          flipSpeed: 4 + Math.random() * 4,
+          life: 0,
+          ttl: 1.65 + Math.random() * 0.85,
+        });
+      }
+    }
+
+    function frame(now) {
+      if (todo.confetti !== state) return;
+      if (!startTime) {
+        startTime = now;
+        lastTime = now;
+      }
+      var elapsed = now - startTime;
+      var dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      while (nextBurst < bursts.length && elapsed >= bursts[nextBurst].at) {
+        spawnBurst(bursts[nextBurst]);
+        nextBurst += 1;
+      }
+
+      ctx.clearRect(0, 0, width, height);
+      var gravity = 720 * unit;
+      for (var i = pieces.length - 1; i >= 0; i--) {
+        var p = pieces[i];
+        p.life += dt;
+        if (p.life >= p.ttl) {
+          pieces.splice(i, 1);
+          continue;
+        }
+        p.vy += gravity * dt;
+        p.vx *= 0.994;
+        p.x +=
+          (p.vx + Math.sin(p.phase + p.life * 5.2) * p.sway) * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        if (
+          p.x < -30 * unit ||
+          p.x > width + 30 * unit ||
+          p.y < -40 * unit ||
+          p.y > height + 30 * unit
+        ) {
+          pieces.splice(i, 1);
+          continue;
+        }
+        var remaining = p.ttl - p.life;
+        var lifeAlpha =
+          remaining < 0.42
+            ? Math.max(0, remaining / 0.42)
+            : Math.min(1, p.life / 0.06);
+        var alpha = lifeAlpha * edgeAlpha(p.x, p.y);
+        if (alpha <= 0.003) continue;
+        var flutter =
+          0.68 +
+          0.32 * Math.abs(Math.sin(p.flipPhase + p.life * p.flipSpeed));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.scale(flutter, 1);
+        if (p.circle) {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.globalAlpha = alpha * 0.28;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * 0.3);
+        }
+        ctx.restore();
+      }
+
+      if (
+        (nextBurst < bursts.length || pieces.length > 0) &&
+        elapsed < TODO_CONFETTI_DURATION_MS
+      ) {
+        state.raf = global.requestAnimationFrame(frame);
+      } else {
+        stopTodoConfetti();
+      }
+    }
+
+    state.raf = global.requestAnimationFrame(frame);
+  }
+
+  function renderTodo(options) {
     if (!els.todo) return;
+    var opts = options || {};
+    var reason = opts.reason || "config";
     var config = widgetConfig.todo;
     els.todo.hidden = !config.enabled;
     applyWidgetPlacement(els.todo, config);
     if (!config.enabled) {
       clearTodoPageTimer();
+      clearTodoLayoutTimer();
+      clearTodoHideTimers();
+      clearTodoConfettiDelay();
+      stopTodoConfetti();
+      todo.hasSnapshot = false;
+      todo.previousDone = null;
+      todo.allDone = false;
       return;
+    }
+
+    if (reason === "config") {
+      clearTodoLayoutTimer();
+      clearTodoHideTimers();
+      clearTodoConfettiDelay();
+    }
+    if (!config.confetti) {
+      clearTodoConfettiDelay();
+      stopTodoConfetti();
+    }
+
+    var previousTops = null;
+    if (reason === "layout") {
+      previousTops = {};
+      var oldNodes = els.twList.querySelectorAll(".tw-item[data-id]");
+      Array.prototype.forEach.call(oldNodes, function (node) {
+        previousTops[node.getAttribute("data-id")] = node.offsetTop;
+      });
     }
 
     var allItems = config.items.filter(function (item) {
       return item && typeof item.text === "string" && item.text.trim();
     });
-    var visibleItems =
-      config.showCompleted === "hide"
-        ? allItems.filter(function (item) {
-            return !item.done;
-          })
-        : allItems;
     var doneCount = allItems.filter(function (item) {
       return item.done;
     }).length;
+    var allDone = allItems.length > 0 && doneCount === allItems.length;
 
+    var newlyDone = {};
+    var newlyUndone = {};
+    if (reason === "config" && todo.hasSnapshot && todo.previousDone) {
+      allItems.forEach(function (item) {
+        if (
+          !Object.prototype.hasOwnProperty.call(todo.previousDone, item.id)
+        ) {
+          return;
+        }
+        var previousDone = todo.previousDone[item.id];
+        if (!previousDone && item.done) newlyDone[item.id] = true;
+        if (previousDone && !item.done) newlyUndone[item.id] = true;
+      });
+    }
+
+    var hasNewDone = Object.keys(newlyDone).length > 0;
+    var reducedMotion = prefersReducedMotion();
+    var canReorder =
+      config.completedToBottom !== false && config.showCompleted !== "hide";
+    var deferSort =
+      reason === "config" && hasNewDone && canReorder && !reducedMotion;
+    var hideTransition =
+      reason === "config" &&
+      config.showCompleted === "hide" &&
+      hasNewDone &&
+      !reducedMotion;
+    var shouldCelebrate =
+      reason === "config" &&
+      todo.hasSnapshot &&
+      !todo.allDone &&
+      allDone &&
+      config.confetti !== false &&
+      !reducedMotion;
+
+    var visibleItems = getTodoVisibleItems(
+      allItems,
+      config,
+      !deferSort && !hideTransition,
+      hideTransition ? newlyDone : null,
+    );
     var maxVisible = config.maxVisible;
     var pageCount = Math.max(1, Math.ceil(visibleItems.length / maxVisible));
     if (todo.pageCount !== pageCount) {
@@ -192,7 +581,11 @@
     els.twTitle.hidden = !titleText;
     els.twProgress.hidden = !config.showProgress;
     els.twProgress.textContent =
-      allItems.length > 0 ? doneCount + " / " + allItems.length : "";
+      allItems.length > 0
+        ? doneCount + " / " + allItems.length + (allDone ? " · 全部完成" : "")
+        : "";
+    els.twProgress.classList.toggle("is-complete", allDone);
+    if (els.twCard) els.twCard.classList.toggle("is-all-done", allDone);
 
     clearElement(els.twList);
     var start = todo.pageIndex * maxVisible;
@@ -200,14 +593,22 @@
 
     if (pageItems.length === 0) {
       var empty = document.createElement("li");
-      empty.className = "tw-empty";
+      empty.className = "tw-empty" + (allDone ? " is-complete" : "");
       empty.textContent =
         allItems.length > 0 ? "计划已全部完成" : "暂无计划";
       els.twList.appendChild(empty);
     } else {
       pageItems.forEach(function (item) {
+        var isNewDone = newlyDone[item.id] === true;
+        var isNewUndone =
+          newlyUndone[item.id] === true && config.showCompleted !== "hide";
         var li = document.createElement("li");
-        li.className = "tw-item" + (item.done ? " is-done" : "");
+        li.className =
+          "tw-item" +
+          (item.done ? " is-done" : "") +
+          (isNewDone ? " is-newly-done" : "") +
+          (isNewUndone ? " is-newly-undone" : "");
+        li.setAttribute("data-id", item.id);
 
         var checkbox = document.createElement("span");
         checkbox.className =
@@ -221,6 +622,7 @@
         var text = document.createElement("span");
         text.className = "tw-text";
         text.textContent = item.text;
+        text.setAttribute("data-text", item.text);
 
         li.appendChild(checkbox);
         li.appendChild(text);
@@ -228,15 +630,65 @@
       });
     }
 
+    // FLIP：置底排序时让已有条目平滑移动到新位置
+    if (previousTops) {
+      var newNodes = els.twList.querySelectorAll(".tw-item[data-id]");
+      Array.prototype.forEach.call(newNodes, function (node) {
+        var id = node.getAttribute("data-id");
+        if (!Object.prototype.hasOwnProperty.call(previousTops, id)) return;
+        var delta = previousTops[id] - node.offsetTop;
+        if (Math.abs(delta) < 0.5) return;
+        node.style.transition = "none";
+        node.style.transform = "translateY(" + delta + "px)";
+        void node.offsetHeight;
+        node.style.transition = "";
+        node.style.transform = "";
+      });
+    }
+
+    var nextSnapshot = {};
+    allItems.forEach(function (item) {
+      nextSnapshot[item.id] = item.done;
+    });
+    todo.previousDone = nextSnapshot;
+    todo.allDone = allDone;
+    todo.hasSnapshot = true;
+
     els.twFooter.hidden = pageCount <= 1;
     els.twPage.textContent =
       pageCount > 1 ? todo.pageIndex + 1 + " / " + pageCount : "";
+
+    if (deferSort) {
+      todo.layoutTimer = setTimeout(function () {
+        todo.layoutTimer = null;
+        if (!widgetConfig.todo.enabled) return;
+        renderTodo({ reason: "layout" });
+      }, TODO_REORDER_DELAY_MS);
+    }
+
+    if (hideTransition) {
+      var hidingIds = newlyDone;
+      todo.hideTimer = setTimeout(function () {
+        todo.hideTimer = null;
+        if (!widgetConfig.todo.enabled) return;
+        markTodoLeaving(hidingIds);
+        todo.leaveTimer = setTimeout(function () {
+          todo.leaveTimer = null;
+          if (!widgetConfig.todo.enabled) return;
+          renderTodo({ reason: "settle" });
+        }, TODO_HIDE_EXIT_DURATION_MS + 30);
+      }, TODO_HIDE_EXIT_DELAY_MS);
+    }
+
+    if (shouldCelebrate) {
+      scheduleTodoConfetti();
+    }
 
     clearTodoPageTimer();
     if (pageCount > 1 && config.enabled) {
       todo.pageTimer = setInterval(function () {
         todo.pageIndex = (todo.pageIndex + 1) % todo.pageCount;
-        renderTodo();
+        renderTodo({ reason: "page" });
       }, config.pageDuration * 1000);
     }
   }
@@ -662,7 +1114,7 @@
     if (todoSignature !== previousTodoSignature) {
       todo.pageIndex = 0;
       todo.pageCount = 1;
-      renderTodo();
+      renderTodo({ reason: "config" });
     }
 
     var nowPlayingChanged = nowPlayingSignature !== previousNpSignature;
@@ -681,6 +1133,13 @@
 
   function init() {
     isPreview = /[?&]preview=1(?:&|$)/.test(global.location.search || "");
+    global.addEventListener("pagehide", function () {
+      clearTodoPageTimer();
+      clearTodoLayoutTimer();
+      clearTodoHideTimers();
+      clearTodoConfettiDelay();
+      stopTodoConfetti();
+    });
     global.addEventListener("message", function (event) {
       if (event.origin !== global.location.origin) return;
       var data = event.data;

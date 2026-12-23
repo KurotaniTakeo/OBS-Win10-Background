@@ -40,6 +40,14 @@ class WidgetsConfigUI {
     toggle.setAttribute("aria-pressed", String(!!active));
   }
 
+  setCheckbox(inputId, checked) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.checked = !!checked;
+    const label = input.closest(".w10-checkbox");
+    if (label) label.classList.toggle("w10-checkbox--checked", !!checked);
+  }
+
   /* ---------------- Todolist ---------------- */
 
   bindTodoControls() {
@@ -81,6 +89,27 @@ class WidgetsConfigUI {
         event.preventDefault();
         todo().showProgress = !todo().showProgress;
         this.setToggle("toggle-widget-todo-progress", todo().showProgress);
+        this.commit();
+      });
+    }
+
+    const bottomToggle = document.getElementById("toggle-widget-todo-bottom");
+    if (bottomToggle) {
+      bottomToggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        todo().completedToBottom = !todo().completedToBottom;
+        this.setToggle("toggle-widget-todo-bottom", todo().completedToBottom);
+        this.commit();
+      });
+    }
+
+    const confettiCheckbox = document.getElementById(
+      "checkbox-widget-todo-confetti",
+    );
+    if (confettiCheckbox) {
+      confettiCheckbox.addEventListener("change", () => {
+        todo().confetti = confettiCheckbox.checked;
+        this.setCheckbox("checkbox-widget-todo-confetti", todo().confetti);
         this.commit();
       });
     }
@@ -701,6 +730,8 @@ class WidgetsConfigUI {
     setValue("widget-todo-title", todo.title || "");
     setValue("widget-todo-show-completed", todo.showCompleted);
     this.setToggle("toggle-widget-todo-progress", todo.showProgress);
+    this.setToggle("toggle-widget-todo-bottom", todo.completedToBottom);
+    this.setCheckbox("checkbox-widget-todo-confetti", todo.confetti);
     setValue("widget-todo-max-visible", todo.maxVisible);
     setValue("widget-todo-page-duration", todo.pageDuration);
     setValue("widget-todo-anchor", todo.anchor);

@@ -54,6 +54,8 @@
       items: [],
       showCompleted: "keep",
       showProgress: true,
+      completedToBottom: true,
+      confetti: true,
       maxVisible: 6,
       pageDuration: 8,
       anchor: "top-right",
@@ -114,6 +116,11 @@
           ? source.showCompleted
           : defaults.showCompleted,
       showProgress: normalizeBoolean(source.showProgress, defaults.showProgress),
+      completedToBottom: normalizeBoolean(
+        source.completedToBottom,
+        defaults.completedToBottom,
+      ),
+      confetti: normalizeBoolean(source.confetti, defaults.confetti),
       maxVisible: Math.round(
         clampNumber(source.maxVisible, defaults.maxVisible, 1, 10),
       ),
