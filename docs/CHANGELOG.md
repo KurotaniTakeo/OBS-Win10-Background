@@ -6,7 +6,8 @@
 
 - 配置页新增“小组件”二级菜单，包含可独立配置和启用的 Todolist 与 Now Playing
 - Todolist 支持手动计划清单、完成状态、进度、自动分页以及四角对齐与缩放；复选框沿用 Windows10-UI 组件库样式
-- Now Playing 适配 Windows SMTC 与 macOS `nowplaying-cli`，支持换歌弹出后折叠、常驻卡片、仅迷你条三种模式，以及长歌名单次滚动、旋转专辑封面和主题色占位图
+- Now Playing 适配 Windows SMTC 与 macOS `nowplaying-cli`，支持换歌展开后收起、常驻卡片、仅迷你条三种模式，以及长歌名单次滚动和主题色占位图
+- Now Playing 迷你可改为长条矩形：封面贴边铺满，显示歌名、歌手与可配置的上一首 / 播放 / 下一首按钮；展开与收起改为同一容器整体平滑变换
 - macOS 未安装或运行 `nowplaying-cli` 异常时，配置页显示安装 / 升级引导、下载链接与重新检测按钮
 - 新增本地 SSE 实时推送与配置页预览演示
 - 小组件设置改为单列纵向布局，下拉菜单统一复用 W10Select 组件

@@ -71,11 +71,25 @@
       enabled: false,
       mode: "popup",
       popupDuration: 8,
+      controls: {
+        prev: true,
+        play: true,
+        next: true,
+      },
       anchor: "bottom-left",
       marginX: 40,
       marginY: 40,
       scale: 1,
       backgroundOpacity: 100,
+    };
+  }
+
+  function normalizeNowPlayingControls(raw, defaults) {
+    var source = raw && typeof raw === "object" ? raw : {};
+    return {
+      prev: normalizeBoolean(source.prev, defaults.prev),
+      play: normalizeBoolean(source.play, defaults.play),
+      next: normalizeBoolean(source.next, defaults.next),
     };
   }
 
@@ -160,6 +174,7 @@
       popupDuration: Math.round(
         clampNumber(source.popupDuration, defaults.popupDuration, 2, 30),
       ),
+      controls: normalizeNowPlayingControls(source.controls, defaults.controls),
       anchor: normalizeAnchor(source.anchor, defaults.anchor),
       marginX: Math.round(
         clampNumber(source.marginX, defaults.marginX, 0, 240),

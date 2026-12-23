@@ -23,6 +23,7 @@
   var TODO_HIDE_EXIT_DURATION_MS = 380;
   var TODO_CONFETTI_DELAY_MS = 320;
   var TODO_CONFETTI_DURATION_MS = 3200;
+  var NP_MORPH_DURATION_MS = 460;
   var todo = {
     pageIndex: 0,
     pageCount: 1,
@@ -90,33 +91,25 @@
       "</div>" +
       '<div class="scene-widget np-widget" id="widget-now-playing" hidden>' +
       '  <div class="np-shell" id="np-shell">' +
-      '    <div class="np-card-clip" id="np-card-clip">' +
-      '      <section class="np-card" aria-hidden="true">' +
-      '        <div class="np-main">' +
-      '          <div class="np-controls">' +
-      '            <span class="np-control">&#xE892;</span>' +
-      '            <span class="np-control np-control--primary" id="np-play-icon">&#xE769;</span>' +
-      '            <span class="np-control">&#xE893;</span>' +
-      "          </div>" +
-      '          <div class="np-title-viewport">' +
-      '            <div class="np-title-track" id="np-title-track">' +
-      '              <span class="np-title" id="np-title"></span>' +
-      "            </div>" +
-      "          </div>" +
-      '          <div class="np-artist" id="np-artist"></div>' +
-      "        </div>" +
-      '        <div class="np-cover">' +
-      '          <img class="np-cover-img" id="np-cover-img" alt="" />' +
-      '          <span class="np-cover-fallback" id="np-cover-fallback">&#xE90B;</span>' +
-      "        </div>" +
-      "      </section>" +
-      "    </div>" +
-      '    <div class="np-strip" aria-hidden="true">' +
-      '      <div class="np-disc" id="np-disc">' +
-      '        <img class="np-disc-img" id="np-disc-img" alt="" />' +
-      '        <span class="np-disc-fallback" id="np-disc-fallback">&#xE90B;</span>' +
+      '    <section class="np-surface" id="np-surface" aria-hidden="true">' +
+      '      <div class="np-artwork" id="np-artwork">' +
+      '        <img class="np-artwork-img" id="np-artwork-img" alt="" />' +
+      '        <span class="np-artwork-fallback" id="np-artwork-fallback">&#xE90B;</span>' +
       "      </div>" +
-      "    </div>" +
+      '      <div class="np-info">' +
+      '        <div class="np-title-viewport">' +
+      '          <div class="np-title-track" id="np-title-track">' +
+      '            <span class="np-title" id="np-title"></span>' +
+      "          </div>" +
+      "        </div>" +
+      '        <div class="np-artist" id="np-artist"></div>' +
+      "      </div>" +
+      '      <div class="np-controls" id="np-controls">' +
+      '        <span class="np-control np-control--prev" id="np-control-prev">&#xE892;</span>' +
+      '        <span class="np-control np-control--primary" id="np-play-icon">&#xE769;</span>' +
+      '        <span class="np-control np-control--next" id="np-control-next">&#xE893;</span>' +
+      "      </div>" +
+      "    </section>" +
       "  </div>" +
       "</div>" +
       '<canvas class="tw-confetti" id="tw-confetti" aria-hidden="true"></canvas>';
@@ -133,16 +126,16 @@
 
     els.np = document.getElementById("widget-now-playing");
     els.npShell = document.getElementById("np-shell");
-    els.npCardClip = document.getElementById("np-card-clip");
+    els.npSurface = document.getElementById("np-surface");
+    els.npArtworkImg = document.getElementById("np-artwork-img");
+    els.npArtworkFallback = document.getElementById("np-artwork-fallback");
     els.npPlayIcon = document.getElementById("np-play-icon");
     els.npTitleTrack = document.getElementById("np-title-track");
     els.npTitle = document.getElementById("np-title");
     els.npArtist = document.getElementById("np-artist");
-    els.npCoverImg = document.getElementById("np-cover-img");
-    els.npCoverFallback = document.getElementById("np-cover-fallback");
-    els.npDisc = document.getElementById("np-disc");
-    els.npDiscImg = document.getElementById("np-disc-img");
-    els.npDiscFallback = document.getElementById("np-disc-fallback");
+    els.npControls = document.getElementById("np-controls");
+    els.npControlPrev = document.getElementById("np-control-prev");
+    els.npControlNext = document.getElementById("np-control-next");
   }
 
   function applyWidgetPlacement(element, config) {
@@ -740,8 +733,20 @@
     var artist = state.artist || "未知艺术家";
     els.npTitle.textContent = title;
     els.npArtist.textContent = artist;
-    settleArtwork(els.npCoverImg, els.npCoverFallback, state.artworkUrl);
-    settleArtwork(els.npDiscImg, els.npDiscFallback, state.artworkUrl);
+    settleArtwork(els.npArtworkImg, els.npArtworkFallback, state.artworkUrl);
+  }
+
+  function applyNowPlayingControls(config) {
+    var controls = (config && config.controls) || {};
+    var showPrev = controls.prev !== false;
+    var showPlay = controls.play !== false;
+    var showNext = controls.next !== false;
+    if (els.npControlPrev) els.npControlPrev.hidden = !showPrev;
+    if (els.npPlayIcon) els.npPlayIcon.hidden = !showPlay;
+    if (els.npControlNext) els.npControlNext.hidden = !showNext;
+    if (els.npControls) {
+      els.npControls.hidden = !(showPrev || showPlay || showNext);
+    }
   }
 
   function stopMarquee() {
@@ -754,14 +759,15 @@
     els.npTitleTrack.style.removeProperty("--np-marquee-duration");
   }
 
-  function startMarquee(onMeasured) {
+  function startMarquee(onMeasured, delayMs) {
     stopMarquee();
     if (!np.expanded || np.config.mode === "strip") {
       if (typeof onMeasured === "function") onMeasured(0);
       return;
     }
 
-    // 等待布局与字体稳定后再测量
+    var waitMs = typeof delayMs === "number" ? delayMs : 60;
+    // 等待展开过渡、布局与字体稳定后再测量
     np.marqueeTimer = setTimeout(function () {
       np.marqueeTimer = null;
       if (!np.expanded) {
@@ -796,13 +802,12 @@
       if (typeof onMeasured === "function") {
         onMeasured(np.lastMarqueeDuration);
       }
-    }, 60);
+    }, waitMs);
   }
 
   function updatePlaybackState(state) {
     var playing = state && state.playbackStatus === "Playing";
     els.npShell.classList.toggle("is-paused", !playing);
-    els.npDisc.classList.toggle("is-playing", !!playing);
     els.npPlayIcon.innerHTML = playing ? "&#xE769;" : "&#xE768;";
   }
 
@@ -836,12 +841,13 @@
     }, requiredMs);
   }
 
-  function showPopupForTrack() {
+  function showPopupForTrack(alreadyExpanded) {
     applyExpanded(true);
+    var delay = alreadyExpanded ? 60 : NP_MORPH_DURATION_MS + 80;
     startMarquee(function (marqueeDuration) {
       if (!np.expanded || np.config.mode !== "popup") return;
       scheduleCollapse(marqueeDuration || 0);
-    });
+    }, delay);
   }
 
   function renderNowPlayingVisibility() {
@@ -853,7 +859,6 @@
     if (!active) {
       applyExpanded(false);
       stopMarquee();
-      els.npDisc.classList.remove("is-playing");
       return;
     }
 
@@ -900,8 +905,7 @@
     } else if (artworkChanged) {
       // 封面可能比曲目信息晚到，同一首歌内也要继续更新
       np.activeArtworkUrl = artworkUrl;
-      settleArtwork(els.npCoverImg, els.npCoverFallback, artworkUrl);
-      settleArtwork(els.npDiscImg, els.npDiscFallback, artworkUrl);
+      settleArtwork(els.npArtworkImg, els.npArtworkFallback, artworkUrl);
     }
     var enabled = np.config.enabled || np.demoActive;
     renderNowPlayingVisibility();
@@ -927,7 +931,7 @@
       return;
     }
 
-    showPopupForTrack();
+    showPopupForTrack(np.expanded);
   }
 
   function handleLiveNowPlaying(state) {
@@ -1007,6 +1011,7 @@
 
   function configureNowPlaying(reapply) {
     applyWidgetPlacement(els.np, np.config);
+    applyNowPlayingControls(np.config);
     if (np.config.enabled || widgetConfig.todo.enabled) {
       connectNowPlaying();
     } else if (!np.demoActive) {

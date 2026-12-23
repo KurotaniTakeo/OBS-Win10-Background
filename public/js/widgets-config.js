@@ -375,6 +375,25 @@ class WidgetsConfigUI {
       });
     }
 
+    ["prev", "play", "next"].forEach((key) => {
+      const checkbox = document.getElementById(
+        "checkbox-widget-np-control-" + key,
+      );
+      if (!checkbox) return;
+      checkbox.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          controls: {
+            ...np().controls,
+            [key]: checkbox.checked,
+          },
+        });
+        this.widgets.nowPlaying = normalized;
+        this.setCheckbox(checkbox.id, normalized.controls[key]);
+        this.commit();
+      });
+    });
+
     this.bindNowPlayingNumberField("widget-np-scale", "scale");
     this.bindNowPlayingNumberField("widget-np-margin-x", "marginX");
     this.bindNowPlayingNumberField("widget-np-margin-y", "marginY");
@@ -744,6 +763,9 @@ class WidgetsConfigUI {
     this.setToggle("toggle-widget-now-playing", np.enabled);
     setValue("widget-np-mode", np.mode);
     setValue("widget-np-duration", np.popupDuration);
+    this.setCheckbox("checkbox-widget-np-control-prev", np.controls.prev);
+    this.setCheckbox("checkbox-widget-np-control-play", np.controls.play);
+    this.setCheckbox("checkbox-widget-np-control-next", np.controls.next);
     setValue("widget-np-anchor", np.anchor);
     setValue("widget-np-scale", np.scale);
     setValue("widget-np-margin-x", np.marginX);
