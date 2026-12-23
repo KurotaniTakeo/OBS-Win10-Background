@@ -340,6 +340,7 @@ class EventBinder {
     const hoverDelay = 700;
     const expandIcon = "\uE76C";
     const collapseIcon = "\uE76B";
+    const pinIcon = "\uE718";
 
     let pinned = false;
     let hovered = false;
@@ -354,14 +355,24 @@ class EventBinder {
 
     const render = () => {
       const expanded = pinned || hovered;
-      const label = expanded ? "收起导航栏" : "展开导航栏";
+      const label = pinned
+        ? "收起导航栏"
+        : hovered
+          ? "固定侧边栏"
+          : "展开导航栏";
 
       nav.classList.toggle("expanded", expanded);
       nav.classList.toggle("pinned", pinned);
       toggle.setAttribute("aria-expanded", String(expanded));
       toggle.title = label;
       toggle.setAttribute("aria-label", label);
-      if (toggleIcon) toggleIcon.textContent = expanded ? collapseIcon : expandIcon;
+      if (toggleIcon) {
+        toggleIcon.textContent = pinned
+          ? collapseIcon
+          : hovered
+            ? pinIcon
+            : expandIcon;
+      }
       if (toggleText) toggleText.textContent = label;
     };
 
