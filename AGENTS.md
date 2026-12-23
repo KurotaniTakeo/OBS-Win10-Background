@@ -93,6 +93,7 @@ Only `Ctrl+S` is implemented. The README lists older shortcuts (Ctrl+K, Esc, etc
 - Server auto-opens browser to `/config` on start (Cross-platform: `start`/`open`/`xdg-open`)
 - `configs/config.json.bak` is written before each save and used to recover corrupted config files; `config.json.tmp` is used for atomic writes.
 - Port fallback: tries `PORT` env var, then 18080, incrementing up to 10 attempts (`EADDRINUSE` and `EACCES`)
-- No tests, no linter, no typechecker, no CI configured in this repo
+- No tests, no linter, no typechecker
+- Release CI: `.github/workflows/release.yml` builds a Windows portable ZIP (bundled `node.exe`) on `v*` tag pushes and creates a GitHub Release
 - CSS variable `background-color: transparent` is required for OBS chroma key
 - `configs/` dir and `configs/config.json` are gitignored; only `configs/config.default.json` is tracked

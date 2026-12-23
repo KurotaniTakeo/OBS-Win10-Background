@@ -11,9 +11,13 @@ echo    OBS 直播背景服务器
 echo ================================================
 echo.
 
-REM 检查 npm 和 Node.js
-echo [信息] 正在检查 Node.js 和 npm...
-node --version >nul 2>&1
+REM 优先使用发行包内置的 node.exe
+set "NODE_EXE=node"
+if exist "%~dp0node.exe" set "NODE_EXE=%~dp0node.exe"
+
+REM 检查 Node.js
+echo [信息] 正在检查 Node.js...
+"%NODE_EXE%" --version >nul 2>&1
 if errorlevel 1 (
   echo [错误] 未找到 Node.js，请先安装 Node.js
   echo [错误] 访问 https://nodejs.org/ 下载安装
@@ -44,7 +48,7 @@ echo.
 echo ================================================
 echo.
 
-node src\server.js
+"%NODE_EXE%" src\server.js
 
 echo.
 echo [信息] 服务器已停止
