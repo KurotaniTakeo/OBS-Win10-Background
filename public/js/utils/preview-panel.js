@@ -9,8 +9,15 @@ class PreviewPanel {
     this.configManager = configManager;
     this.storageKeys = {
       asideHidden: "obs.config.asideHidden",
+      asideWidth: "obs.config.asideWidth",
       previewBg: "obs.config.previewBg",
     };
+    this.asideMinWidth = 320;
+    this.asideMaxWidth = 960;
+    this.asideMinContentWidth = 360;
+    this.asideDragState = null;
+    this.currentAsideWidth = null;
+    this.asideHasCustomWidth = false;
     this.validBackgrounds = ["checker", "black", "green", "light"];
     this.background = "checker";
     this.lastDraftJson = null;
@@ -23,6 +30,7 @@ class PreviewPanel {
   init() {
     this.layout = document.querySelector(".config-layout");
     this.aside = document.getElementById("config-aside");
+    this.resizer = document.getElementById("aside-resizer");
     this.toggleButton = document.getElementById("btn-toggle-aside");
     this.toggleButtonText = document.getElementById("btn-toggle-aside-text");
     this.toggleButtonIcon = document.getElementById("btn-toggle-aside-icon");
@@ -49,6 +57,7 @@ class PreviewPanel {
     this.copyUrlButton = document.getElementById("btn-aside-copy-url");
     this.openSceneButton = document.getElementById("btn-aside-open-scene");
 
+    this.initAsideResizer();
     this.initAsideToggle();
     this.initPreviewSync();
     this.initBackground();
@@ -80,6 +89,225 @@ class PreviewPanel {
     } catch (error) {
       // ignore storage errors
     }
+  }
+
+  removeStorage(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch (error) {
+      // ignore storage errors
+    }
+  }
+
+  getAsideWidthBounds() {
+    const viewportWidth =
+      document.documentElement.clientWidth || window.innerWidth;
+    const availableWidth = viewportWidth - 60 - this.asideMinContentWidth;
+    return {
+      min: this.asideMinWidth,
+      max: Math.min(
+        this.asideMaxWidth,
+        Math.max(this.asideMinWidth, availableWidth),
+      ),
+    };
+  }
+
+  clampAsideWidth(width) {
+    const bounds = this.getAsideWidthBounds();
+    return Math.round(Math.min(bounds.max, Math.max(bounds.min, width)));
+  }
+
+  getDefaultAsideWidth() {
+    const viewportWidth =
+      document.documentElement.clientWidth || window.innerWidth;
+    return Math.round(Math.min(560, Math.max(420, viewportWidth * 0.32)));
+  }
+
+  readStoredAsideWidth() {
+    const raw = this.readStorage(this.storageKeys.asideWidth);
+    if (raw === null || raw === "") return null;
+    const value = Number(raw);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  }
+
+  applyAsideWidth(width) {
+    const clampedWidth = this.clampAsideWidth(width);
+    document.documentElement.style.setProperty(
+      "--aside-width",
+      clampedWidth + "px",
+    );
+    this.currentAsideWidth = clampedWidth;
+    this.asideHasCustomWidth = true;
+    this.syncAsideResizerAria(clampedWidth);
+    return clampedWidth;
+  }
+
+  syncAsideResizerAria(width) {
+    if (!this.resizer) return;
+    const bounds = this.getAsideWidthBounds();
+    const value = Math.round(
+      width || this.currentAsideWidth || this.getDefaultAsideWidth(),
+    );
+    this.resizer.setAttribute("aria-valuemin", String(bounds.min));
+    this.resizer.setAttribute("aria-valuemax", String(bounds.max));
+    this.resizer.setAttribute("aria-valuenow", String(value));
+    this.resizer.setAttribute("aria-valuetext", value + " 像素");
+  }
+
+  initAsideResizer() {
+    if (!this.layout || !this.aside || !this.resizer) return;
+
+    const storedWidth = this.readStoredAsideWidth();
+    if (storedWidth !== null) {
+      this.applyAsideWidth(storedWidth);
+    } else {
+      this.currentAsideWidth = this.getDefaultAsideWidth();
+      this.syncAsideResizerAria(this.currentAsideWidth);
+    }
+
+    this.resizer.addEventListener("pointerdown", (event) => {
+      this.startAsideResize(event);
+    });
+    window.addEventListener("pointermove", (event) => {
+      this.moveAsideResize(event);
+    });
+    window.addEventListener("pointerup", (event) => {
+      this.finishAsideResize(event);
+    });
+    window.addEventListener("pointercancel", (event) => {
+      this.finishAsideResize(event);
+    });
+    this.resizer.addEventListener("lostpointercapture", (event) => {
+      this.finishAsideResize(event);
+    });
+    this.resizer.addEventListener("keydown", (event) => {
+      this.handleAsideResizerKeydown(event);
+    });
+    this.resizer.addEventListener("dblclick", (event) => {
+      event.preventDefault();
+      this.resetAsideWidth();
+    });
+    window.addEventListener("resize", () => {
+      if (this.asideHasCustomWidth) {
+        const storedWidth = this.readStoredAsideWidth();
+        this.applyAsideWidth(
+          storedWidth !== null ? storedWidth : this.currentAsideWidth,
+        );
+      } else {
+        this.currentAsideWidth = this.getDefaultAsideWidth();
+        this.syncAsideResizerAria(this.currentAsideWidth);
+      }
+    });
+  }
+
+  startAsideResize(event) {
+    if (
+      event.button !== 0 ||
+      !this.layout ||
+      !this.aside ||
+      this.layout.classList.contains("aside-hidden") ||
+      this.asideDragState
+    ) {
+      return;
+    }
+
+    this.asideDragState = {
+      pointerId: event.pointerId,
+      pointerType: event.pointerType,
+      layoutRight: this.layout.getBoundingClientRect().right,
+    };
+    this.currentAsideWidth = this.clampAsideWidth(
+      this.aside.getBoundingClientRect().width,
+    );
+    this.syncAsideResizerAria(this.currentAsideWidth);
+
+    try {
+      this.resizer.setPointerCapture(event.pointerId);
+    } catch (error) {
+      // ignore pointer capture errors
+    }
+    this.resizer.classList.add("is-dragging");
+    this.layout.classList.add("aside-resizing");
+    document.documentElement.classList.add("aside-resizing");
+  }
+
+  moveAsideResize(event) {
+    const dragState = this.asideDragState;
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+
+    this.applyAsideWidth(dragState.layoutRight - event.clientX);
+  }
+
+  finishAsideResize(event) {
+    const dragState = this.asideDragState;
+    if (!dragState || event.pointerId !== dragState.pointerId) return;
+
+    this.asideDragState = null;
+    this.resizer.classList.remove("is-dragging");
+    this.layout.classList.remove("aside-resizing");
+    document.documentElement.classList.remove("aside-resizing");
+    try {
+      if (this.resizer.hasPointerCapture(dragState.pointerId)) {
+        this.resizer.releasePointerCapture(dragState.pointerId);
+      }
+    } catch (error) {
+      // ignore pointer capture errors
+    }
+    if (
+      dragState.pointerType !== "keyboard" &&
+      document.activeElement === this.resizer
+    ) {
+      this.resizer.blur();
+    }
+    if (this.currentAsideWidth !== null) {
+      this.asideHasCustomWidth = true;
+      this.writeStorage(
+        this.storageKeys.asideWidth,
+        String(this.currentAsideWidth),
+      );
+    }
+  }
+
+  handleAsideResizerKeydown(event) {
+    if (
+      !this.layout ||
+      this.layout.classList.contains("aside-hidden") ||
+      this.asideDragState
+    ) {
+      return;
+    }
+
+    const bounds = this.getAsideWidthBounds();
+    const currentWidth =
+      this.currentAsideWidth !== null
+        ? this.currentAsideWidth
+        : this.getDefaultAsideWidth();
+    const step = event.shiftKey ? 48 : 16;
+    let nextWidth = null;
+
+    if (event.key === "ArrowLeft") {
+      nextWidth = currentWidth + step;
+    } else if (event.key === "ArrowRight") {
+      nextWidth = currentWidth - step;
+    } else if (event.key === "Home") {
+      nextWidth = bounds.min;
+    } else if (event.key === "End") {
+      nextWidth = bounds.max;
+    }
+
+    if (nextWidth === null) return;
+    event.preventDefault();
+    const appliedWidth = this.applyAsideWidth(nextWidth);
+    this.writeStorage(this.storageKeys.asideWidth, String(appliedWidth));
+  }
+
+  resetAsideWidth() {
+    if (!this.layout || !this.aside) return;
+    document.documentElement.style.removeProperty("--aside-width");
+    this.removeStorage(this.storageKeys.asideWidth);
+    this.asideHasCustomWidth = false;
+    this.currentAsideWidth = this.getDefaultAsideWidth();
+    this.syncAsideResizerAria(this.currentAsideWidth);
   }
 
   initAsideToggle() {
@@ -115,6 +343,15 @@ class PreviewPanel {
         this.aside.setAttribute("inert", "");
       } else {
         this.aside.removeAttribute("inert");
+      }
+    }
+
+    if (this.resizer) {
+      this.resizer.tabIndex = hidden ? -1 : 0;
+      if (hidden) {
+        this.resizer.setAttribute("aria-hidden", "true");
+      } else {
+        this.resizer.removeAttribute("aria-hidden");
       }
     }
 

@@ -5,6 +5,10 @@
    已移除旧的全局 box-shadow 归零规则，浮层阴影不再被屏蔽。
    ========================================================================== */
 
+:root {
+  --aside-width: clamp(420px, 32vw, 560px);
+}
+
 html,
 body {
   margin: 0;
@@ -1345,9 +1349,101 @@ a.config-nav-item {
   transform: translateY(0.5px);
 }
 
+/* ==================== 右侧栏宽度拖动手柄 ==================== */
+.aside-resizer {
+  position: relative;
+  z-index: 50;
+  flex: 0 0 0;
+  width: 0;
+  align-self: stretch;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.aside-resizer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  width: 12px;
+  cursor: col-resize;
+}
+
+.aside-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  pointer-events: none;
+  background-color: transparent;
+  transform: translateX(-50%);
+  transition: background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.aside-resizer:hover::after {
+  background-color: #3f3f3f;
+}
+
+.aside-resizer:focus-visible::after,
+.aside-resizer.is-dragging::after {
+  background-color: #000000;
+}
+
+.aside-resizer-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--w10-color-text-primary, #ffffff);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.94);
+  transition:
+    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    transform var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.aside-resizer-handle svg {
+  display: block;
+}
+
+.aside-resizer:focus-visible .aside-resizer-handle,
+.aside-resizer.is-dragging .aside-resizer-handle {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.aside-resizer:focus-visible {
+  outline: none;
+}
+
+.config-layout.aside-hidden .aside-resizer,
+.aside-init-hidden .aside-resizer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.config-layout.aside-resizing .config-aside {
+  transition: none;
+}
+
+.config-layout.aside-resizing .preview-frame {
+  pointer-events: none;
+}
+
+html.aside-resizing,
+html.aside-resizing * {
+  cursor: col-resize !important;
+}
+
 /* ==================== 右侧预览与状态栏 ==================== */
 .config-aside {
-  --aside-width: clamp(380px, 30vw, 500px);
   flex: 0 0 auto;
   width: var(--aside-width);
   min-width: 0;
@@ -1678,7 +1774,8 @@ a.config-nav-item {
 
 /* 窄窗口下保持可用：顶栏标题可截断 */
 @media (max-width: 1200px) {
-  .config-aside {
+  .config-aside,
+  .aside-resizer {
     display: none;
   }
 
@@ -1693,7 +1790,9 @@ a.config-nav-item {
 
 @media (prefers-reduced-motion: reduce) {
   .config-aside,
-  .config-aside-inner {
+  .config-aside-inner,
+  .aside-resizer-handle,
+  .aside-resizer::after {
     transition-duration: 0.01ms;
   }
 }

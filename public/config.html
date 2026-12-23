@@ -18,10 +18,15 @@
     <link rel="stylesheet" href="/css/w10/bridge.css">
     <link rel="stylesheet" href="/css/config.css">
     <script>
-        // 首帧前恢复右侧栏折叠与左侧导航固定状态，避免加载时闪烁或误播动画
+        // 首帧前恢复右侧栏折叠、宽度与左侧导航固定状态，避免加载时闪烁或误播动画
         try {
             if (window.localStorage.getItem("obs.config.asideHidden") === "1") {
                 document.documentElement.classList.add("aside-init-hidden");
+            }
+            const storedAsideWidth = Number(window.localStorage.getItem("obs.config.asideWidth"));
+            if (Number.isFinite(storedAsideWidth) && storedAsideWidth > 0) {
+                const clampedAsideWidth = Math.min(960, Math.max(320, storedAsideWidth));
+                document.documentElement.style.setProperty("--aside-width", clampedAsideWidth + "px");
             }
             if (window.localStorage.getItem("obs.config.navPinned") === "1") {
                 document.documentElement.classList.add("nav-init-pinned");
@@ -636,6 +641,15 @@
                 </div>
             </div>
 
+        </div>
+
+        <!-- 右侧栏宽度拖动手柄 -->
+        <div class="aside-resizer" id="aside-resizer" role="separator" aria-orientation="vertical" aria-label="调整右侧栏宽度" aria-controls="config-aside" aria-valuemin="320" aria-valuemax="960" aria-valuenow="460" tabindex="0">
+            <span class="aside-resizer-handle" aria-hidden="true">
+                <svg width="14" height="22" viewBox="0 0 14 22" fill="none" focusable="false">
+                    <path d="M5 2V20M9 2V20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </span>
         </div>
 
         <!-- 右侧预览与状态栏 -->
