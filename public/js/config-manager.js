@@ -66,36 +66,51 @@ class ConfigManager {
 
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", () => {
-        this.setupUI();
+        void this.setupUI();
       });
     } else {
-      this.setupUI();
+      await this.setupUI();
     }
   }
 
-  setupUI() {
-    if (typeof PageRouter !== "undefined") {
-      this.pageRouter = new PageRouter();
-      this.pageRouter.init();
+  revealConfigUI() {
+    if (window.__configRevealTimer) {
+      window.clearTimeout(window.__configRevealTimer);
+      window.__configRevealTimer = null;
     }
-    const eventBinder = new EventBinder(this);
-    this.iconPicker = eventBinder.iconPicker;
-    eventBinder.bindConfigEvents();
-    eventBinder.bindProfileEvents();
-    if (typeof WidgetsConfigUI !== "undefined") {
-      this.widgetsUI = new WidgetsConfigUI(this);
-      this.widgetsUI.init();
+    document.documentElement.classList.remove("config-pending");
+  }
+
+  async setupUI() {
+    try {
+      if (typeof PageRouter !== "undefined") {
+        this.pageRouter = new PageRouter();
+        this.pageRouter.init();
+      }
+      const eventBinder = new EventBinder(this);
+      this.iconPicker = eventBinder.iconPicker;
+      eventBinder.bindConfigEvents();
+      eventBinder.bindProfileEvents();
+      if (typeof WidgetsConfigUI !== "undefined") {
+        this.widgetsUI = new WidgetsConfigUI(this);
+        this.widgetsUI.init();
+      }
+      this.syncUIFromConfig();
+      ConfigApplier.applyConfig(this.config);
+      this.initConfigShortcut();
+      window.addEventListener("pagehide", () => this.flushOnPageClose());
+      await Promise.allSettled([
+        this.loadProfileList(),
+        this.loadAppVersion(),
+      ]);
+      if (typeof PreviewPanel !== "undefined") {
+        this.previewPanel = new PreviewPanel(this);
+        this.previewPanel.init();
+      }
+    } finally {
+      this.revealConfigUI();
     }
-    if (typeof PreviewPanel !== "undefined") {
-      this.previewPanel = new PreviewPanel(this);
-      this.previewPanel.init();
-    }
-    ConfigApplier.applyConfig(this.config);
-    this.initConfigShortcut();
-    window.addEventListener("pagehide", () => this.flushOnPageClose());
     this.checkFirstLaunch();
-    this.loadProfileList();
-    this.loadAppVersion();
     if (this.loadFailed) {
       this.notificationManager.showSaveNotification(
         false,

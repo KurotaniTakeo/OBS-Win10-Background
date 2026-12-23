@@ -137,10 +137,21 @@ html.aside-init-hidden #btn-copy-url {
     margin-right var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
-.config-nav.expanded {
+.config-nav.expanded,
+html.nav-init-pinned .config-nav {
   width: 220px;
   min-width: 220px;
   scrollbar-width: thin;
+}
+
+html.nav-init-pinned .config-nav .config-nav-item {
+  gap: 12px;
+}
+
+html.nav-init-pinned .config-nav .config-nav-item .nav-text {
+  width: auto;
+  overflow: visible;
+  opacity: 1;
 }
 
 /* 悬停展开：宽度增加的同时用负右边距抵消占位，覆盖在主体内容上方而不挤压布局 */
@@ -1704,7 +1715,8 @@ a.config-nav-item {
     padding: 20px 16px 64px 16px;
   }
 
-  .config-nav.expanded {
+  .config-nav.expanded,
+  html.nav-init-pinned .config-nav {
     width: 168px;
     min-width: 168px;
   }

@@ -1,20 +1,36 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-w10-theme="dark">
+<html lang="zh-CN" data-w10-theme="dark" class="config-pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>配置 - OBS Windows 10 Background</title>
+    <style>
+        html.config-pending,
+        html.config-pending body {
+            background-color: #111111;
+        }
+        html.config-pending body {
+            visibility: hidden;
+        }
+    </style>
     <link rel="stylesheet" href="/css/w10/tokens.css">
     <link rel="stylesheet" href="/css/w10/components.css">
     <link rel="stylesheet" href="/css/w10/bridge.css">
     <link rel="stylesheet" href="/css/config.css">
     <script>
-        // 首帧前恢复右侧栏折叠状态，避免加载时闪烁或误播动画
+        // 首帧前恢复右侧栏折叠与左侧导航固定状态，避免加载时闪烁或误播动画
         try {
             if (window.localStorage.getItem("obs.config.asideHidden") === "1") {
                 document.documentElement.classList.add("aside-init-hidden");
             }
+            if (window.localStorage.getItem("obs.config.navPinned") === "1") {
+                document.documentElement.classList.add("nav-init-pinned");
+            }
         } catch (error) {}
+        // 初始化异常或接口长时间无响应时，保底放行页面显示默认配置
+        window.__configRevealTimer = window.setTimeout(function () {
+            document.documentElement.classList.remove("config-pending");
+        }, 6000);
     </script>
     <style>
         @font-face {

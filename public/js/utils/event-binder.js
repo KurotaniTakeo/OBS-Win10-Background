@@ -340,8 +340,25 @@ class EventBinder {
     const expandIcon = "\uE76C";
     const collapseIcon = "\uE76B";
     const pinIcon = "\uE718";
+    const storageKey = "obs.config.navPinned";
 
-    let pinned = false;
+    const readPinned = () => {
+      try {
+        return window.localStorage.getItem(storageKey) === "1";
+      } catch (error) {
+        return false;
+      }
+    };
+
+    const persistPinned = (value) => {
+      try {
+        window.localStorage.setItem(storageKey, value ? "1" : "0");
+      } catch (error) {
+        // 浏览器禁用本地存储时仅保留当前页面状态
+      }
+    };
+
+    let pinned = readPinned();
     let hovered = false;
     let hoverTimer = null;
 
@@ -400,10 +417,12 @@ class EventBinder {
         // 悬停展开状态下点击按钮同样视为固定展开
         pinned = true;
       }
+      persistPinned(pinned);
       render();
     });
 
     render();
+    document.documentElement.classList.remove("nav-init-pinned");
   }
 
   bindAboutButtons() {
