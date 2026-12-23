@@ -34,7 +34,7 @@ class EventBinder {
     if (fontFamilyInput) {
       fontFamilyInput.value =
         this.configManager.config.fontFamily ||
-        "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif";
+        "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif";
       fontFamilyInput.addEventListener("change", (e) => {
         this.configManager.config.fontFamily = e.target.value;
         ConfigApplier.applyConfig(this.configManager.config);

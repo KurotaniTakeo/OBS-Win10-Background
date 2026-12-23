@@ -8,18 +8,18 @@
   var log = ObsLog.scope("scene");
   const DEFAULT_CONFIG = {
     fontFamily:
-      "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+      "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
     themeColor: "#006eca",
     sidebarBgColor: "#1a1a1a",
     showSidebarGlow: true,
     showTitleBar: true,
-    showFooterBar: true,
+    showFooterBar: false,
     showLogoIcon: true,
     showNavIcons: true,
     showBottomIcon: true,
     enableTitleBarFont: true,
     logoIcon: "",
-    navIconsBlack: "",
+    navIconsBlack: "&#xE7FC;,&#xE790;,&#xF1AD;",
     navActiveIndex: 0,
     bottomIcon: "",
     windowTitle: "OBS Windows 10 Background",

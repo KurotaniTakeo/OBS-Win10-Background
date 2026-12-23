@@ -60,8 +60,8 @@
       maxVisible: 6,
       pageDuration: 8,
       anchor: "top-right",
-      marginX: 40,
-      marginY: 40,
+      marginX: 20,
+      marginY: 20,
       scale: 1,
       backgroundOpacity: 100,
     };
@@ -80,10 +80,10 @@
         next: true,
       },
       anchor: "bottom-left",
-      marginX: 40,
-      marginY: 40,
+      marginX: 20,
+      marginY: 20,
       scale: 1,
-      backgroundOpacity: 100,
+      backgroundOpacity: 70,
       expandedBackgroundOpacity: 100,
     };
   }

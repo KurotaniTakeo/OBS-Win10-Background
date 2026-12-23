@@ -119,7 +119,13 @@ class W10Select {
       "</svg>" +
       "</span>";
 
-    this.wrapper.appendChild(trigger);
+    // 紧跟原生 select 插入，避免带说明文本的设置项被追加到整段末尾后
+    // 出现“说明文字在控件上方且间距过小”的错位。
+    if (native.nextSibling) {
+      this.wrapper.insertBefore(trigger, native.nextSibling);
+    } else {
+      this.wrapper.appendChild(trigger);
+    }
     this.trigger = trigger;
     this.valueEl = trigger.querySelector(".w10-select__value");
 
