@@ -375,24 +375,19 @@ class WidgetsConfigUI {
       });
     }
 
-    ["prev", "play", "next"].forEach((key) => {
-      const checkbox = document.getElementById(
-        "checkbox-widget-np-control-" + key,
-      );
-      if (!checkbox) return;
-      checkbox.addEventListener("change", () => {
+    const controlsToggle = document.getElementById("toggle-widget-np-controls");
+    if (controlsToggle) {
+      controlsToggle.addEventListener("click", (event) => {
+        event.preventDefault();
         const normalized = WidgetUtils.normalizeNowPlayingWidget({
           ...np(),
-          controls: {
-            ...np().controls,
-            [key]: checkbox.checked,
-          },
+          showControls: !np().showControls,
         });
         this.widgets.nowPlaying = normalized;
-        this.setCheckbox(checkbox.id, normalized.controls[key]);
+        this.setToggle("toggle-widget-np-controls", normalized.showControls);
         this.commit();
       });
-    });
+    }
 
     this.bindNowPlayingNumberField("widget-np-scale", "scale");
     this.bindNowPlayingNumberField("widget-np-margin-x", "marginX");
@@ -807,9 +802,7 @@ class WidgetsConfigUI {
     this.setToggle("toggle-widget-now-playing", np.enabled);
     setValue("widget-np-mode", np.mode);
     setValue("widget-np-duration", np.popupDuration);
-    this.setCheckbox("checkbox-widget-np-control-prev", np.controls.prev);
-    this.setCheckbox("checkbox-widget-np-control-play", np.controls.play);
-    this.setCheckbox("checkbox-widget-np-control-next", np.controls.next);
+    this.setToggle("toggle-widget-np-controls", np.showControls);
     setValue("widget-np-anchor", np.anchor);
     setValue("widget-np-scale", np.scale);
     setValue("widget-np-margin-x", np.marginX);

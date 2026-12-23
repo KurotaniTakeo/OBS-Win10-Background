@@ -2023,11 +2023,3 @@ a.config-nav-item {
   gap: 6px 16px;
   margin-bottom: 2px;
 }
-
-/* ========== Now Playing 播放器按钮选项 ========== */
-.np-control-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 24px;
-  margin-top: 4px;
-}

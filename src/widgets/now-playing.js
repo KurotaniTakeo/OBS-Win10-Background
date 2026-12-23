@@ -13,7 +13,7 @@ const { createLogger } = require("../utils/logger");
 
 const log = createLogger("widgets");
 const RESTART_DELAY_MS = 2000;
-const MAX_ARTWORK_ENTRIES = 4;
+const MAX_ARTWORK_ENTRIES = 8;
 const INACTIVE_STATUSES = new Set(["Stopped", "Closed"]);
 
 function createHash(text) {
@@ -150,10 +150,32 @@ class NowPlayingService {
     return this.state;
   }
 
+  rememberArtwork(id, entry) {
+    const key = String(id || "").toLowerCase();
+    if (!key) return;
+    if (this.artwork.has(key)) this.artwork.delete(key);
+    this.artwork.set(key, entry);
+    while (this.artwork.size > MAX_ARTWORK_ENTRIES) {
+      const oldestKey = this.artwork.keys().next().value;
+      this.artwork.delete(oldestKey);
+    }
+  }
+
+  touchArtwork(id) {
+    const key = String(id || "").toLowerCase();
+    if (!this.artwork.has(key)) return;
+    const entry = this.artwork.get(key);
+    this.artwork.delete(key);
+    this.artwork.set(key, entry);
+  }
+
   getArtwork(id) {
     const key = String(id || "").toLowerCase();
     if (!/^[a-f0-9]{40}$/.test(key)) return null;
-    return this.artwork.get(key) || null;
+    const entry = this.artwork.get(key);
+    if (!entry) return null;
+    this.touchArtwork(key);
+    return entry;
   }
 
   start() {
@@ -326,15 +348,12 @@ class NowPlayingService {
       const buffer = Buffer.from(String(message.artworkData), "base64");
       if (buffer.length > 0) {
         const mime = normalizeMime(message.artworkMime, buffer);
-        this.artwork.set(incomingArtworkId, { buffer, mime });
-        while (this.artwork.size > MAX_ARTWORK_ENTRIES) {
-          const oldestKey = this.artwork.keys().next().value;
-          this.artwork.delete(oldestKey);
-        }
+        this.rememberArtwork(incomingArtworkId, { buffer, mime });
       }
     }
     if (incomingArtworkId && this.artwork.has(incomingArtworkId)) {
       artworkId = incomingArtworkId;
+      this.touchArtwork(incomingArtworkId);
     }
 
     const nextState = {
@@ -380,13 +399,10 @@ class NowPlayingService {
       const buffer = snapshot.artwork.buffer;
       if (Buffer.isBuffer(buffer) && buffer.length > 0) {
         const mime = normalizeMime(snapshot.artwork.mime, buffer);
-        this.artwork.set(artworkId, { buffer, mime });
-        while (this.artwork.size > MAX_ARTWORK_ENTRIES) {
-          const oldestKey = this.artwork.keys().next().value;
-          this.artwork.delete(oldestKey);
-        }
+        this.rememberArtwork(artworkId, { buffer, mime });
       }
     }
+    if (this.artwork.has(artworkId)) this.touchArtwork(artworkId);
 
     const nextState = {
       available: true,
@@ -440,7 +456,11 @@ class NowPlayingService {
     });
     if (signature === this.signature) return;
     this.signature = signature;
+    const previousArtworkUrl = this.state ? this.state.artworkUrl : null;
     this.state = Object.assign({}, nextState, { updatedAt: Date.now() });
+    if (this.state.artworkUrl !== previousArtworkUrl) {
+      log.debug("Now Playing 封面已更新:", this.state.artworkUrl || "无封面");
+    }
     this.emitChange(this.state);
   }
 

@@ -71,6 +71,7 @@
       enabled: false,
       mode: "popup",
       popupDuration: 8,
+      showControls: true,
       controls: {
         prev: true,
         play: true,
@@ -183,6 +184,14 @@
         100,
       ),
     );
+    var legacyControls = normalizeNowPlayingControls(
+      source.controls,
+      defaults.controls,
+    );
+    var legacyAnyVisible =
+      legacyControls.prev || legacyControls.play || legacyControls.next;
+    var showControls = normalizeBoolean(source.showControls, legacyAnyVisible);
+
     return {
       enabled: normalizeBoolean(source.enabled, defaults.enabled),
       mode:
@@ -192,7 +201,12 @@
       popupDuration: Math.round(
         clampNumber(source.popupDuration, defaults.popupDuration, 2, 30),
       ),
-      controls: normalizeNowPlayingControls(source.controls, defaults.controls),
+      showControls: showControls,
+      controls: {
+        prev: showControls,
+        play: showControls,
+        next: showControls,
+      },
       anchor: normalizeAnchor(source.anchor, defaults.anchor),
       marginX: Math.round(
         clampNumber(source.marginX, defaults.marginX, 0, 240),

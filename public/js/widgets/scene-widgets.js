@@ -182,6 +182,10 @@
       (expandedOpacity / 100).toFixed(2),
     );
     element.style.setProperty(
+      "--np-artwork-opacity-mini",
+      (miniOpacity / 100).toFixed(2),
+    );
+    element.style.setProperty(
       "--np-shadow-opacity-mini",
       ((miniOpacity / 100) * 0.45).toFixed(3),
     );
@@ -746,11 +750,15 @@
   function settleArtwork(img, fallback, url) {
     if (!img || !fallback) return;
     var hasArtwork = typeof url === "string" && url.length > 0;
+    var token = (img._artworkRequestToken || 0) + 1;
+    img._artworkRequestToken = token;
     img.onload = function () {
+      if (img._artworkRequestToken !== token) return;
       img.hidden = false;
       fallback.hidden = true;
     };
     img.onerror = function () {
+      if (img._artworkRequestToken !== token) return;
       img.hidden = true;
       fallback.hidden = false;
     };
@@ -774,16 +782,16 @@
   }
 
   function applyNowPlayingControls(config) {
-    var controls = (config && config.controls) || {};
-    var showPrev = controls.prev !== false;
-    var showPlay = controls.play !== false;
-    var showNext = controls.next !== false;
-    if (els.npControlPrev) els.npControlPrev.hidden = !showPrev;
-    if (els.npPlayIcon) els.npPlayIcon.hidden = !showPlay;
-    if (els.npControlNext) els.npControlNext.hidden = !showNext;
-    if (els.npControls) {
-      els.npControls.hidden = !(showPrev || showPlay || showNext);
+    var showControls = true;
+    if (config && typeof config.showControls === "boolean") {
+      showControls = config.showControls;
+    } else if (config && config.controls) {
+      showControls =
+        config.controls.prev !== false ||
+        config.controls.play !== false ||
+        config.controls.next !== false;
     }
+    if (els.npControls) els.npControls.hidden = !showControls;
   }
 
   function stopMarquee() {

@@ -476,25 +476,13 @@
                     </div>
 
                     <div class="config-section">
-                        <div class="config-label">播放器按钮</div>
-                        <div class="np-control-options">
-                            <label class="w10-checkbox w10-checkbox--motion" id="label-widget-np-control-prev">
-                                <input type="checkbox" class="w10-checkbox__input" id="checkbox-widget-np-control-prev" checked>
-                                <span class="w10-checkbox__box" aria-hidden="true"></span>
-                                <span>上一首</span>
-                            </label>
-                            <label class="w10-checkbox w10-checkbox--motion" id="label-widget-np-control-play">
-                                <input type="checkbox" class="w10-checkbox__input" id="checkbox-widget-np-control-play" checked>
-                                <span class="w10-checkbox__box" aria-hidden="true"></span>
-                                <span>播放 / 暂停</span>
-                            </label>
-                            <label class="w10-checkbox w10-checkbox--motion" id="label-widget-np-control-next">
-                                <input type="checkbox" class="w10-checkbox__input" id="checkbox-widget-np-control-next" checked>
-                                <span class="w10-checkbox__box" aria-hidden="true"></span>
-                                <span>下一首</span>
-                            </label>
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>显示播放器按钮</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-np-controls" aria-pressed="true" aria-label="显示播放器按钮"></button>
+                            </div>
                         </div>
-                        <div class="config-hint">同时作用于迷你条与展开卡片；按钮仅作视觉展示，不控制播放器。</div>
+                        <div class="config-hint">统一控制上一首、播放 / 暂停与下一首按钮，同时作用于迷你条与展开卡片；按钮仅作视觉展示，不控制播放器。</div>
                     </div>
 
                     <div class="config-section" id="widget-np-duration-section">
@@ -515,13 +503,13 @@
                     <div class="config-section">
                         <div class="config-label">迷你条背景不透明度（%）</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-opacity" min="0" max="100" step="1" value="100" aria-label="迷你条背景不透明度（%）">
-                        <div class="config-hint">收起为迷你条或仅显示迷你条时生效，文字、控件和专辑封面保持不透明。</div>
+                        <div class="config-hint">收起为迷你条或仅显示迷你条时生效，专辑封面同步呈半透明；文字与控件保持不透明。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">展开卡片背景不透明度（%）</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-expanded-opacity" min="0" max="100" step="1" value="100" aria-label="展开卡片背景不透明度（%）">
-                        <div class="config-hint">展开或常驻卡片时生效，设为 100 即为不透明。</div>
+                        <div class="config-hint">展开或常驻卡片时生效，设为 100 即为不透明；专辑封面在展开态保持不透明，并在状态切换时同步过渡。</div>
                     </div>
 
                     <div class="config-section">

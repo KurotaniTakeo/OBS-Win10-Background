@@ -192,10 +192,14 @@ $manager = $null
 $lastTrackKey = $null
 $lastArtworkId = $null
 $lastArtworkMime = ""
-$lastArtworkResolved = $false
-$lastArtworkError = $null
+$lastArtworkErrorMessage = $null
+$lastArtworkReadAt = $null
+$trackChangedAt = $null
 $lastError = $null
 $loopCount = 0
+$artworkSettleWindowMs = 6000
+$artworkSettleIntervalMs = 700
+$artworkSteadyIntervalMs = 2800
 
 while ($true) {
     $loopCount += 1
@@ -234,50 +238,62 @@ while ($true) {
         }
 
         $trackKey = $appId + [char]1 + $title + [char]1 + $artist + [char]1 + $album
+        $now = Get-Date
         if ($trackKey -ne $lastTrackKey) {
             $lastTrackKey = $trackKey
             $lastArtworkId = $null
             $lastArtworkMime = ""
-            $lastArtworkResolved = $false
-            $lastArtworkError = $null
+            $lastArtworkErrorMessage = $null
+            $lastArtworkReadAt = $null
+            $trackChangedAt = $now
         }
 
-        $artworkId = $null
-        $artworkMime = $null
+        $artworkId = $lastArtworkId
+        $artworkMime = $lastArtworkMime
         $artworkData = $null
         if ($null -ne $thumbnail) {
-            if (-not $lastArtworkResolved) {
+            # Re-read the thumbnail after the first success so late or stale
+            # artwork settles while the same track is playing. Encode base64
+            # only when the content hash actually changes.
+            $readIntervalMs = 0
+            if (-not [string]::IsNullOrEmpty($lastArtworkId)) {
+                $trackAgeMs = ($now - $trackChangedAt).TotalMilliseconds
+                if ($trackAgeMs -lt $artworkSettleWindowMs) {
+                    $readIntervalMs = $artworkSettleIntervalMs
+                } else {
+                    $readIntervalMs = $artworkSteadyIntervalMs
+                }
+            }
+            $shouldRead = ($null -eq $lastArtworkReadAt) -or
+                (($now - $lastArtworkReadAt).TotalMilliseconds -ge $readIntervalMs)
+            if ($shouldRead) {
+                $lastArtworkReadAt = $now
                 try {
                     $art = Read-Thumbnail $thumbnail
                     if ($null -ne $art) {
                         $currentArtworkId = [string]$art.id
                         $currentArtworkMime = [string]$art.mime
                         if ($currentArtworkId -ne $lastArtworkId) {
-                            # Only encode base64 when the artwork actually changes.
                             $artworkData = [Convert]::ToBase64String([byte[]]$art.bytes)
                             $lastArtworkId = $currentArtworkId
                         }
                         $lastArtworkMime = $currentArtworkMime
-                        $lastArtworkResolved = $true
-                        $lastArtworkError = $null
+                        $lastArtworkErrorMessage = $null
                     }
                 } catch {
                     $artworkError = [string]$_.Exception.Message
-                    if ($artworkError -ne $lastArtworkError) {
+                    if ($artworkError -ne $lastArtworkErrorMessage) {
                         Write-JsonLine @{ type = "diagnostic"; message = "artwork: " + $artworkError }
-                        $lastArtworkError = $artworkError
+                        $lastArtworkErrorMessage = $artworkError
                     }
                 }
-            }
-            if ($lastArtworkResolved) {
                 $artworkId = $lastArtworkId
                 $artworkMime = $lastArtworkMime
             }
         } else {
-            $lastArtworkId = $null
-            $lastArtworkMime = ""
-            $lastArtworkResolved = $false
-            $lastArtworkError = $null
+            # Keep the last valid artwork on transient nulls during the same
+            # track, but retry immediately once a thumbnail reappears.
+            $lastArtworkReadAt = $null
         }
 
         Write-JsonLine @{
