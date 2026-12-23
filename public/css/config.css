@@ -211,6 +211,11 @@ html.aside-init-hidden #btn-copy-url {
   box-sizing: border-box;
 }
 
+a.config-nav-item {
+  text-decoration: none;
+  cursor: pointer;
+}
+
 .config-nav-item .nav-icon {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 20px;

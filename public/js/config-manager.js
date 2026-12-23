@@ -74,6 +74,10 @@ class ConfigManager {
   }
 
   setupUI() {
+    if (typeof PageRouter !== "undefined") {
+      this.pageRouter = new PageRouter();
+      this.pageRouter.init();
+    }
     const eventBinder = new EventBinder(this);
     this.iconPicker = eventBinder.iconPicker;
     eventBinder.bindConfigEvents();

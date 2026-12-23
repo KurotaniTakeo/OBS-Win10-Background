@@ -86,7 +86,7 @@ npm start
 
 ## 自定义
 
-所有自定义操作均通过配置页面完成。启动服务器后浏览器会自动打开配置页，也可以手动访问 `http://localhost:18080/config`。
+所有自定义操作均通过配置页面完成。启动服务器后浏览器会自动打开配置页，也可以手动访问 `http://localhost:18080/config`。各设置页支持独立 URL，可直接访问或刷新，例如 `/config/appearance`、`/config/sidebar`、`/config/titlebar`、`/config/widgets/todo`、`/config/widgets/now-playing` 和 `/config/about`。
 
 ### 全局外观
 
@@ -125,7 +125,7 @@ npm start
 
 **Q: 配置页面和 OBS 中显示的页面有什么区别？**
 
-A: `/config` 是配置页面，用于编辑外观设置；`/`（根路径）是 OBS 浏览器源使用的场景页面，只显示背景效果，不显示配置面板。
+A: `/config` 及 `/config/<设置页>` 是配置页面，用于编辑外观设置；`/`（根路径）是 OBS 浏览器源使用的场景页面，只显示背景效果，不显示配置面板。
 
 **Q: 如何在 Mac/Linux 上使用？**
 

@@ -278,8 +278,8 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // /config 路由 → 配置页面
-  if (pathname === "/config") {
+  // /config 及设置页子路由 → 配置页面
+  if (pathname === "/config" || pathname.startsWith("/config/")) {
     const configHtml = path.join(ROOT_DIR, "public", "config.html");
     if (fs.existsSync(configHtml)) {
       try {

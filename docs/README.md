@@ -27,7 +27,8 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 
 ### 3. 页面说明
 
-- `/config`：配置页面，用于编辑外观设置
+- `/config`：配置页面，默认进入全局外观设置
+- `/config/appearance`、`/config/sidebar`、`/config/titlebar`、`/config/widgets/todo`、`/config/widgets/now-playing`、`/config/about`：各设置页的独立 URL
 - `/`：场景页面，供 OBS 浏览器源使用，只显示背景效果
 
 ## 配置页面
@@ -133,7 +134,7 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 
 ### 配置页面和 OBS 中显示的页面有什么区别？
 
-`/config` 是配置页面，用于编辑外观设置；`/` 是 OBS 浏览器源使用的场景页面，只显示背景效果，不显示配置面板。
+`/config` 及 `/config/<设置页>` 是配置页面，用于编辑外观设置；`/` 是 OBS 浏览器源使用的场景页面，只显示背景效果，不显示配置面板。
 
 ### 如何在 Mac / Linux 上使用？
 

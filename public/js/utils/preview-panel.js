@@ -339,12 +339,8 @@ class PreviewPanel {
   /* ---------- 页面切换（关于页隐藏预览） ---------- */
 
   initPageAwareness() {
-    const navItems = Array.from(
-      document.querySelectorAll(".config-nav-item[data-page]"),
-    );
-    navItems.forEach((item) => {
-      item.addEventListener("click", () => this.updatePageAwareness());
-    });
+    this.handlePageChange = () => this.updatePageAwareness();
+    window.addEventListener("config:pagechange", this.handlePageChange);
     this.updatePageAwareness();
   }
 

@@ -4,10 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>配置 - OBS Windows 10 Background</title>
-    <link rel="stylesheet" href="css/w10/tokens.css">
-    <link rel="stylesheet" href="css/w10/components.css">
-    <link rel="stylesheet" href="css/w10/bridge.css">
-    <link rel="stylesheet" href="css/config.css">
+    <link rel="stylesheet" href="/css/w10/tokens.css">
+    <link rel="stylesheet" href="/css/w10/components.css">
+    <link rel="stylesheet" href="/css/w10/bridge.css">
+    <link rel="stylesheet" href="/css/config.css">
     <script>
         // 首帧前恢复右侧栏折叠状态，避免加载时闪烁或误播动画
         try {
@@ -58,37 +58,37 @@
                 <span class="nav-icon nav-toggle-icon" aria-hidden="true">&#xE76C;</span>
                 <span class="nav-text">展开导航栏</span>
             </button>
-            <button type="button" class="config-nav-item active" data-page="page-appearance" aria-label="全局外观">
+            <a class="config-nav-item active" href="/config/appearance" data-route="appearance" data-page="page-appearance" aria-label="全局外观">
                 <span class="nav-icon" aria-hidden="true">&#xE2B1;</span>
                 <span class="nav-text">全局外观</span>
-            </button>
-            <button type="button" class="config-nav-item" data-page="page-sidebar" aria-label="侧栏设置">
+            </a>
+            <a class="config-nav-item" href="/config/sidebar" data-route="sidebar" data-page="page-sidebar" aria-label="侧栏设置">
                 <span class="nav-icon" aria-hidden="true">&#xEA49;</span>
                 <span class="nav-text">侧栏设置</span>
-            </button>
-            <button type="button" class="config-nav-item" data-page="page-titlebar" aria-label="标题栏设置">
+            </a>
+            <a class="config-nav-item" href="/config/titlebar" data-route="titlebar" data-page="page-titlebar" aria-label="标题栏设置">
                 <span class="nav-icon" aria-hidden="true">&#xE737;</span>
                 <span class="nav-text">标题栏设置</span>
-            </button>
+            </a>
             <button type="button" class="config-nav-item config-nav-group-toggle is-open" id="nav-widgets-toggle" aria-expanded="true" aria-controls="widgets-subnav" aria-label="小组件">
                 <span class="nav-icon" aria-hidden="true">&#xE71D;</span>
                 <span class="nav-text">小组件</span>
                 <span class="nav-chevron" aria-hidden="true">&#xE70D;</span>
             </button>
             <div class="config-nav-subnav" id="widgets-subnav">
-                <button type="button" class="config-nav-item config-nav-subitem" data-page="page-widget-todo" aria-label="Todolist 计划清单">
+                <a class="config-nav-item config-nav-subitem" href="/config/widgets/todo" data-route="widget-todo" data-page="page-widget-todo" aria-label="Todolist 计划清单">
                     <span class="nav-icon" aria-hidden="true">&#xE73A;</span>
                     <span class="nav-text">Todolist</span>
-                </button>
-                <button type="button" class="config-nav-item config-nav-subitem" data-page="page-widget-now-playing" aria-label="Now Playing 正在播放">
+                </a>
+                <a class="config-nav-item config-nav-subitem" href="/config/widgets/now-playing" data-route="widget-now-playing" data-page="page-widget-now-playing" aria-label="Now Playing 正在播放">
                     <span class="nav-icon" aria-hidden="true">&#xE8D6;</span>
                     <span class="nav-text">Now Playing</span>
-                </button>
+                </a>
             </div>
-            <button type="button" class="config-nav-item" data-page="page-about" aria-label="关于">
+            <a class="config-nav-item" href="/config/about" data-route="about" data-page="page-about" aria-label="关于">
                 <span class="nav-icon" aria-hidden="true">&#xE946;</span>
                 <span class="nav-text">关于</span>
-            </button>
+            </a>
         </nav>
 
         <!-- 右侧内容区 -->
@@ -718,21 +718,22 @@
     </div>
 
     <!-- 按正确的依赖顺序加载所有脚本模块 -->
-    <script src="js/utils/w10-popup.js"></script>
-    <script src="js/utils/w10-tooltip.js"></script>
-    <script src="js/utils/w10-select.js"></script>
-    <script src="js/utils/w10-number-input.js"></script>
-    <script src="js/utils/color-utils.js"></script>
-    <script src="js/utils/widget-utils.js"></script>
-    <script src="js/utils/w10-color-picker.js"></script>
-    <script src="js/utils/notification-manager.js"></script>
-    <script src="js/utils/dialog-manager.js"></script>
-    <script src="js/utils/api-service.js"></script>
-    <script src="js/utils/config-applier.js"></script>
-    <script src="js/utils/icon-picker.js"></script>
-    <script src="js/utils/event-binder.js"></script>
-    <script src="js/utils/preview-panel.js"></script>
-    <script src="js/widgets-config.js"></script>
-    <script src="js/config-manager.js"></script>
+    <script src="/js/utils/w10-popup.js"></script>
+    <script src="/js/utils/w10-tooltip.js"></script>
+    <script src="/js/utils/w10-select.js"></script>
+    <script src="/js/utils/w10-number-input.js"></script>
+    <script src="/js/utils/color-utils.js"></script>
+    <script src="/js/utils/widget-utils.js"></script>
+    <script src="/js/utils/w10-color-picker.js"></script>
+    <script src="/js/utils/notification-manager.js"></script>
+    <script src="/js/utils/dialog-manager.js"></script>
+    <script src="/js/utils/api-service.js"></script>
+    <script src="/js/utils/config-applier.js"></script>
+    <script src="/js/utils/icon-picker.js"></script>
+    <script src="/js/utils/page-router.js"></script>
+    <script src="/js/utils/event-binder.js"></script>
+    <script src="/js/utils/preview-panel.js"></script>
+    <script src="/js/widgets-config.js"></script>
+    <script src="/js/config-manager.js"></script>
 </body>
 </html>
