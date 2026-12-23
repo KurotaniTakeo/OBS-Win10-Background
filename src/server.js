@@ -22,6 +22,8 @@ const {
   handleDeleteProfile,
 } = require("./routes/config");
 const { handleStaticFile } = require("./middleware/static");
+const { NowPlayingService } = require("./widgets/now-playing");
+const { createWidgetRoutes } = require("./routes/widgets");
 const {
   handleCheckUpdate,
   handleApplyUpdate,
@@ -119,6 +121,10 @@ function scheduleServerRestart(server) {
     }, 1200);
   }, 800);
 }
+
+// 小组件服务（Now Playing 仅在 Windows 上启动 SMTC 桥接）
+const nowPlayingService = new NowPlayingService({ rootDir: ROOT_DIR });
+const widgetRoutes = createWidgetRoutes(nowPlayingService);
 
 // 创建HTTP服务器
 const server = http.createServer((req, res) => {
@@ -237,6 +243,25 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 小组件
+  if (pathname === "/api/widgets/events" && req.method === "GET") {
+    widgetRoutes.handleWidgetEvents(req, res);
+    return;
+  }
+
+  if (pathname === "/api/widgets/now-playing" && req.method === "GET") {
+    widgetRoutes.handleNowPlayingState(req, res);
+    return;
+  }
+
+  const artworkMatch = pathname.match(
+    /^\/api\/widgets\/now-playing\/artwork\/([a-f0-9]{40})$/i,
+  );
+  if (artworkMatch && req.method === "GET") {
+    widgetRoutes.handleNowPlayingArtwork(req, res, artworkMatch[1]);
+    return;
+  }
+
   if (pathname === "/config/") {
     res.writeHead(302, { Location: "/config" });
     res.end();
@@ -351,6 +376,24 @@ function startServer(port, attempt = 0) {
     process.exit(1);
   });
 }
+
+server.on("close", () => {
+  nowPlayingService.stop();
+});
+
+function stopWidgetServices() {
+  nowPlayingService.stop();
+}
+
+process.on("exit", stopWidgetServices);
+process.on("SIGINT", () => {
+  stopWidgetServices();
+  process.exit(0);
+});
+process.on("SIGTERM", () => {
+  stopWidgetServices();
+  process.exit(0);
+});
 
 // 启动开发模式文件监听（仅 --dev）
 if (DEV_MODE) {

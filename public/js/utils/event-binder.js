@@ -408,20 +408,50 @@ class EventBinder {
   }
 
   bindNavSwitching() {
+    const nav = document.getElementById("config-nav");
     const navItems = document.querySelectorAll(".config-nav-item[data-page]");
     const pages = document.querySelectorAll(".config-page");
+    const groupToggles = document.querySelectorAll(
+      ".config-nav-group-toggle[aria-controls]",
+    );
+
+    groupToggles.forEach((toggle) => {
+      const subnav = document.getElementById(toggle.getAttribute("aria-controls"));
+      if (!subnav) return;
+      toggle.addEventListener("click", () => {
+        const willOpen = subnav.hidden;
+        subnav.hidden = !willOpen;
+        toggle.classList.toggle("is-open", willOpen);
+        toggle.setAttribute("aria-expanded", String(willOpen));
+      });
+    });
 
     navItems.forEach((item) => {
       item.addEventListener("click", () => {
         const pageId = item.dataset.page;
 
-        navItems.forEach((n) => n.classList.remove("active"));
+        if (nav) {
+          nav
+            .querySelectorAll(".config-nav-item.active")
+            .forEach((n) => n.classList.remove("active"));
+        }
         pages.forEach((p) => p.classList.remove("active"));
 
         item.classList.add("active");
         const targetPage = document.getElementById(pageId);
         if (targetPage) {
           targetPage.classList.add("active");
+        }
+
+        // 二级菜单项激活时，同时高亮并展开所属分组
+        const subnav = item.closest(".config-nav-subnav");
+        if (subnav) {
+          const groupToggle = subnav.previousElementSibling;
+          if (groupToggle && groupToggle.classList.contains("config-nav-group-toggle")) {
+            subnav.hidden = false;
+            groupToggle.classList.add("active", "is-open");
+            groupToggle.setAttribute("aria-expanded", "true");
+          }
         }
       });
     });

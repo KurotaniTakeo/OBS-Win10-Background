@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OBS Windows 10 Background</title>
+    <link rel="stylesheet" href="css/w10/tokens.css">
+    <link rel="stylesheet" href="css/w10/components.css">
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/widgets.css">
     <style>
         /* Segoe MDL2 Assets 字体支持 */
         @font-face {
@@ -37,6 +40,9 @@
     <!-- 直播画面透明区域：坐标与尺寸由 scene-layout.js 计算，保持 16:9 -->
     <div class="live-area" id="live-area" aria-hidden="true"></div>
 
+    <!-- 直播画面上的小组件（透明度由 OBS 浏览器源保留） -->
+    <div class="widget-layer" id="widget-layer" aria-hidden="true"></div>
+
     <!-- 页面底部装饰条 -->
     <div class="footer-bar" id="footer-bar" aria-hidden="true"></div>
 
@@ -45,7 +51,9 @@
     <script src="js/scene-layout.js"></script>
     <!-- 2. 工具类（无依赖） -->
     <script src="js/utils/color-utils.js"></script>
+    <script src="js/utils/widget-utils.js"></script>
     <script src="js/utils/config-applier.js"></script>
+    <script src="js/widgets/scene-widgets.js"></script>
     <script src="js/scene-init.js"></script>
 </body>
 </html>

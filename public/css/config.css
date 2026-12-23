@@ -1717,3 +1717,194 @@ html.aside-init-hidden #btn-copy-url {
     transition-duration: 0.01ms;
   }
 }
+
+/* ========== 左侧导航：二级菜单（小组件） ========== */
+.config-nav-group-toggle {
+  cursor: pointer;
+}
+
+.config-nav-group-toggle .nav-chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0;
+  transform: rotate(-90deg);
+  transition:
+    transform var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    opacity 0.1s ease;
+}
+
+.config-nav.expanded .config-nav-group-toggle .nav-chevron {
+  opacity: 0.85;
+}
+
+.config-nav-group-toggle.is-open .nav-chevron {
+  transform: rotate(0deg);
+}
+
+.config-nav-subnav {
+  display: block;
+}
+
+.config-nav-subnav[hidden] {
+  display: none;
+}
+
+.config-nav:not(.expanded) .config-nav-subnav {
+  display: none;
+}
+
+.config-nav-subitem {
+  padding: 9px 18px 9px 46px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.config-nav-subitem .nav-icon {
+  width: 20px;
+  font-size: 16px;
+}
+
+.config-page .config-section[hidden] {
+  display: none;
+}
+
+/* ========== 小组件配置页 ========== */
+.widget-items-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.widget-items-heading .config-label {
+  margin-bottom: 0;
+}
+
+.widget-todo-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.widget-todo-empty {
+  padding: 18px 16px;
+  border: 1px dashed var(--w10-color-border-subtle, #4b4b4b);
+  color: var(--w10-color-text-secondary, #b0b0b0);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.widget-todo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+  background-color: rgba(255, 255, 255, 0.025);
+  transition:
+    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.widget-todo-row:hover {
+  background-color: rgba(255, 255, 255, 0.045);
+}
+
+.widget-todo-row.is-dragging {
+  opacity: 0.45;
+}
+
+.widget-todo-row.is-drag-over {
+  border-color: var(--w10-color-accent, #006eca);
+  box-shadow: inset 0 2px 0 var(--w10-color-accent, #006eca);
+}
+
+.widget-todo-handle {
+  flex-shrink: 0;
+  width: 20px;
+  color: var(--w10-color-text-secondary, #9d9d9d);
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
+  cursor: grab;
+}
+
+.widget-todo-row .w10-checkbox {
+  flex-shrink: 0;
+}
+
+.widget-todo-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0 !important;
+}
+
+.widget-todo-row-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.widget-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 14px;
+}
+
+.widget-icon-btn:disabled {
+  opacity: 0.35;
+}
+
+.widget-config-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.widget-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.widget-field .config-label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.widget-field .config-hint {
+  margin-top: 6px;
+}
+
+.widget-field--toggle {
+  display: flex;
+  align-items: flex-end;
+}
+
+.widget-field--toggle .config-label {
+  width: 100%;
+  margin-bottom: 0;
+}
+
+.widget-field--toggle .config-toggle {
+  min-height: 32px;
+}
+
+.config-hint--section {
+  margin-top: 8px;
+}
+
+/* 下拉菜单统一由 W10Select 增强，使用 components.css 中的 .w10-select 样式 */

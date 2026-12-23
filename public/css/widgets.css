@@ -1,0 +1,445 @@
+/* ==========================================================================
+   场景页小组件（Todolist / Now Playing）
+   直角、方角卡片与 Windows 10 控件观感；仅位于直播区域上层。
+   ========================================================================== */
+
+.widget-layer {
+  position: fixed;
+  left: var(--live-x);
+  top: var(--live-y);
+  width: var(--live-w);
+  height: var(--live-h);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.scene-widget {
+  position: absolute;
+  transform: scale(var(--widget-scale, 1));
+  transform-origin: top left;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.scene-widget[hidden] {
+  display: none;
+}
+
+.scene-widget[data-anchor="top-left"] {
+  top: calc(var(--widget-margin-y, 40px) * var(--scene-scale));
+  left: calc(var(--widget-margin-x, 40px) * var(--scene-scale));
+  transform-origin: top left;
+}
+
+.scene-widget[data-anchor="top-right"] {
+  top: calc(var(--widget-margin-y, 40px) * var(--scene-scale));
+  right: calc(var(--widget-margin-x, 40px) * var(--scene-scale));
+  transform-origin: top right;
+}
+
+.scene-widget[data-anchor="bottom-left"] {
+  bottom: calc(var(--widget-margin-y, 40px) * var(--scene-scale));
+  left: calc(var(--widget-margin-x, 40px) * var(--scene-scale));
+  transform-origin: bottom left;
+}
+
+.scene-widget[data-anchor="bottom-right"] {
+  bottom: calc(var(--widget-margin-y, 40px) * var(--scene-scale));
+  right: calc(var(--widget-margin-x, 40px) * var(--scene-scale));
+  transform-origin: bottom right;
+}
+
+.scene-widget .w10-checkbox__box {
+  width: calc(20px * var(--scene-scale));
+  height: calc(20px * var(--scene-scale));
+  border-width: calc(2px * var(--scene-scale));
+}
+
+.scene-widget .w10-checkbox__box::before {
+  font-size: calc(12px * var(--scene-scale));
+  transform: translateY(calc(0.5px * var(--scene-scale)));
+}
+
+/* ---------------- Todolist ---------------- */
+
+.tw-widget {
+  width: calc(468px * var(--scene-scale));
+}
+
+.tw-card {
+  position: relative;
+  padding: calc(24px * var(--scene-scale)) calc(28px * var(--scene-scale))
+    calc(22px * var(--scene-scale)) calc(32px * var(--scene-scale));
+  border: 0;
+  border-radius: 0;
+  background-color: rgba(32, 32, 32, var(--widget-bg-opacity, 1));
+  color: #ffffff;
+  box-shadow: 0 calc(10px * var(--scene-scale)) calc(28px * var(--scene-scale))
+    rgba(0, 0, 0, var(--widget-shadow-opacity, 0.45));
+}
+
+.tw-accent {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(4px * var(--scene-scale));
+  background-color: var(--theme-color);
+}
+
+.tw-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: calc(16px * var(--scene-scale));
+  margin-bottom: calc(16px * var(--scene-scale));
+}
+
+.tw-header[hidden] {
+  display: none;
+}
+
+.tw-title {
+  min-width: 0;
+  overflow: hidden;
+  font-size: calc(26px * var(--scene-scale));
+  font-weight: 300;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tw-progress {
+  flex-shrink: 0;
+  color: var(--theme-color-hover, #3d8ed6);
+  font-size: calc(16px * var(--scene-scale));
+  font-weight: 400;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.tw-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(13px * var(--scene-scale));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tw-item {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(12px * var(--scene-scale));
+  min-width: 0;
+}
+
+.tw-item .w10-checkbox {
+  flex-shrink: 0;
+  margin-top: calc(3px * var(--scene-scale));
+}
+
+.tw-text {
+  min-width: 0;
+  color: #f3f3f3;
+  font-size: calc(21px * var(--scene-scale));
+  font-weight: 400;
+  line-height: calc(28px * var(--scene-scale));
+  overflow-wrap: anywhere;
+}
+
+.tw-item.is-done .tw-text {
+  color: #8a8a8a;
+  text-decoration: line-through;
+  text-decoration-thickness: calc(1px * var(--scene-scale));
+}
+
+.tw-empty {
+  color: #a0a0a0;
+  font-size: calc(19px * var(--scene-scale));
+  line-height: 1.5;
+}
+
+.tw-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: calc(14px * var(--scene-scale));
+  padding-top: calc(10px * var(--scene-scale));
+  border-top: 1px solid #3d3d3d;
+}
+
+.tw-footer[hidden] {
+  display: none;
+}
+
+.tw-page {
+  color: #a0a0a0;
+  font-size: calc(14px * var(--scene-scale));
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- Now Playing ---------------- */
+
+.np-widget {
+  max-width: 100%;
+}
+
+.np-shell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.np-widget[data-anchor="top-right"] .np-shell,
+.np-widget[data-anchor="bottom-right"] .np-shell {
+  align-items: flex-end;
+}
+
+.np-card-clip {
+  width: calc(780px * var(--scene-scale));
+  max-height: calc(380px * var(--scene-scale));
+  margin-bottom: calc(12px * var(--scene-scale));
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    max-height 0.42s cubic-bezier(0.1, 0.9, 0.2, 1),
+    margin-bottom 0.42s cubic-bezier(0.1, 0.9, 0.2, 1),
+    opacity 0.24s ease;
+}
+
+.np-shell:not(.is-expanded) .np-card-clip {
+  max-height: 0;
+  margin-bottom: 0;
+  opacity: 0;
+}
+
+.np-shell.is-mode-strip .np-card-clip {
+  display: none;
+}
+
+.np-shell.is-mode-always .np-card-clip {
+  margin-bottom: 0;
+}
+
+.np-card {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: calc(28px * var(--scene-scale));
+  width: 100%;
+  padding: calc(30px * var(--scene-scale)) calc(30px * var(--scene-scale))
+    calc(28px * var(--scene-scale)) calc(34px * var(--scene-scale));
+  border: 0;
+  border-radius: 0;
+  background-color: rgba(32, 32, 32, var(--widget-bg-opacity, 1));
+  color: #ffffff;
+  box-shadow: 0 calc(12px * var(--scene-scale)) calc(32px * var(--scene-scale))
+    rgba(0, 0, 0, var(--widget-shadow-opacity, 0.45));
+}
+
+.np-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: calc(3px * var(--scene-scale));
+  background-color: var(--theme-color);
+}
+
+.np-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.np-controls {
+  display: flex;
+  align-items: center;
+  gap: calc(16px * var(--scene-scale));
+  margin-bottom: calc(24px * var(--scene-scale));
+}
+
+.np-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(54px * var(--scene-scale));
+  height: calc(54px * var(--scene-scale));
+  flex-shrink: 0;
+  border: calc(2px * var(--scene-scale)) solid rgba(255, 255, 255, 0.92);
+  border-radius: 50%;
+  color: #ffffff;
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: calc(24px * var(--scene-scale));
+  line-height: 1;
+}
+
+.np-control--primary {
+  width: calc(62px * var(--scene-scale));
+  height: calc(62px * var(--scene-scale));
+  font-size: calc(28px * var(--scene-scale));
+}
+
+.np-title-viewport {
+  width: 100%;
+  overflow: hidden;
+}
+
+.np-title-track {
+  display: inline-block;
+  min-width: 100%;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.np-title-track.is-scrolling {
+  animation: np-title-scroll var(--np-marquee-duration, 3000ms) linear both;
+}
+
+.np-title {
+  display: inline-block;
+  color: #ffffff;
+  font-size: calc(42px * var(--scene-scale));
+  font-weight: 300;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+}
+
+.np-artist {
+  margin-top: calc(6px * var(--scene-scale));
+  overflow: hidden;
+  color: #dedede;
+  font-size: calc(22px * var(--scene-scale));
+  font-weight: 400;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.np-cover {
+  position: relative;
+  width: calc(174px * var(--scene-scale));
+  height: calc(174px * var(--scene-scale));
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 0;
+  background-color: #111111;
+}
+
+.np-cover-img,
+.np-disc-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.np-cover-img[hidden],
+.np-disc-img[hidden],
+.np-cover-fallback[hidden],
+.np-disc-fallback[hidden] {
+  display: none;
+}
+
+.np-cover-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    linear-gradient(
+      135deg,
+      var(--theme-color) 0%,
+      var(--theme-color-dark, #005ab6) 100%
+    );
+  color: #ffffff;
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: calc(62px * var(--scene-scale));
+}
+
+.np-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(150px * var(--scene-scale));
+  height: calc(64px * var(--scene-scale));
+  border: 0;
+  border-radius: 0;
+  background-color: rgba(32, 32, 32, var(--widget-bg-opacity, 1));
+  box-shadow: 0 calc(8px * var(--scene-scale)) calc(22px * var(--scene-scale))
+    rgba(0, 0, 0, var(--widget-shadow-opacity, 0.45));
+}
+
+.np-shell.is-mode-always .np-strip {
+  display: none;
+}
+
+.np-disc {
+  position: relative;
+  width: calc(48px * var(--scene-scale));
+  height: calc(48px * var(--scene-scale));
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background-color: #111111;
+  will-change: transform;
+}
+
+.np-disc::after {
+  content: "";
+  position: absolute;
+  inset: calc(9px * var(--scene-scale));
+  border: calc(1px * var(--scene-scale)) solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.np-disc.is-playing {
+  animation: np-disc-spin 14s linear infinite;
+}
+
+.np-shell.is-paused .np-disc.is-playing,
+.np-shell.is-paused .np-title-track.is-scrolling {
+  animation-play-state: paused;
+}
+
+.np-disc-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--theme-color);
+  color: #ffffff;
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: calc(22px * var(--scene-scale));
+}
+
+@keyframes np-title-scroll {
+  0%,
+  10% {
+    transform: translateX(0);
+  }
+  90%,
+  100% {
+    transform: translateX(calc(-1 * var(--np-marquee-distance, 0px)));
+  }
+}
+
+@keyframes np-disc-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

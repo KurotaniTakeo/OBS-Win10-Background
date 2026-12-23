@@ -61,6 +61,7 @@
       navActive >= 0
         ? navActive
         : -1;
+    merged.widgets = WidgetUtils.normalizeWidgets(merged.widgets);
     return merged;
   }
 
@@ -98,6 +99,13 @@
   }
 
   var currentConfigJson = null;
+
+  function applySceneConfig(config) {
+    ConfigApplier.applyConfig(config);
+    if (window.SceneWidgets) {
+      window.SceneWidgets.setConfig(config.widgets);
+    }
+  }
 
   function isPreviewMode() {
     try {
@@ -154,7 +162,7 @@
       var nextJson = JSON.stringify(nextConfig);
       if (nextJson === currentConfigJson) return;
       currentConfigJson = nextJson;
-      ConfigApplier.applyConfig(nextConfig);
+      applySceneConfig(nextConfig);
 
       if (window.parent && window.parent !== window) {
         try {
@@ -188,7 +196,7 @@
         var newJson = JSON.stringify(newConfig);
         if (newJson !== currentConfigJson) {
           currentConfigJson = newJson;
-          ConfigApplier.applyConfig(newConfig);
+          applySceneConfig(newConfig);
           console.log("🔄 配置已自动更新");
         }
       } catch (e) {
@@ -209,9 +217,20 @@
       config = normalizeConfig(null);
     }
     currentConfigJson = JSON.stringify(config);
-    ConfigApplier.applyConfig(config);
+    applySceneConfig(config);
     bindBottomIcon();
     startConfigPolling();
+    if (window.SceneWidgets) {
+      window.SceneWidgets.onConfigUpdated = async function () {
+        var nextConfig = await loadConfig();
+        if (!nextConfig) return;
+        var nextJson = JSON.stringify(nextConfig);
+        if (nextJson === currentConfigJson) return;
+        currentConfigJson = nextJson;
+        applySceneConfig(nextConfig);
+        console.log("🔄 小组件配置已实时更新");
+      };
+    }
     console.log("🎬 OBS 场景页已启动");
   }
 

@@ -3,6 +3,7 @@
  * 处理配置文件相关的请求
  */
 
+const widgetEvents = require("../widgets/events");
 const {
   getCurrentConfig,
   getCurrentProfileId,
@@ -116,6 +117,7 @@ function handleGetConfig(req, res) {
 async function handleSaveConfig(req, res) {
   try {
     const payload = await readJsonBody(req);
+    let savedProfileId = getCurrentProfileId();
     if (
       payload &&
       typeof payload === "object" &&
@@ -126,9 +128,11 @@ async function handleSaveConfig(req, res) {
       !Array.isArray(payload.config)
     ) {
       saveProfileConfig(payload.profileId, payload.config);
+      savedProfileId = payload.profileId;
     } else {
       saveCurrentConfig(payload);
     }
+    widgetEvents.broadcastConfigUpdated({ profileId: savedProfileId });
     console.log("✅ 配置已保存到 config.json");
     sendJson(res, 200, { success: true, message: "配置保存成功" });
   } catch (error) {
@@ -148,6 +152,7 @@ async function handleSaveConfig(req, res) {
 function handleResetConfig(req, res) {
   try {
     const defaultConfig = resetConfig();
+    widgetEvents.broadcastConfigUpdated({ profileId: getCurrentProfileId() });
     console.log("🔄 配置已恢复为默认值");
     sendJson(res, 200, {
       success: true,
@@ -190,6 +195,7 @@ async function handleSwitchProfile(req, res) {
   try {
     const { profileId } = await readJsonBody(req);
     const config = switchProfile(profileId);
+    widgetEvents.broadcastConfigUpdated({ profileId });
     console.log(`✅ 已切换到配置: ${profileId}`);
     sendJson(res, 200, {
       success: true,
@@ -283,6 +289,7 @@ async function handleDeleteProfile(req, res) {
   try {
     const { profileId } = await readJsonBody(req);
     deleteProfile(profileId);
+    widgetEvents.broadcastConfigUpdated({ profileId: getCurrentProfileId() });
     console.log(`✅ 配置已删除: ${profileId}`);
     sendJson(res, 200, { success: true, message: "配置删除成功" });
   } catch (error) {

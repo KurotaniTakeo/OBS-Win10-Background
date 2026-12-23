@@ -190,6 +190,11 @@ class ConfigApplier {
         --theme-color-shadow: ${shadowColor};
         --theme-text-color: ${textColor};
         --logo-fg: ${textColor};
+        --w10-color-accent: ${color};
+        --w10-color-accent-hover: ${hoverColor};
+        --w10-color-accent-pressed: ${darkColor};
+        --w10-color-selection-bg-checked: ${color};
+        --w10-color-selection-bg-checked-hover: ${hoverColor};
       }
       
       .config-header,

@@ -24,5 +24,31 @@
     "maximize": true,
     "close": true
   },
+  "widgets": {
+    "todo": {
+      "enabled": false,
+      "title": "今日计划",
+      "items": [],
+      "showCompleted": "keep",
+      "showProgress": true,
+      "maxVisible": 6,
+      "pageDuration": 8,
+      "anchor": "top-right",
+      "marginX": 40,
+      "marginY": 40,
+      "scale": 1,
+      "backgroundOpacity": 100
+    },
+    "nowPlaying": {
+      "enabled": false,
+      "mode": "popup",
+      "popupDuration": 8,
+      "anchor": "bottom-left",
+      "marginX": 40,
+      "marginY": 40,
+      "scale": 1,
+      "backgroundOpacity": 100
+    }
+  },
   "_comment": "默认配置文件。用于恢复默认配置。"
 }

@@ -56,6 +56,7 @@ class ConfigManager {
         maximize: true,
         close: true,
       },
+      widgets: WidgetUtils.createDefaultWidgets(),
     };
     this.init();
   }
@@ -77,6 +78,10 @@ class ConfigManager {
     this.iconPicker = eventBinder.iconPicker;
     eventBinder.bindConfigEvents();
     eventBinder.bindProfileEvents();
+    if (typeof WidgetsConfigUI !== "undefined") {
+      this.widgetsUI = new WidgetsConfigUI(this);
+      this.widgetsUI.init();
+    }
     if (typeof PreviewPanel !== "undefined") {
       this.previewPanel = new PreviewPanel(this);
       this.previewPanel.init();
@@ -140,6 +145,7 @@ class ConfigManager {
       navActive >= 0
         ? navActive
         : -1;
+    config.widgets = WidgetUtils.normalizeWidgets(config.widgets);
     return config;
   }
 
@@ -563,6 +569,10 @@ class ConfigManager {
       c.showBottomIcon !== false,
       "bottom-icon-details",
     );
+
+    if (this.widgetsUI) {
+      this.widgetsUI.syncFromConfig();
+    }
 
     console.log("🔄 配置项 UI 已同步");
   }
