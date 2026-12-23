@@ -19,7 +19,7 @@ class ConfigManager {
 
     this.apiService = new ApiService(apiBaseUrl);
     this.notificationManager = new NotificationManager();
-    this.saveCooldownMs = 1000;
+    this.saveCooldownMs = 250;
     this.pendingSaveTimer = null;
     this.saveStatus = "saved";
     this.lastSavedAt = null;

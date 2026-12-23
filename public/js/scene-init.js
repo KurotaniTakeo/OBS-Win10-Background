@@ -80,7 +80,9 @@
   async function loadConfig() {
     try {
       var apiBaseUrl = getApiBaseUrl();
-      var response = await fetch(apiBaseUrl + "/config");
+      var response = await fetch(apiBaseUrl + "/config", {
+        cache: "no-store",
+      });
       if (!response.ok) throw new Error("HTTP " + response.status);
       var loaded = await response.json();
       return normalizeConfig(loaded);
@@ -100,12 +102,50 @@
   }
 
   var currentConfigJson = null;
+  var configRefreshPromise = null;
+  var configRefreshQueued = false;
+  var eventSource = null;
+  var hasOpenedEventStream = false;
+  var previewMode = false;
 
   function applySceneConfig(config) {
     ConfigApplier.applyConfig(config);
     if (window.SceneWidgets) {
       window.SceneWidgets.setConfig(config.widgets);
     }
+  }
+
+  function applyConfigIfChanged(nextConfig, reason) {
+    if (!nextConfig) return false;
+    var nextJson = JSON.stringify(nextConfig);
+    if (nextJson === currentConfigJson) return false;
+    currentConfigJson = nextJson;
+    applySceneConfig(nextConfig);
+    log.debug(reason + "，配置已更新");
+    return true;
+  }
+
+  function refreshSceneConfig(reason) {
+    if (configRefreshPromise) {
+      configRefreshQueued = true;
+      return configRefreshPromise;
+    }
+
+    configRefreshPromise = (async function () {
+      try {
+        do {
+          configRefreshQueued = false;
+          var nextConfig = await loadConfig();
+          applyConfigIfChanged(nextConfig, reason);
+        } while (configRefreshQueued);
+      } catch (error) {
+        log.warn("刷新配置失败:", error.message);
+      } finally {
+        configRefreshPromise = null;
+      }
+    })();
+
+    return configRefreshPromise;
   }
 
   function isPreviewMode() {
@@ -141,7 +181,8 @@
   }
 
   /**
-   * 预览模式：不轮询服务端、不响应场景内点击，仅接收配置页推送的草稿配置
+   * 预览模式：不轮询服务端配置、不响应场景内点击，仅接收配置页推送的草稿配置；
+   * 事件流只用于接收 Now Playing 状态。
    */
   function initPreviewMode() {
     currentConfigJson = null;
@@ -189,26 +230,79 @@
     }
   }
 
-  function startConfigPolling() {
-    setInterval(async function () {
-      try {
-        var newConfig = await loadConfig();
-        if (!newConfig) return;
-        var newJson = JSON.stringify(newConfig);
-        if (newJson !== currentConfigJson) {
-          currentConfigJson = newJson;
-          applySceneConfig(newConfig);
-          log.debug("配置已自动更新");
+  function notifyWidgetsStreamConnected(connected) {
+    if (
+      !window.SceneWidgets ||
+      typeof window.SceneWidgets.setEventStreamConnected !== "function"
+    ) {
+      return;
+    }
+    window.SceneWidgets.setEventStreamConnected(connected);
+  }
+
+  function connectEventStream() {
+    if (typeof window.EventSource !== "function") return;
+
+    try {
+      var source = new window.EventSource(
+        getApiBaseUrl() + "/widgets/events",
+      );
+      eventSource = source;
+
+      source.addEventListener("open", function () {
+        if (eventSource !== source) return;
+        notifyWidgetsStreamConnected(true);
+        if (hasOpenedEventStream) {
+          log.debug("事件流已重新连接");
+          if (!previewMode) refreshSceneConfig("事件流重连");
+        } else {
+          hasOpenedEventStream = true;
+          log.debug("事件流已连接");
         }
-      } catch (e) {
-        // ignore polling errors
-      }
+      });
+
+      source.addEventListener("error", function () {
+        if (eventSource !== source) return;
+        notifyWidgetsStreamConnected(false);
+        log.debug("事件流连接中断，等待自动重连");
+      });
+
+      source.addEventListener("config-updated", function () {
+        if (previewMode) return;
+        refreshSceneConfig("事件流");
+      });
+
+      source.addEventListener("now-playing", function (event) {
+        if (
+          !window.SceneWidgets ||
+          typeof window.SceneWidgets.handleNowPlayingState !== "function"
+        ) {
+          return;
+        }
+        try {
+          window.SceneWidgets.handleNowPlayingState(JSON.parse(event.data));
+        } catch (error) {
+          // ignore malformed event
+        }
+      });
+    } catch (error) {
+      log.warn("事件流连接失败，将使用轮询:", error.message);
+      eventSource = null;
+    }
+  }
+
+  function startConfigPolling() {
+    setInterval(function () {
+      if (eventSource && eventSource.readyState === 1) return;
+      refreshSceneConfig("轮询");
     }, 5000);
   }
 
   async function init() {
-    if (isPreviewMode()) {
+    previewMode = isPreviewMode();
+    if (previewMode) {
       initPreviewMode();
+      connectEventStream();
       log.info("场景页已启动（预览模式）");
       return;
     }
@@ -217,23 +311,18 @@
     if (!config) {
       config = normalizeConfig(null);
     }
-    currentConfigJson = JSON.stringify(config);
-    applySceneConfig(config);
+    applyConfigIfChanged(config, "启动");
     bindBottomIcon();
     startConfigPolling();
-    if (window.SceneWidgets) {
-      window.SceneWidgets.onConfigUpdated = async function () {
-        var nextConfig = await loadConfig();
-        if (!nextConfig) return;
-        var nextJson = JSON.stringify(nextConfig);
-        if (nextJson === currentConfigJson) return;
-        currentConfigJson = nextJson;
-        applySceneConfig(nextConfig);
-        log.debug("小组件配置已实时更新");
-      };
-    }
+    connectEventStream();
     log.info("场景页已启动");
   }
+
+  window.addEventListener("pagehide", function () {
+    if (!eventSource) return;
+    eventSource.close();
+    eventSource = null;
+  });
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

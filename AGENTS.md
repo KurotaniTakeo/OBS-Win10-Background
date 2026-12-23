@@ -28,7 +28,7 @@ node --check <file.js> # 单个 JS 语法检查
 ## 关键约定（容易踩坑）
 
 - 服务只监听回环地址并校验 `Host`/`Origin`（防 DNS Rebinding 与跨站写入），不要放宽。
-- 配置页修改后约 1 秒防抖自动保存；实际快捷键只有 `Ctrl+S`/`Cmd+S`，README/旧文档提到的 `Ctrl+K` 等已失效。
+- 配置页修改后约 0.25 秒防抖自动保存；实际快捷键只有 `Ctrl+S`/`Cmd+S`，README/旧文档提到的 `Ctrl+K` 等已失效。场景页始终通过 `/api/widgets/events` 的 SSE 接收配置更新，5 秒轮询仅作断线兜底。
 - 配置保存采用 `.tmp` 原子替换并保留 `.bak` 备份，损坏时自动恢复；保持该机制。
 - `docs/` 可通过 `/docs/<文件名>` 访问；配置页的「使用说明 / 更新说明」弹窗直接读取 `docs/README.md` 与 `docs/CHANGELOG.md`，改这两份文件会直接影响界面。
 - 版本号以 `package.json` 为唯一来源；发版需同步 `package-lock.json`、在 `docs/CHANGELOG.md` 增加 `## vX.Y.Z`，且 `config.html` 的 `#app-version` 不能写死。流程见 `docs/RELEASE.md`（Tag 必须打在 `main` 历史上）。

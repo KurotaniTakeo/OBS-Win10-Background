@@ -41,7 +41,7 @@
 
   var np = {
     config: utils.createDefaultNowPlayingWidget(),
-    source: null,
+    streamConnected: false,
     pollTimer: null,
     collapseTimer: null,
     marqueeTimer: null,
@@ -55,7 +55,6 @@
     demoActive: false,
     demoUntil: 0,
     demoCounter: 0,
-    sourceWanted: false,
   };
 
   function getApiBase() {
@@ -996,63 +995,22 @@
   function startFallbackPolling() {
     if (np.pollTimer) return;
     np.pollTimer = setInterval(function () {
-      if (!np.config.enabled) return;
-      if (np.source && np.source.readyState === 1) return;
+      if (!np.config.enabled || np.streamConnected) return;
       fetchNowPlayingState();
     }, 2500);
   }
 
-  function connectNowPlaying() {
-    if ((!np.config.enabled && !widgetConfig.todo.enabled) || np.sourceWanted) {
-      return;
-    }
-    np.sourceWanted = true;
+  function ensureNowPlayingUpdates() {
+    if (!np.config.enabled) return;
     startFallbackPolling();
-    if (np.config.enabled) fetchNowPlayingState();
-
-    if (typeof global.EventSource !== "function") return;
-    try {
-      var source = new global.EventSource(
-        getApiBase() + "/api/widgets/events",
-      );
-      np.source = source;
-      source.addEventListener("now-playing", function (event) {
-        try {
-          handleLiveNowPlaying(JSON.parse(event.data));
-        } catch (error) {
-          // ignore malformed event
-        }
-      });
-      source.addEventListener("config-updated", function () {
-        if (isPreview) return;
-        if (typeof api.onConfigUpdated === "function") {
-          api.onConfigUpdated();
-        }
-      });
-    } catch (error) {
-      np.source = null;
-    }
-  }
-
-  function disconnectNowPlaying() {
-    np.sourceWanted = false;
-    if (np.source) {
-      try {
-        np.source.close();
-      } catch (error) {
-        // ignore
-      }
-      np.source = null;
-    }
+    if (!np.streamConnected) fetchNowPlayingState();
   }
 
   function configureNowPlaying(reapply) {
     applyNowPlayingPlacement(els.np, np.config);
     applyNowPlayingControls(np.config);
-    if (np.config.enabled || widgetConfig.todo.enabled) {
-      connectNowPlaying();
-    } else if (!np.demoActive) {
-      disconnectNowPlaying();
+    if (np.config.enabled) {
+      ensureNowPlayingUpdates();
     }
     if (reapply && np.lastState) {
       stopMarquee();
@@ -1124,7 +1082,7 @@
       stopMarquee();
       applyExpanded(false);
       if (np.config.enabled) {
-        connectNowPlaying();
+        ensureNowPlayingUpdates();
         if (np.liveState) {
           np.lastState = np.liveState;
           applyNowPlayingState(np.liveState, { initial: true });
@@ -1132,7 +1090,6 @@
           np.lastState = null;
           renderNowPlayingVisibility();
         }
-        fetchNowPlayingState();
       } else {
         renderNowPlayingVisibility();
       }
@@ -1165,10 +1122,8 @@
     } else {
       applyNowPlayingPlacement(els.np, np.config);
       renderNowPlayingVisibility();
-      if (widgetConfig.todo.enabled || np.config.enabled) {
-        connectNowPlaying();
-      } else if (!np.demoActive) {
-        disconnectNowPlaying();
+      if (np.config.enabled) {
+        ensureNowPlayingUpdates();
       }
     }
   }
@@ -1195,7 +1150,16 @@
   var api = {
     init: init,
     setConfig: setConfig,
-    onConfigUpdated: null,
+    handleNowPlayingState: function (state) {
+      handleLiveNowPlaying(state);
+    },
+    setEventStreamConnected: function (connected) {
+      var wasConnected = np.streamConnected;
+      np.streamConnected = !!connected;
+      if (wasConnected && !np.streamConnected && np.config.enabled) {
+        fetchNowPlayingState();
+      }
+    },
   };
 
   global.SceneWidgets = api;
