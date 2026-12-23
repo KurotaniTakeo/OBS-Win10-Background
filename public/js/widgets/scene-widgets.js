@@ -25,6 +25,26 @@
   var TODO_CONFETTI_DELAY_MS = 320;
   var TODO_CONFETTI_DURATION_MS = 3200;
   var NP_MORPH_DURATION_MS = 460;
+  var NP_SCROLL_PRESETS = {
+    calm: {
+      speed: 36,
+      minScroll: 2200,
+      minDuration: 5600,
+      travel: 0.4,
+    },
+    standard: {
+      speed: 60,
+      minScroll: 1400,
+      minDuration: 3200,
+      travel: 0.46,
+    },
+    brisk: {
+      speed: 78,
+      minScroll: 1200,
+      minDuration: 2600,
+      travel: 0.52,
+    },
+  };
   var todo = {
     pageIndex: 0,
     pageCount: 1,
@@ -45,6 +65,8 @@
     pollTimer: null,
     collapseTimer: null,
     marqueeTimer: null,
+    marqueeVersion: 0,
+    marqueeMode: null,
     demoExpireTimer: null,
     lastState: null,
     liveState: null,
@@ -792,33 +814,65 @@
         config.controls.next !== false;
     }
     if (els.npControls) els.npControls.hidden = !showControls;
+    if (els.npShell) {
+      els.npShell.classList.toggle("is-controls-hidden", !showControls);
+    }
   }
 
   function stopMarquee() {
+    np.marqueeVersion += 1;
     if (np.marqueeTimer) {
       clearTimeout(np.marqueeTimer);
       np.marqueeTimer = null;
     }
-    els.npTitleTrack.classList.remove("is-scrolling");
+    np.marqueeMode = null;
+    if (!els.npTitleTrack) return;
+    els.npTitleTrack.classList.remove("is-scrolling", "is-looping");
+    els.npTitleTrack.removeAttribute("data-marquee-preset");
     els.npTitleTrack.style.removeProperty("--np-marquee-distance");
     els.npTitleTrack.style.removeProperty("--np-marquee-duration");
   }
 
-  function startMarquee(onMeasured, delayMs) {
+  function getScrollPreset() {
+    var name =
+      np.config && typeof np.config.scrollPreset === "string"
+        ? np.config.scrollPreset
+        : "calm";
+    if (!NP_SCROLL_PRESETS[name]) name = "calm";
+    return { name: name, config: NP_SCROLL_PRESETS[name] };
+  }
+
+  function scheduleMarquee(mode, onMeasured, delayMs) {
     stopMarquee();
-    if (!np.expanded || np.config.mode === "strip") {
+    var waitMs = typeof delayMs === "number" ? delayMs : 60;
+    var version = np.marqueeVersion;
+    var wantsExpanded = mode === "once";
+
+    if (np.expanded !== wantsExpanded) {
       if (typeof onMeasured === "function") onMeasured(0);
       return;
     }
+    if (mode === "once" && np.config.mode === "strip") {
+      if (typeof onMeasured === "function") onMeasured(0);
+      return;
+    }
+    if (mode === "loop" && np.config.mode === "always") return;
 
-    var waitMs = typeof delayMs === "number" ? delayMs : 60;
-    // 等待展开过渡、布局与字体稳定后再测量
+    // 等待形态切换过渡、布局与字体稳定后再测量
     np.marqueeTimer = setTimeout(function () {
       np.marqueeTimer = null;
-      if (!np.expanded) {
+      if (version !== np.marqueeVersion) return;
+      if (els.np.hidden) return;
+      if (np.expanded !== wantsExpanded) {
         if (typeof onMeasured === "function") onMeasured(0);
         return;
       }
+      if (mode === "once" && np.config.mode === "strip") {
+        if (typeof onMeasured === "function") onMeasured(0);
+        return;
+      }
+      if (mode === "loop" && np.config.mode === "always") return;
+
       var viewportWidth = els.npTitleTrack.parentElement
         ? els.npTitleTrack.parentElement.clientWidth
         : 0;
@@ -830,24 +884,55 @@
       }
 
       var distance = Math.ceil(overflow + 8);
-      var scrollTime = Math.max(1200, (distance / 80) * 1000);
-      var totalDuration = Math.max(1800, 1200 + scrollTime);
+      var preset = mode === "loop" ? getScrollPreset() : null;
+      var scrollTime =
+        mode === "once"
+          ? Math.max(1200, (distance / 80) * 1000)
+          : Math.max(
+              preset.config.minScroll,
+              (distance / preset.config.speed) * 1000,
+            );
+      var duration =
+        mode === "once"
+          ? Math.max(1800, 1200 + scrollTime)
+          : Math.max(
+              preset.config.minDuration,
+              scrollTime / preset.config.travel,
+            );
       els.npTitleTrack.style.setProperty(
         "--np-marquee-distance",
         distance + "px",
       );
       els.npTitleTrack.style.setProperty(
         "--np-marquee-duration",
-        Math.round(totalDuration) + "ms",
+        Math.round(duration) + "ms",
       );
-      // 强制重排以重新触发一次性滚动
+      if (preset) {
+        els.npTitleTrack.setAttribute("data-marquee-preset", preset.name);
+      }
+      // 强制重排以重新触发滚动动画
       void els.npTitleTrack.offsetWidth;
-      els.npTitleTrack.classList.add("is-scrolling");
-      np.lastMarqueeDuration = Math.round(totalDuration);
-      if (typeof onMeasured === "function") {
-        onMeasured(np.lastMarqueeDuration);
+      els.npTitleTrack.classList.add(
+        mode === "once" ? "is-scrolling" : "is-looping",
+      );
+      np.marqueeMode = mode;
+      if (mode === "once") {
+        np.lastMarqueeDuration = Math.round(duration);
+        if (typeof onMeasured === "function") {
+          onMeasured(np.lastMarqueeDuration);
+        }
       }
     }, waitMs);
+  }
+
+  function startMarquee(onMeasured, delayMs) {
+    scheduleMarquee("once", onMeasured, delayMs);
+  }
+
+  function startMiniMarquee(delayMs) {
+    if (np.expanded || np.config.mode === "always") return;
+    if (!els.np || els.np.hidden) return;
+    scheduleMarquee("loop", null, delayMs);
   }
 
   function updatePlaybackState(state) {
@@ -856,10 +941,12 @@
   }
 
   function applyExpanded(expanded) {
-    np.expanded = !!expanded;
+    var next = !!expanded;
+    var changed = np.expanded !== next;
+    np.expanded = next;
     els.npShell.classList.toggle("is-expanded", np.expanded);
     if (!np.expanded) {
-      stopMarquee();
+      if (changed) stopMarquee();
       if (np.collapseTimer) {
         clearTimeout(np.collapseTimer);
         np.collapseTimer = null;
@@ -882,6 +969,7 @@
     np.collapseTimer = setTimeout(function () {
       np.collapseTimer = null;
       applyExpanded(false);
+      startMiniMarquee(NP_MORPH_DURATION_MS + 80);
     }, requiredMs);
   }
 
@@ -966,12 +1054,14 @@
 
     if (np.config.mode === "strip") {
       applyExpanded(false);
+      if (opts.allowMarquee !== false) startMiniMarquee(60);
       return;
     }
 
     // popup 模式：首次进入页面只显示收起条，之后换歌才弹出
     if (opts.initial === true || !wasInitialized) {
       applyExpanded(false);
+      if (opts.allowMarquee !== false) startMiniMarquee(60);
       return;
     }
 

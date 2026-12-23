@@ -43,6 +43,7 @@
       "enabled": false,
       "mode": "popup",
       "popupDuration": 8,
+      "scrollPreset": "calm",
       "anchor": "bottom-left",
       "marginX": 40,
       "marginY": 40,

@@ -454,15 +454,6 @@ class PreviewPanel {
     const themeText = get("summary-theme-color");
     if (themeText) themeText.textContent = themeHex;
 
-    const sidebarHex = this.normalizeHexColor(
-      config.sidebarBgColor,
-      "#1A1A1A",
-    );
-    const sidebarSwatch = get("summary-sidebar-swatch");
-    if (sidebarSwatch) sidebarSwatch.style.backgroundColor = sidebarHex;
-    const sidebarText = get("summary-sidebar-color");
-    if (sidebarText) sidebarText.textContent = sidebarHex;
-
     const fontInfo = this.summarizeFont(config.fontFamily);
     const fontEl = get("summary-font");
     if (fontEl) {
@@ -495,6 +486,34 @@ class PreviewPanel {
         );
         const buttonCount = Object.values(visibility).filter(Boolean).length;
         titlebarEl.textContent = `显示 · ${buttonCount} 个按钮`;
+      }
+    }
+
+    const widgets =
+      typeof WidgetUtils !== "undefined"
+        ? WidgetUtils.normalizeWidgets(config.widgets)
+        : null;
+    const todoEl = get("summary-todo");
+    if (todoEl) {
+      if (!widgets || !widgets.todo.enabled) {
+        todoEl.textContent = "未启用";
+      } else {
+        todoEl.textContent = `已启用 · ${widgets.todo.items.length} 条`;
+      }
+    }
+    const nowPlayingEl = get("summary-now-playing");
+    if (nowPlayingEl) {
+      if (!widgets || !widgets.nowPlaying.enabled) {
+        nowPlayingEl.textContent = "未启用";
+      } else {
+        const modeLabels = {
+          popup: "弹出后收起",
+          always: "常驻展开",
+          strip: "仅迷你条",
+        };
+        const modeLabel =
+          modeLabels[widgets.nowPlaying.mode] || modeLabels.popup;
+        nowPlayingEl.textContent = `已启用 · ${modeLabel}`;
       }
     }
   }

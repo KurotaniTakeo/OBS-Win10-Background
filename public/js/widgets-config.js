@@ -388,6 +388,19 @@ class WidgetsConfigUI {
       });
     }
 
+    const scrollPreset = document.getElementById("widget-np-scroll-preset");
+    if (scrollPreset) {
+      scrollPreset.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          scrollPreset: scrollPreset.value,
+        });
+        this.widgets.nowPlaying = normalized;
+        scrollPreset.value = normalized.scrollPreset;
+        this.commit();
+      });
+    }
+
     const controlsToggle = document.getElementById("toggle-widget-np-controls");
     if (controlsToggle) {
       controlsToggle.addEventListener("click", (event) => {
@@ -811,6 +824,7 @@ class WidgetsConfigUI {
 
     this.setToggle("toggle-widget-now-playing", np.enabled);
     setValue("widget-np-mode", np.mode);
+    setValue("widget-np-scroll-preset", np.scrollPreset);
     setValue("widget-np-duration", np.popupDuration);
     this.setToggle("toggle-widget-np-controls", np.showControls);
     setValue("widget-np-anchor", np.anchor);

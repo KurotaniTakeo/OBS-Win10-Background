@@ -1959,7 +1959,7 @@ a.config-nav-item {
 .np-runtime-text {
   font-size: 14px;
   line-height: 20px;
-  font-weight: 600;
+  font-weight: 400;
   color: var(--w10-color-text-primary, #ffffff);
   overflow-wrap: anywhere;
 }

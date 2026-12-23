@@ -520,6 +520,11 @@
   transition: padding 460ms cubic-bezier(0.16, 0.84, 0.22, 1);
 }
 
+/* 迷你条：右侧按钮宽 96px、距边 12px，再留 16px 间隔，避免歌名进入按钮区域 */
+.np-shell:not(.is-expanded):not(.is-controls-hidden) .np-info {
+  padding-right: calc(124px * var(--scene-scale));
+}
+
 .np-shell.is-expanded .np-body {
   box-sizing: border-box;
   justify-content: flex-start;
@@ -547,6 +552,23 @@
 
 .np-title-track.is-scrolling {
   animation: np-title-scroll var(--np-marquee-duration, 3000ms) linear both;
+}
+
+.np-title-track.is-looping {
+  animation: np-title-scroll-loop var(--np-marquee-duration, 6000ms) linear
+    infinite;
+}
+
+.np-title-track.is-looping[data-marquee-preset="calm"] {
+  animation-name: np-title-scroll-loop-calm;
+}
+
+.np-title-track.is-looping[data-marquee-preset="brisk"] {
+  animation-name: np-title-scroll-loop-brisk;
+}
+
+.np-shell.is-paused .np-title-track.is-looping {
+  animation-play-state: paused;
 }
 
 .np-title {
@@ -687,7 +709,63 @@
   }
 }
 
+/* 单向循环：开头停留 → 滚到末尾 → 末尾停留 → 瞬间回到开头 */
+@keyframes np-title-scroll-loop-calm {
+  0%,
+  24% {
+    transform: translateX(0);
+  }
+  64%,
+  94% {
+    transform: translateX(calc(-1 * var(--np-marquee-distance, 0px)));
+  }
+  94% {
+    animation-timing-function: step-end;
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes np-title-scroll-loop {
+  0%,
+  14% {
+    transform: translateX(0);
+  }
+  60%,
+  94% {
+    transform: translateX(calc(-1 * var(--np-marquee-distance, 0px)));
+  }
+  94% {
+    animation-timing-function: step-end;
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes np-title-scroll-loop-brisk {
+  0%,
+  10% {
+    transform: translateX(0);
+  }
+  62%,
+  94% {
+    transform: translateX(calc(-1 * var(--np-marquee-distance, 0px)));
+  }
+  94% {
+    animation-timing-function: step-end;
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .np-title-track.is-looping {
+    animation: none;
+  }
+
   .np-surface,
   .np-artwork,
   .np-artwork-fallback,

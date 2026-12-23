@@ -8,6 +8,7 @@
   var ANCHORS = ["top-left", "top-right", "bottom-left", "bottom-right"];
   var TODO_SHOW_MODES = ["keep", "hide"];
   var NOW_PLAYING_MODES = ["popup", "always", "strip"];
+  var NOW_PLAYING_SCROLL_PRESETS = ["calm", "standard", "brisk"];
 
   function clampNumber(value, fallback, min, max) {
     var number = Number(value);
@@ -71,6 +72,7 @@
       enabled: false,
       mode: "popup",
       popupDuration: 8,
+      scrollPreset: "calm",
       showControls: true,
       controls: {
         prev: true,
@@ -201,6 +203,10 @@
       popupDuration: Math.round(
         clampNumber(source.popupDuration, defaults.popupDuration, 2, 30),
       ),
+      scrollPreset:
+        NOW_PLAYING_SCROLL_PRESETS.indexOf(source.scrollPreset) >= 0
+          ? source.scrollPreset
+          : defaults.scrollPreset,
       showControls: showControls,
       controls: {
         prev: showControls,
@@ -241,6 +247,7 @@
     ANCHORS: ANCHORS,
     TODO_SHOW_MODES: TODO_SHOW_MODES,
     NOW_PLAYING_MODES: NOW_PLAYING_MODES,
+    NOW_PLAYING_SCROLL_PRESETS: NOW_PLAYING_SCROLL_PRESETS,
     createWidgetId: createWidgetId,
     createDefaultWidgets: createDefaultWidgets,
     createDefaultTodoWidget: createDefaultTodoWidget,
