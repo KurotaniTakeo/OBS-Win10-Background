@@ -1874,44 +1874,6 @@ a.config-nav-item {
   opacity: 0.35;
 }
 
-.widget-config-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.widget-field {
-  width: 100%;
-  min-width: 0;
-}
-
-.widget-field .config-label {
-  display: block;
-  margin-bottom: 8px;
-}
-
-.widget-field .config-hint {
-  margin-top: 6px;
-}
-
-.widget-field--toggle {
-  display: flex;
-  align-items: flex-end;
-}
-
-.widget-field--toggle .config-label {
-  width: 100%;
-  margin-bottom: 0;
-}
-
-.widget-field--toggle .config-toggle {
-  min-height: 32px;
-}
-
-.config-hint--section {
-  margin-top: 8px;
-}
-
 /* 下拉菜单统一由 W10Select 增强，使用 components.css 中的 .w10-select 样式 */
 
 /* ========== Now Playing 运行状态与依赖引导 ========== */
