@@ -209,7 +209,6 @@ class W10ColorPicker {
       "aria-label",
       `选择颜色，当前 ${this.hex.toUpperCase()}`,
     );
-    this.trigger.title = `当前颜色 ${this.hex.toUpperCase()}`;
   }
 
   openPicker() {
@@ -284,10 +283,8 @@ class W10ColorPicker {
     preview.className = "w10-color-picker__preview";
     const origPreview = document.createElement("span");
     origPreview.className = "w10-color-picker__preview-orig";
-    origPreview.title = "原始颜色";
     const currPreview = document.createElement("span");
     currPreview.className = "w10-color-picker__preview-curr";
-    currPreview.title = "当前颜色";
     preview.appendChild(origPreview);
     preview.appendChild(currPreview);
 

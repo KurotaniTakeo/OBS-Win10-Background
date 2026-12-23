@@ -46,7 +46,7 @@
         </div>
         <div class="config-topbar-actions">
             <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-copy-url"><span class="btn-icon">&#xE16D;</span><span>复制 OBS 浏览器源 URL</span></button>
-            <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-toggle-aside" title="隐藏右侧栏" aria-label="隐藏右侧栏" aria-pressed="true"><span class="btn-icon" id="btn-toggle-aside-icon">&#xE890;</span><span id="btn-toggle-aside-text">隐藏右侧栏</span></button>
+            <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-toggle-aside" aria-label="隐藏右侧栏" aria-pressed="true"><span class="btn-icon" id="btn-toggle-aside-icon">&#xE890;</span><span id="btn-toggle-aside-text">隐藏右侧栏</span></button>
         </div>
     </div>
 
@@ -54,23 +54,23 @@
     <div class="config-layout">
         <!-- 左侧导航 -->
         <nav class="config-nav" id="config-nav" aria-label="配置导航">
-            <button type="button" class="config-nav-item config-nav-toggle" id="config-nav-toggle" title="展开导航栏" aria-label="展开导航栏" aria-expanded="false">
+            <button type="button" class="config-nav-item config-nav-toggle" id="config-nav-toggle" aria-label="展开导航栏" aria-expanded="false">
                 <span class="nav-icon nav-toggle-icon" aria-hidden="true">&#xE76C;</span>
                 <span class="nav-text">展开导航栏</span>
             </button>
-            <button type="button" class="config-nav-item active" data-page="page-appearance" title="全局外观" aria-label="全局外观">
+            <button type="button" class="config-nav-item active" data-page="page-appearance" aria-label="全局外观">
                 <span class="nav-icon" aria-hidden="true">&#xE2B1;</span>
                 <span class="nav-text">全局外观</span>
             </button>
-            <button type="button" class="config-nav-item" data-page="page-sidebar" title="侧栏设置" aria-label="侧栏设置">
+            <button type="button" class="config-nav-item" data-page="page-sidebar" aria-label="侧栏设置">
                 <span class="nav-icon" aria-hidden="true">&#xEA49;</span>
                 <span class="nav-text">侧栏设置</span>
             </button>
-            <button type="button" class="config-nav-item" data-page="page-titlebar" title="标题栏设置" aria-label="标题栏设置">
+            <button type="button" class="config-nav-item" data-page="page-titlebar" aria-label="标题栏设置">
                 <span class="nav-icon" aria-hidden="true">&#xE737;</span>
                 <span class="nav-text">标题栏设置</span>
             </button>
-            <button type="button" class="config-nav-item" data-page="page-about" title="关于" aria-label="关于">
+            <button type="button" class="config-nav-item" data-page="page-about" aria-label="关于">
                 <span class="nav-icon" aria-hidden="true">&#xE946;</span>
                 <span class="nav-text">关于</span>
             </button>
@@ -103,10 +103,10 @@
                             </select>
                         </div>
                         <div class="profile-actions">
-                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-new-profile" title="新建配置"><span class="btn-icon">&#xE710;</span><span>新建</span></button>
-                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-rename-profile" title="重命名配置"><span class="btn-icon">&#xE8AC;</span><span>重命名</span></button>
-                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-duplicate-profile" title="复制配置"><span class="btn-icon">&#xE8C8;</span><span>复制</span></button>
-                            <button class="profile-action-btn profile-action-btn-danger w10-button w10-button--danger w10-button--medium w10-button--motion" id="btn-delete-profile" title="删除配置"><span class="btn-icon">&#xE74D;</span><span>删除</span></button>
+                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-new-profile"><span class="btn-icon">&#xE710;</span><span>新建</span></button>
+                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-rename-profile"><span class="btn-icon">&#xE8AC;</span><span>重命名</span></button>
+                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-duplicate-profile"><span class="btn-icon">&#xE8C8;</span><span>复制</span></button>
+                            <button class="profile-action-btn profile-action-btn-danger w10-button w10-button--danger w10-button--medium w10-button--motion" id="btn-delete-profile"><span class="btn-icon">&#xE74D;</span><span>删除</span></button>
                         </div>
                         <div class="config-hint" id="default-profile-hint">默认配置不可删除和重命名</div>
                     </div>
@@ -188,7 +188,7 @@
                         <div class="collapsible-content" id="nav-icons-details">
                             <div class="collapsible-content-inner">
                                 <div id="nav-icons-arranger"></div>
-                                <div class="config-hint">点击卡片设为高亮项，再次点击取消；拖动可调整顺序，建议不超过 7 个</div>
+                                <div class="config-hint">点击卡片设为高亮项，再次点击取消；拖动可调整顺序；点击右上角 × 移除，建议不超过 7 个</div>
                             </div>
                         </div>
                     </div>
@@ -261,7 +261,7 @@
                                         <span class="titlebar-button-label">最小化</span>
                                         <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="minimize" aria-label="显示最小化按钮" aria-pressed="true"></button>
                                     </div>
-                                    <div class="titlebar-button-row titlebar-button-row--interactive" id="titlebar-maximize-card" role="button" tabindex="0" aria-pressed="false" aria-label="当前状态：最大化，点击切换为还原" data-state="normal">
+                                    <div class="titlebar-button-row titlebar-button-row--interactive" id="titlebar-maximize-card" role="button" tabindex="0" aria-pressed="false" aria-label="当前状态：最大化，点击切换为还原" title="当前状态：最大化，点击切换为还原" data-state="normal">
                                         <span class="titlebar-button-glyph" id="titlebar-maximize-glyph">&#xE922;</span>
                                         <span class="titlebar-button-label" id="titlebar-maximize-label">最大化</span>
                                         <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="maximize" aria-label="显示最大化/还原按钮" aria-pressed="true"></button>
@@ -385,10 +385,10 @@
                     </div>
                     <div class="preview-toolbar">
                         <div class="preview-bg-options" role="group" aria-label="预览背景">
-                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--accent active" data-preview-bg="checker" title="透明棋盘格" aria-pressed="true">透明</button>
-                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="black" title="纯黑背景" aria-pressed="false">黑色</button>
-                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="green" title="绿幕背景" aria-pressed="false">绿幕</button>
-                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="light" title="浅色背景" aria-pressed="false">浅色</button>
+                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--accent active" data-preview-bg="checker" aria-pressed="true">透明</button>
+                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="black" aria-pressed="false">黑色</button>
+                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="green" aria-pressed="false">绿幕</button>
+                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="light" aria-pressed="false">浅色</button>
                         </div>
                     </div>
                 </section>
@@ -401,8 +401,8 @@
                     <div class="obs-url-row">
                         <input type="text" class="obs-url config-input w10-input w10-input--medium w10-input--motion" id="obs-source-url" value="http://localhost:18080" readonly spellcheck="false" aria-label="OBS 浏览器源地址">
                         <div class="obs-url-actions">
-                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-aside-copy-url" title="复制地址"><span class="btn-icon">&#xE16D;</span><span>复制</span></button>
-                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-aside-open-scene" title="在新窗口打开场景页"><span class="btn-icon">&#xE8A7;</span><span>打开</span></button>
+                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-aside-copy-url" aria-label="复制地址"><span class="btn-icon">&#xE16D;</span><span>复制</span></button>
+                            <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-aside-open-scene" aria-label="在新窗口打开场景页"><span class="btn-icon">&#xE8A7;</span><span>打开</span></button>
                         </div>
                     </div>
                     <div class="aside-hint">
@@ -457,17 +457,17 @@
         <div class="preview-modal-dialog" role="document">
             <div class="preview-modal-header">
                 <span class="preview-modal-title">场景预览</span>
-                <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-close-preview-modal" title="关闭" aria-label="关闭预览"><span class="btn-icon">&#xE711;</span><span>关闭</span></button>
+                <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-close-preview-modal" aria-label="关闭预览"><span class="btn-icon">&#xE711;</span><span>关闭</span></button>
             </div>
             <div class="preview-stage preview-stage--large" id="preview-stage-large" data-bg="checker">
                 <iframe class="preview-frame" id="preview-frame-large" src="/?preview=1" title="OBS 场景放大预览" tabindex="-1"></iframe>
             </div>
             <div class="preview-modal-footer">
                 <div class="preview-bg-options" role="group" aria-label="放大预览背景">
-                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--accent active" data-preview-bg="checker" title="透明棋盘格" aria-pressed="true">透明</button>
-                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="black" title="纯黑背景" aria-pressed="false">黑色</button>
-                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="green" title="绿幕背景" aria-pressed="false">绿幕</button>
-                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="light" title="浅色背景" aria-pressed="false">浅色</button>
+                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--accent active" data-preview-bg="checker" aria-pressed="true">透明</button>
+                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="black" aria-pressed="false">黑色</button>
+                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="green" aria-pressed="false">绿幕</button>
+                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="light" aria-pressed="false">浅色</button>
                 </div>
             </div>
         </div>

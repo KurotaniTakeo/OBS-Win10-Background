@@ -447,10 +447,11 @@ class ConfigApplier {
     const isMaximized = !!maximized;
     card.dataset.state = isMaximized ? "maximized" : "normal";
     card.setAttribute("aria-pressed", String(isMaximized));
-    card.setAttribute(
-      "aria-label",
-      isMaximized ? "当前状态：还原，点击切换为最大化" : "当前状态：最大化，点击切换为还原",
-    );
+    const stateLabel = isMaximized
+      ? "当前状态：还原，点击切换为最大化"
+      : "当前状态：最大化，点击切换为还原";
+    card.setAttribute("aria-label", stateLabel);
+    card.title = stateLabel;
     const glyph = document.getElementById("titlebar-maximize-glyph");
     if (glyph) {
       glyph.textContent = String.fromCodePoint(isMaximized ? 0xe923 : 0xe922);

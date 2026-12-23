@@ -364,7 +364,6 @@ class EventBinder {
       nav.classList.toggle("expanded", expanded);
       nav.classList.toggle("pinned", pinned);
       toggle.setAttribute("aria-expanded", String(expanded));
-      toggle.title = label;
       toggle.setAttribute("aria-label", label);
       if (toggleIcon) {
         toggleIcon.textContent = pinned

@@ -1530,11 +1530,6 @@ class IconPicker {
       previewGlyph.textContent = this._getIconChar(effectiveCode);
     }
 
-    const preview = container.querySelector(".icon-field-preview");
-    if (preview) {
-      preview.title = `当前图标 ${effectiveCode}`;
-    }
-
     const selectBtn = container.querySelector(".icon-field-select");
     if (selectBtn) {
       selectBtn.textContent = configuredCode ? "更换图标" : "选择图标";
@@ -1593,7 +1588,6 @@ class IconPicker {
     addBtn.type = "button";
     addBtn.className =
       "icon-arranger-add w10-button w10-button--standard w10-button--medium w10-button--motion icon-picker-trigger";
-    addBtn.title = "添加图标";
     addBtn.setAttribute("aria-label", "添加图标");
     addBtn.setAttribute("aria-haspopup", "dialog");
     addBtn.setAttribute("aria-expanded", "false");
@@ -1666,9 +1660,6 @@ class IconPicker {
       } else {
         card.removeAttribute("aria-current");
       }
-      card.title = isActive
-        ? "当前高亮项，再次点击取消高亮；拖动调整顺序"
-        : "点击设为高亮项；拖动调整顺序";
     });
   }
 
@@ -1697,7 +1688,6 @@ class IconPicker {
 
     if (container.dataset.activeConfigKey) {
       card.tabIndex = 0;
-      card.title = "点击设为高亮项；拖动调整顺序";
       card.addEventListener("click", (e) => {
         if (e.target.closest(".icon-card-delete")) return;
         if (this._suppressCardClick) return;
@@ -1710,8 +1700,6 @@ class IconPicker {
           this._toggleActiveCard(container, card);
         }
       });
-    } else {
-      card.title = "拖动调整顺序";
     }
 
     const iconSpan = document.createElement("span");
