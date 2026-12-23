@@ -1,99 +1,43 @@
-# OBS-Win10-Background — Agent Guide
+# AGENTS.md
 
-## What this is
+## 项目核心
 
-A Windows 10 Fluent Design-style OBS livestream background template.  
-Plain HTML/CSS/JS frontend + a Node.js config server.
+Windows 10 Fluent Design 风格的 OBS 直播间背景模板：原生 HTML/CSS/JS 前端 + Node.js 本地配置服务，无框架、无构建步骤。
 
-## Quick start
+- Node.js 18.11+；唯一运行依赖 `adm-zip`（应用更新包）。
+- 入口 `src/server.js`（原生 `http`）；路由在 `src/routes/`，静态服务在 `src/middleware/static.js`，配置管理在 `src/config/manager.js`。
+- `/` → `public/index.html`（场景页，供 OBS 浏览器源）；`/config` → `public/config.html`（配置页）。
+- `public/js/` 为全局脚本，无打包器，依赖 `index.html` / `config.html` 中的加载顺序；新增脚本必须插到依赖项之后。
+- 用户配置在 `configs/config.json`，默认模板 `configs/config.default.json`；前者及 `.bak` 已 gitignore，勿提交。
+- 图标依赖 Windows 字体 Segoe MDL2 Assets（HTML 实体，如 `&#xE713;`）。
+- 场景页必须保持透明背景以配合 OBS 色度键。
 
-Requires Node.js 18.11+.
+## 常用命令
 
 ```bash
-npm install                 # needed — has adm-zip dependency for self-update
-node src/server.js          # starts on 127.0.0.1:18080, tries up to 18089 if busy
+npm install
+npm start             # 生产模式，默认 127.0.0.1:18080，自动打开 /config
+npm run dev           # 开发模式：监听 src/，SSE 热重载 public/，不自动开浏览器
+npm run check:version # 版本一致性检查
+node --check <file.js> # 单个 JS 语法检查
 ```
 
-On Windows you can also double-click `启动服务器.bat`.
+- 端口从 `PORT` 或 `18080` 开始，被占用时自动递增尝试最多 10 个（18080-18089）。
+- 无测试、无 Lint、无类型检查；提交前至少运行 `npm run check:version` 和改动 JS 的 `node --check`（CI 会用 `git ls-files '*.js'` 全量检查）。
 
-## Architecture
+## 关键约定（容易踩坑）
 
-- **Entrypoint:** `src/server.js` — raw `http` module, no framework
-- **Frontend:** `public/` — vanilla JS, no bundler, no build step
-- **Server modules:**
-  - `src/routes/` — API handlers (`config.js`, `version.js`, `update.js`)
-  - `src/middleware/` — static file serving (`static.js`)
-  - `src/config/` — config manager + app info (`manager.js`, `app-info.js`)
-  - `src/utils/` — shared helpers (`file.js`, `http.js`, `version.js`)
-- **Scene page:** `/` → `public/index.html` — OBS browser source (display only)
-- **Config page:** `/config` → `public/config.html` — full-page settings UI
+- 服务只监听回环地址并校验 `Host`/`Origin`（防 DNS Rebinding 与跨站写入），不要放宽。
+- 配置页修改后约 1 秒防抖自动保存；实际快捷键只有 `Ctrl+S`/`Cmd+S`，README/旧文档提到的 `Ctrl+K` 等已失效。
+- 配置保存采用 `.tmp` 原子替换并保留 `.bak` 备份，损坏时自动恢复；保持该机制。
+- `docs/` 可通过 `/docs/<文件名>` 访问；配置页的「使用说明 / 更新说明」弹窗直接读取 `docs/README.md` 与 `docs/CHANGELOG.md`，改这两份文件会直接影响界面。
+- 版本号以 `package.json` 为唯一来源；发版需同步 `package-lock.json`、在 `docs/CHANGELOG.md` 增加 `## vX.Y.Z`，且 `config.html` 的 `#app-version` 不能写死。流程见 `docs/RELEASE.md`（Tag 必须打在 `main` 历史上）。
+- 自动更新会替换程序文件但保留 `configs/config.json`，只更新 `configs/config.default.json`，失败自动回滚；改更新逻辑时勿破坏保护列表与回滚。
+- 发布/启动脚本名含中文（`启动服务器.bat`、`.command`、`.sh`），改脚本时注意编码与行尾。
 
-## API endpoints
+## 详细文档
 
-- `GET/POST /api/config` — read/save current profile config (`POST` supports `{ profileId, config }`; `GET` returns `X-Profile-Id` header)
-- `POST /api/config/reset` — reset to defaults (removes custom profiles)
-- `GET /api/profiles` — list all profiles
-- `POST /api/profiles/switch` — switch active profile (`{ profileId }`)
-- `POST /api/profiles/create` — new profile (`{ name }`)
-- `POST /api/profiles/rename` — rename (`{ profileId, newName }`)
-- `POST /api/profiles/duplicate` — duplicate (`{ profileId }`)
-- `POST /api/profiles/delete` — delete (`{ profileId }`)
-- `GET /api/version` — app version + repo URL
-- `GET /api/check-update` — check latest GitHub Release
-- `POST /api/apply-update` — download and apply release files (keeps `configs/config.json`)
-
-## Config format
-
-`configs/config.json` uses a multi-profile structure:
-```json
-{
-  "currentProfile": "default",
-  "profiles": {
-    "default": { "name": "默认配置", "isDefault": true, "config": { ... } }
-  }
-}
-```
-Old flat config files (root dir, `src/config/`) are auto-migrated on first run.  
-`isFirstLaunch` is a global field, not per-profile.
-
-## JS load order
-
-### Scene page (index.html)
-1. `utils/color-utils.js`
-2. `utils/config-applier.js`
-3. `scene-init.js` (loads config, applies to DOM, binds gear icon)
-
-### Config page (config.html)
-1. `utils/w10-popup.js`
-2. `utils/w10-select.js`
-3. `utils/w10-number-input.js`
-4. `utils/color-utils.js`
-5. `utils/w10-color-picker.js`
-6. `utils/notification-manager.js`
-7. `utils/dialog-manager.js`
-8. `utils/api-service.js`
-9. `utils/config-applier.js`
-10. `utils/icon-picker.js`
-11. `utils/event-binder.js`
-12. `utils/preview-panel.js`
-13. `config-manager.js` (last — instantiates `ConfigManager` globally)
-
-## Key shortcuts (config page only)
-
-| Keys | Action |
-|------|--------|
-| `Ctrl+S` / `Cmd+S` | Save config |
-
-Only `Ctrl+S` is implemented. The README lists older shortcuts (Ctrl+K, Esc, etc.) that no longer exist in the code.
-
-## Gotchas
-
-- **Segoe MDL2 Assets** font is Windows-only; icons use its unicode codepoints. macOS/Linux keep text labels and functionality, but icon glyphs require that font.
-- Server listens on loopback `127.0.0.1` only; requests are checked for loopback `Host` and same-origin `Origin`.
-- Server auto-opens browser to `/config` on start (Cross-platform: `start`/`open`/`xdg-open`)
-- `configs/config.json.bak` is written before each save and used to recover corrupted config files; `config.json.tmp` is used for atomic writes.
-- Port fallback: tries `PORT` env var, then 18080, incrementing up to 10 attempts (`EADDRINUSE` and `EACCES`)
-- No tests, no linter, no typechecker
-- CI: `.github/workflows/ci.yml` runs version consistency checks (`npm run check:version`) and JS syntax checks; `.github/workflows/release.yml` builds a Windows portable ZIP (bundled `node.exe`) on `v*` tag pushes and creates a GitHub Release. Follow `docs/RELEASE.md` when releasing.
-- CSS variable `background-color: transparent` is required for OBS chroma key
-- `configs/` dir and `configs/config.json` are gitignored; only `configs/config.default.json` is tracked
+- 架构、API、配置结构、脚本加载顺序、开发热重载与更新细节：`docs/开发说明.md`
+- 面向用户的功能说明与 FAQ：`docs/README.md`（同时由配置页内嵌展示）
+- 版本变更记录：`docs/CHANGELOG.md`
+- 发布流程与 CI：`docs/RELEASE.md`
