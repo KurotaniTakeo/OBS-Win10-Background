@@ -53,9 +53,6 @@ class PageRouter {
       document.querySelectorAll(".config-nav-item[data-route]"),
     );
     this.pages = Array.from(document.querySelectorAll(".config-page"));
-    this.groupToggles = Array.from(
-      document.querySelectorAll(".config-nav-group-toggle[aria-controls]"),
-    );
 
     this.currentRoute = null;
     this.initialized = false;
@@ -65,7 +62,6 @@ class PageRouter {
     if (this.initialized) return;
     this.initialized = true;
 
-    this.bindGroupToggles();
     this.bindNavClicks();
     window.addEventListener("popstate", () => this.syncFromLocation());
 
@@ -143,19 +139,6 @@ class PageRouter {
     );
     if (activeItem) {
       activeItem.classList.add("active");
-
-      const subnav = activeItem.closest(".config-nav-subnav");
-      if (subnav) {
-        const groupToggle = subnav.previousElementSibling;
-        if (
-          groupToggle &&
-          groupToggle.classList.contains("config-nav-group-toggle")
-        ) {
-          subnav.hidden = false;
-          groupToggle.classList.add("active", "is-open");
-          groupToggle.setAttribute("aria-expanded", "true");
-        }
-      }
     }
 
     document.title = `${route.title} - OBS Windows 10 Background`;
@@ -194,17 +177,4 @@ class PageRouter {
     });
   }
 
-  bindGroupToggles() {
-    this.groupToggles.forEach((toggle) => {
-      const subnav = document.getElementById(toggle.getAttribute("aria-controls"));
-      if (!subnav) return;
-
-      toggle.addEventListener("click", () => {
-        const willOpen = subnav.hidden;
-        subnav.hidden = !willOpen;
-        toggle.classList.toggle("is-open", willOpen);
-        toggle.setAttribute("aria-expanded", String(willOpen));
-      });
-    });
-  }
 }

@@ -1728,6 +1728,7 @@ a.config-nav-item {
 
 @media (prefers-reduced-motion: reduce) {
   .config-nav,
+  .config-nav-section,
   .config-nav-item,
   .config-nav-item .nav-text,
   .collapsible-content {
@@ -1735,53 +1736,46 @@ a.config-nav-item {
   }
 }
 
-/* ========== 左侧导航：二级菜单（小组件） ========== */
-.config-nav-group-toggle {
-  cursor: pointer;
-}
-
-.config-nav-group-toggle .nav-chevron {
-  flex-shrink: 0;
-  margin-left: auto;
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
-  font-size: 11px;
-  line-height: 1;
-  opacity: 0;
-  transform: rotate(-90deg);
+/* ========== 左侧导航：分组标题（小组件） ========== */
+.config-nav-section {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 10px 20px 6px 22px;
   transition:
-    transform var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    opacity 0.1s ease;
+    height var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    padding var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
-.config-nav.expanded .config-nav-group-toggle .nav-chevron {
-  opacity: 0.85;
+.config-nav:not(.expanded):not(.pinned) .config-nav-section {
+  height: 10px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
-.config-nav-group-toggle.is-open .nav-chevron {
-  transform: rotate(0deg);
+.config-nav:not(.expanded):not(.pinned) .config-nav-section .nav-section-text {
+  line-height: 0;
 }
 
-.config-nav-subnav {
-  display: block;
-}
-
-.config-nav-subnav[hidden] {
-  display: none;
-}
-
-.config-nav:not(.expanded) .config-nav-subnav {
-  display: none;
-}
-
-.config-nav-subitem {
-  padding: 9px 18px 9px 46px;
-  font-size: 14px;
+.nav-section-text {
+  width: 0;
+  overflow: hidden;
+  color: var(--w10-color-text-secondary, #9d9d9d);
+  font-size: 13px;
   line-height: 20px;
+  font-weight: 400;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.1s ease;
 }
 
-.config-nav-subitem .nav-icon {
-  width: 20px;
-  font-size: 16px;
+.config-nav.expanded .nav-section-text,
+html.nav-init-pinned .config-nav .nav-section-text {
+  width: auto;
+  overflow: visible;
+  opacity: 1;
 }
 
 .config-page .config-section[hidden] {

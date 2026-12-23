@@ -57,7 +57,7 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 
 ### 小组件
 
-配置页左侧导航第四项为 **小组件**，其中的 Todolist 与 Now Playing 可分别配置并独立启用，设置随当前配置档案保存。
+配置页左侧导航中包含 **小组件** 分组，其中的 Todolist 与 Now Playing 可分别配置并独立启用，设置随当前配置档案保存。
 
 **Todolist 计划清单**
 
