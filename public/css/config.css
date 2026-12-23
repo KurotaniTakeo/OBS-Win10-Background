@@ -339,6 +339,12 @@ a.config-nav-item {
 }
 
 .config-page {
+  --config-section-gap: 14px;
+  --config-group-gap: 36px;
+  --config-label-gap: 6px;
+  --config-hint-gap: 6px;
+  --config-text-line-height: 18px;
+
   display: none;
   padding: 28px 36px 72px 36px;
   max-width: 720px;
@@ -360,24 +366,24 @@ a.config-nav-item {
 
 /* ========== 复制 URL 区域 ========== */
 .config-page .copy-url-section.config-section {
-  margin-bottom: 24px;
+  margin-bottom: var(--config-group-gap);
   padding: 0;
   background-color: transparent;
   border: none;
 }
 
 .copy-url-section .config-hint {
-  margin-top: 8px;
+  margin-top: var(--config-hint-gap);
   padding-top: 0;
 }
 
 /* ========== 配置分组 ========== */
 .config-section-group {
-  margin-bottom: 24px;
+  margin-bottom: var(--config-group-gap);
 }
 
 .config-group-title {
-  padding: 0 0 8px 0;
+  padding: 0 0 10px 0;
   font-size: 20px;
   line-height: 28px;
   font-weight: 400;
@@ -405,7 +411,7 @@ a.config-nav-item {
 }
 
 .config-section {
-  padding: 10px 0;
+  padding: var(--config-section-gap, 14px) 0;
 }
 
 /* 折叠后不再保留标签与隐藏内容之间的空白，保持相邻设置项间距一致 */
@@ -417,18 +423,18 @@ a.config-nav-item {
 /* ========== 配置提示文本 ========== */
 .config-hint {
   font-size: 14px;
-  line-height: 20px;
+  line-height: var(--config-text-line-height);
   color: var(--w10-color-text-tertiary, #a6a6a6);
-  margin-top: 8px;
+  margin-top: var(--config-hint-gap);
 }
 
 /* ========== 配置标签 ========== */
 .config-label {
   font-size: 14px;
-  line-height: 20px;
+  line-height: var(--config-text-line-height, 18px);
   font-weight: 400;
   color: var(--w10-color-text-primary, #ffffff);
-  margin-bottom: 8px;
+  margin-bottom: var(--config-label-gap, 6px);
   display: block;
 }
 
@@ -1317,7 +1323,7 @@ a.config-nav-item {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: var(--config-hint-gap, 6px);
 }
 
 .config-hint[hidden] {
