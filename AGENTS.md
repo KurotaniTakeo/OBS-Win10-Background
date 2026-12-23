@@ -34,6 +34,9 @@ node --check <file.js> # 单个 JS 语法检查
 - 版本号以 `package.json` 为唯一来源；发版需同步 `package-lock.json`、在 `docs/CHANGELOG.md` 增加 `## vX.Y.Z`，且 `config.html` 的 `#app-version` 不能写死。流程见 `docs/RELEASE.md`（Tag 必须打在 `main` 历史上）。
 - 自动更新会替换程序文件但保留 `configs/config.json`，只更新 `configs/config.default.json`，失败自动回滚；改更新逻辑时勿破坏保护列表与回滚。
 - 发布/启动脚本名含中文（`启动服务器.bat`、`.command`、`.sh`），改脚本时注意编码与行尾。
+- 配置页和小组件设置页统一复用 `.config-section-group` / `.config-section` / `.config-label` / `.config-hint` 的排版节奏与 W10 公共控件，不要为单个页面另造间距包装或控件样式；设置项之间靠字号、颜色和留白区分。
+- 卡片类组件统一复用 W10 的卡片背景、`2px` 边框和直角变量；状态变化只改颜色或图标，不改边框粗细、圆角与底色。详见 `docs/开发说明.md` 的“界面复用与设计约定”。
+- 不要给 `<svg>` 赋 `.hidden` 属性（无效）；切换显隐用父元素状态类或 `hidden` 特性 API，圆形播放器按钮使用内联 SVG 保证视觉居中。
 
 ## 详细文档
 
