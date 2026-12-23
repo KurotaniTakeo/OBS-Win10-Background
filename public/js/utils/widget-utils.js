@@ -81,6 +81,7 @@
       marginY: 40,
       scale: 1,
       backgroundOpacity: 100,
+      expandedBackgroundOpacity: 100,
     };
   }
 
@@ -165,6 +166,23 @@
   function normalizeNowPlayingWidget(raw) {
     var source = raw && typeof raw === "object" ? raw : {};
     var defaults = createDefaultNowPlayingWidget();
+    var miniOpacity = Math.round(
+      clampNumber(
+        source.backgroundOpacity,
+        defaults.backgroundOpacity,
+        0,
+        100,
+      ),
+    );
+    // 旧配置没有展开态字段，继承原值以免升级后外观突变。
+    var expandedOpacity = Math.round(
+      clampNumber(
+        source.expandedBackgroundOpacity,
+        miniOpacity,
+        0,
+        100,
+      ),
+    );
     return {
       enabled: normalizeBoolean(source.enabled, defaults.enabled),
       mode:
@@ -185,14 +203,8 @@
       scale: Math.round(
         clampNumber(source.scale, defaults.scale, 0.5, 2) * 100,
       ) / 100,
-      backgroundOpacity: Math.round(
-        clampNumber(
-          source.backgroundOpacity,
-          defaults.backgroundOpacity,
-          0,
-          100,
-        ),
-      ),
+      backgroundOpacity: miniOpacity,
+      expandedBackgroundOpacity: expandedOpacity,
     };
   }
 

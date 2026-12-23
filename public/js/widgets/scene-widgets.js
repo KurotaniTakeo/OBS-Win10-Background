@@ -96,18 +96,27 @@
       '        <img class="np-artwork-img" id="np-artwork-img" alt="" />' +
       '        <span class="np-artwork-fallback" id="np-artwork-fallback">&#xE90B;</span>' +
       "      </div>" +
-      '      <div class="np-info">' +
-      '        <div class="np-title-viewport">' +
-      '          <div class="np-title-track" id="np-title-track">' +
-      '            <span class="np-title" id="np-title"></span>' +
+      '      <div class="np-body">' +
+      '        <div class="np-info">' +
+      '          <div class="np-title-viewport">' +
+      '            <div class="np-title-track" id="np-title-track">' +
+      '              <span class="np-title" id="np-title"></span>' +
+      "            </div>" +
       "          </div>" +
+      '          <div class="np-artist" id="np-artist"></div>' +
       "        </div>" +
-      '        <div class="np-artist" id="np-artist"></div>' +
       "      </div>" +
       '      <div class="np-controls" id="np-controls">' +
-      '        <span class="np-control np-control--prev" id="np-control-prev">&#xE892;</span>' +
-      '        <span class="np-control np-control--primary" id="np-play-icon">&#xE769;</span>' +
-      '        <span class="np-control np-control--next" id="np-control-next">&#xE893;</span>' +
+      '        <span class="np-control np-control--prev" id="np-control-prev">' +
+      '          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="6" width="2.5" height="12" rx="0.6"/><path d="M19.2 6.3v11.4a.7.7 0 0 1-1.08.59L9.36 12.59a.7.7 0 0 1 0-1.18l8.76-5.7a.7.7 0 0 1 1.08.59Z"/></svg>' +
+      "        </span>" +
+      '        <span class="np-control np-control--primary" id="np-play-icon">' +
+      '          <svg class="np-icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.6v12.8a.75.75 0 0 0 1.14.64l10.1-6.4a.75.75 0 0 0 0-1.28L9.14 4.96A.75.75 0 0 0 8 5.6Z"/></svg>' +
+      '          <svg class="np-icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7.5" y="5.5" width="3.4" height="13" rx="0.8"/><rect x="13.1" y="5.5" width="3.4" height="13" rx="0.8"/></svg>' +
+      "        </span>" +
+      '        <span class="np-control np-control--next" id="np-control-next">' +
+      '          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="16.5" y="6" width="2.5" height="12" rx="0.6"/><path d="M4.8 6.3v11.4a.7.7 0 0 0 1.08.59l8.76-5.7a.7.7 0 0 0 0-1.18L5.88 5.71A.7.7 0 0 0 4.8 6.3Z"/></svg>' +
+      "        </span>" +
       "      </div>" +
       "    </section>" +
       "  </div>" +
@@ -151,6 +160,34 @@
     element.style.setProperty(
       "--widget-shadow-opacity",
       (alpha * 0.45).toFixed(3),
+    );
+  }
+
+  function applyNowPlayingPlacement(element, config) {
+    if (!element || !config) return;
+    applyWidgetPlacement(element, config);
+    var miniOpacity = Math.min(100, Math.max(0, Number(config.backgroundOpacity)));
+    var expandedOpacity = Math.min(
+      100,
+      Math.max(0, Number(config.expandedBackgroundOpacity)),
+    );
+    if (!isFinite(miniOpacity)) miniOpacity = 100;
+    if (!isFinite(expandedOpacity)) expandedOpacity = miniOpacity;
+    element.style.setProperty(
+      "--np-bg-opacity-mini",
+      (miniOpacity / 100).toFixed(2),
+    );
+    element.style.setProperty(
+      "--np-bg-opacity-expanded",
+      (expandedOpacity / 100).toFixed(2),
+    );
+    element.style.setProperty(
+      "--np-shadow-opacity-mini",
+      ((miniOpacity / 100) * 0.45).toFixed(3),
+    );
+    element.style.setProperty(
+      "--np-shadow-opacity-expanded",
+      ((expandedOpacity / 100) * 0.45).toFixed(3),
     );
   }
 
@@ -808,7 +845,6 @@
   function updatePlaybackState(state) {
     var playing = state && state.playbackStatus === "Playing";
     els.npShell.classList.toggle("is-paused", !playing);
-    els.npPlayIcon.innerHTML = playing ? "&#xE769;" : "&#xE768;";
   }
 
   function applyExpanded(expanded) {
@@ -1010,7 +1046,7 @@
   }
 
   function configureNowPlaying(reapply) {
-    applyWidgetPlacement(els.np, np.config);
+    applyNowPlayingPlacement(els.np, np.config);
     applyNowPlayingControls(np.config);
     if (np.config.enabled || widgetConfig.todo.enabled) {
       connectNowPlaying();
@@ -1126,7 +1162,7 @@
     if (nowPlayingChanged) {
       configureNowPlaying(true);
     } else {
-      applyWidgetPlacement(els.np, np.config);
+      applyNowPlayingPlacement(els.np, np.config);
       renderNowPlayingVisibility();
       if (widgetConfig.todo.enabled || np.config.enabled) {
         connectNowPlaying();

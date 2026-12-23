@@ -401,6 +401,10 @@ class WidgetsConfigUI {
       "widget-np-opacity",
       "backgroundOpacity",
     );
+    this.bindNowPlayingNumberField(
+      "widget-np-expanded-opacity",
+      "expandedBackgroundOpacity",
+    );
 
     const anchor = document.getElementById("widget-np-anchor");
     if (anchor) {
@@ -583,7 +587,9 @@ class WidgetsConfigUI {
 
     this.applyNowPlayingPlatformHint(platform);
 
+    const icon = document.getElementById("widget-np-runtime-icon");
     const text = document.getElementById("widget-np-runtime-text");
+    const detail = document.getElementById("widget-np-runtime-detail");
     const retry = document.getElementById("btn-widget-np-recheck");
     const guide = document.getElementById("widget-np-runtime-guide");
     const desc = document.getElementById("widget-np-runtime-desc");
@@ -591,9 +597,25 @@ class WidgetsConfigUI {
     const download = document.getElementById("widget-np-download-link");
     const docs = document.getElementById("widget-np-docs-link");
 
-    const setClass = (className) => {
+    const playbackIcons = {
+      "\uE768":
+        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.6v12.8a.75.75 0 0 0 1.14.64l10.1-6.4a.75.75 0 0 0 0-1.28L9.14 4.96A.75.75 0 0 0 8 5.6Z"/></svg>',
+      "\uE769":
+        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7.5" y="5.5" width="3.4" height="13" rx="0.8"/><rect x="13.1" y="5.5" width="3.4" height="13" rx="0.8"/></svg>',
+    };
+    const setStatus = (className, glyph, heading, detailText) => {
       runtime.classList.remove("is-ok", "is-warning", "is-info");
       if (className) runtime.classList.add(className);
+      if (icon) {
+        const svg = playbackIcons[glyph];
+        if (svg) icon.innerHTML = svg;
+        else icon.textContent = glyph;
+      }
+      if (text) text.textContent = heading;
+      if (detail) {
+        detail.textContent = detailText || "";
+        detail.hidden = !detailText;
+      }
     };
     const setGuide = (visible) => {
       if (guide) guide.hidden = !visible;
@@ -616,8 +638,12 @@ class WidgetsConfigUI {
     setLinks(dependency);
 
     if (!data.supported || reason === "unsupported-platform") {
-      setClass("is-info");
-      if (text) text.textContent = "当前系统暂不支持 Now Playing";
+      setStatus(
+        "is-info",
+        "\uE946",
+        "当前系统暂不支持 Now Playing",
+        "Windows 使用系统媒体控件（SMTC），macOS 需要 nowplaying-cli。",
+      );
       setGuide(false);
       setRetry(false);
       runtime.hidden = false;
@@ -630,8 +656,12 @@ class WidgetsConfigUI {
     }
 
     if (reason === "dependency-missing") {
-      setClass("is-warning");
-      if (text) text.textContent = "未检测到 nowplaying-cli，暂时无法读取正在播放信息";
+      setStatus(
+        "is-warning",
+        "\uE7BA",
+        "未检测到 nowplaying-cli",
+        "暂时无法读取正在播放信息，请先完成安装。",
+      );
       setGuide(true);
       setRetry(true);
       if (desc) {
@@ -647,8 +677,12 @@ class WidgetsConfigUI {
     }
 
     if (reason === "backend-error") {
-      setClass("is-warning");
-      if (text) text.textContent = "nowplaying-cli 运行异常，请检查版本或重新安装";
+      setStatus(
+        "is-warning",
+        "\uE7BA",
+        "nowplaying-cli 运行异常",
+        "请检查版本或重新安装，然后重新检测。",
+      );
       setGuide(true);
       setRetry(true);
       const diagnostic = state.diagnostic ? `（${state.diagnostic}）` : "";
@@ -665,27 +699,37 @@ class WidgetsConfigUI {
     }
 
     if (state.available) {
-      setClass("is-ok");
       const playing = state.playbackStatus === "Playing";
-      const prefix = playing ? "正在播放" : "已暂停";
       const title = state.title || "未知曲目";
       const artist = state.artist ? ` — ${state.artist}` : "";
-      if (text) text.textContent = `${prefix}：${title}${artist}`;
+      setStatus(
+        "is-ok",
+        playing ? "\uE768" : "\uE769",
+        playing ? "正在播放" : "已暂停",
+        `${title}${artist}`,
+      );
       setGuide(false);
       setRetry(false);
       runtime.hidden = false;
       return;
     }
 
-    setClass("is-ok");
-    if (text) {
-      if (reason === "no-session") {
-        text.textContent = "已连接，当前没有正在播放的内容";
-      } else if (platform === "darwin" && installed) {
-        text.textContent = "已检测到 nowplaying-cli，等待开始播放";
-      } else {
-        text.textContent = "已就绪，等待播放";
-      }
+    if (reason === "no-session") {
+      setStatus(
+        "is-ok",
+        "\uE73E",
+        "已连接",
+        "当前没有正在播放的内容",
+      );
+    } else if (platform === "darwin" && installed) {
+      setStatus(
+        "is-ok",
+        "\uE73E",
+        "已检测到 nowplaying-cli",
+        "等待开始播放",
+      );
+    } else {
+      setStatus("is-ok", "\uE73E", "已就绪", "等待播放");
     }
     setGuide(false);
     setRetry(false);
@@ -771,6 +815,7 @@ class WidgetsConfigUI {
     setValue("widget-np-margin-x", np.marginX);
     setValue("widget-np-margin-y", np.marginY);
     setValue("widget-np-opacity", np.backgroundOpacity);
+    setValue("widget-np-expanded-opacity", np.expandedBackgroundOpacity);
     this.syncNowPlayingMode();
   }
 }

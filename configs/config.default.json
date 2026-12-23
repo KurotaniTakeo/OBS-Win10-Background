@@ -47,7 +47,8 @@
       "marginX": 40,
       "marginY": 40,
       "scale": 1,
-      "backgroundOpacity": 100
+      "backgroundOpacity": 100,
+      "expandedBackgroundOpacity": 100
     }
   },
   "_comment": "默认配置文件。用于恢复默认配置。"
