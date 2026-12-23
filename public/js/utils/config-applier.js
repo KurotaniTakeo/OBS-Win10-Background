@@ -174,6 +174,7 @@ class ConfigApplier {
 
     const darkColor = ColorUtils.adjustColor(color, -20);
     const hoverColor = ColorUtils.adjustColor(color, 14);
+    const sliderHoverColor = ColorUtils.adjustColor(color, 34);
     const softColor = ColorUtils.hexToRgba(color, 0.36);
     const shadowColor = ColorUtils.hexToRgba(color, 0.4);
     const brightness = ColorUtils.getColorBrightness(color);
@@ -192,6 +193,7 @@ class ConfigApplier {
         --w10-color-accent: ${color};
         --w10-color-accent-hover: ${hoverColor};
         --w10-color-accent-pressed: ${darkColor};
+        --w10-color-slider-thumb-hover: ${sliderHoverColor};
         --w10-color-selection-bg-checked: ${color};
         --w10-color-selection-bg-checked-hover: ${hoverColor};
       }

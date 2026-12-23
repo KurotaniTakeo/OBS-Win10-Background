@@ -555,6 +555,7 @@
 }
 
 .w10-slider__editor-wrap {
+  border-width: var(--w10-stroke-width);
   border-color: var(--w10-color-accent);
   background-color: var(--w10-color-input-bg-focus);
   color: var(--w10-color-input-text-focus);
@@ -585,7 +586,8 @@
   background-color: var(--w10-color-slider-thumb-pressed);
 }
 
-.w10-slider__body:has(.w10-slider__input:focus-visible) {
+.w10-slider:not(.w10-slider--pointer-focus)
+  .w10-slider__body:has(.w10-slider__input:focus-visible) {
   outline: var(--w10-stroke-width) solid var(--w10-color-focus);
   outline-offset: 2px;
 }

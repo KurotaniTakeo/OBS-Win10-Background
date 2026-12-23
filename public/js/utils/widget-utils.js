@@ -7,7 +7,9 @@
 
   var ANCHORS = ["top-left", "top-right", "bottom-left", "bottom-right"];
   var TODO_SHOW_MODES = ["keep", "hide"];
-  var NOW_PLAYING_MODES = ["popup", "always", "strip"];
+  var NOW_PLAYING_MODES = ["popup", "flyout", "always", "strip"];
+  var NOW_PLAYING_FLYOUT_DIRECTIONS = ["vertical", "horizontal"];
+  var NOW_PLAYING_FLYOUT_TRIGGERS = ["both", "playing", "paused"];
   var NOW_PLAYING_SCROLL_PRESETS = ["calm", "standard", "brisk"];
 
   function clampNumber(value, fallback, min, max) {
@@ -72,7 +74,12 @@
       enabled: false,
       mode: "popup",
       popupDuration: 8,
+      flyoutDirection: "vertical",
+      flyoutPlaybackTrigger: "both",
+      pauseAutoHide: true,
+      pauseHideDelay: 20,
       scrollPreset: "calm",
+      expandedScrollPreset: "brisk",
       showControls: true,
       controls: {
         prev: true,
@@ -203,10 +210,29 @@
       popupDuration: Math.round(
         clampNumber(source.popupDuration, defaults.popupDuration, 2, 30),
       ),
+      flyoutDirection:
+        NOW_PLAYING_FLYOUT_DIRECTIONS.indexOf(source.flyoutDirection) >= 0
+          ? source.flyoutDirection
+          : defaults.flyoutDirection,
+      flyoutPlaybackTrigger:
+        NOW_PLAYING_FLYOUT_TRIGGERS.indexOf(source.flyoutPlaybackTrigger) >= 0
+          ? source.flyoutPlaybackTrigger
+          : defaults.flyoutPlaybackTrigger,
+      pauseAutoHide: normalizeBoolean(
+        source.pauseAutoHide,
+        defaults.pauseAutoHide,
+      ),
+      pauseHideDelay: Math.round(
+        clampNumber(source.pauseHideDelay, defaults.pauseHideDelay, 3, 300),
+      ),
       scrollPreset:
         NOW_PLAYING_SCROLL_PRESETS.indexOf(source.scrollPreset) >= 0
           ? source.scrollPreset
           : defaults.scrollPreset,
+      expandedScrollPreset:
+        NOW_PLAYING_SCROLL_PRESETS.indexOf(source.expandedScrollPreset) >= 0
+          ? source.expandedScrollPreset
+          : defaults.expandedScrollPreset,
       showControls: showControls,
       controls: {
         prev: showControls,

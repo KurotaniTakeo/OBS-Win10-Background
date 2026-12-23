@@ -388,6 +388,54 @@ class WidgetsConfigUI {
       });
     }
 
+    const flyoutDirection = document.getElementById(
+      "widget-np-flyout-direction",
+    );
+    if (flyoutDirection) {
+      flyoutDirection.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          flyoutDirection: flyoutDirection.value,
+        });
+        this.widgets.nowPlaying = normalized;
+        flyoutDirection.value = normalized.flyoutDirection;
+        this.commit();
+      });
+    }
+
+    const flyoutTrigger = document.getElementById("widget-np-flyout-trigger");
+    if (flyoutTrigger) {
+      flyoutTrigger.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          flyoutPlaybackTrigger: flyoutTrigger.value,
+        });
+        this.widgets.nowPlaying = normalized;
+        flyoutTrigger.value = normalized.flyoutPlaybackTrigger;
+        this.commit();
+      });
+    }
+
+    const pauseToggle = document.getElementById("toggle-widget-np-pause-hide");
+    if (pauseToggle) {
+      pauseToggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          pauseAutoHide: !np().pauseAutoHide,
+        });
+        this.widgets.nowPlaying = normalized;
+        this.setToggle("toggle-widget-np-pause-hide", normalized.pauseAutoHide);
+        this.syncNowPlayingMode();
+        this.commit();
+      });
+    }
+
+    this.bindNowPlayingNumberField(
+      "widget-np-pause-delay",
+      "pauseHideDelay",
+    );
+
     const scrollPreset = document.getElementById("widget-np-scroll-preset");
     if (scrollPreset) {
       scrollPreset.addEventListener("change", () => {
@@ -397,6 +445,21 @@ class WidgetsConfigUI {
         });
         this.widgets.nowPlaying = normalized;
         scrollPreset.value = normalized.scrollPreset;
+        this.commit();
+      });
+    }
+
+    const expandedScrollPreset = document.getElementById(
+      "widget-np-expanded-scroll-preset",
+    );
+    if (expandedScrollPreset) {
+      expandedScrollPreset.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          expandedScrollPreset: expandedScrollPreset.value,
+        });
+        this.widgets.nowPlaying = normalized;
+        expandedScrollPreset.value = normalized.expandedScrollPreset;
         this.commit();
       });
     }
@@ -435,6 +498,7 @@ class WidgetsConfigUI {
           anchor: anchor.value,
         });
         this.widgets.nowPlaying = normalized;
+        this.syncNowPlayingMode();
         this.commit();
       });
     }
@@ -784,14 +848,87 @@ class WidgetsConfigUI {
   }
 
   syncNowPlayingMode() {
-    const mode = this.widgets.nowPlaying.mode;
+    const np = this.widgets.nowPlaying;
+    const mode = np.mode;
+    const isFlyout = mode === "flyout";
     const durationSection = document.getElementById(
       "widget-np-duration-section",
     );
     const duration = document.getElementById("widget-np-duration");
-    const isPopup = mode === "popup";
-    if (durationSection) durationSection.hidden = !isPopup;
-    if (duration) duration.disabled = !isPopup;
+    const directionSection = document.getElementById(
+      "widget-np-flyout-direction-section",
+    );
+    const direction = document.getElementById(
+      "widget-np-flyout-direction",
+    );
+    const triggerSection = document.getElementById(
+      "widget-np-flyout-trigger-section",
+    );
+    const trigger = document.getElementById("widget-np-flyout-trigger");
+    const scrollSection = document.getElementById("widget-np-scroll-section");
+    const scrollPreset = document.getElementById("widget-np-scroll-preset");
+    const expandedScrollSection = document.getElementById(
+      "widget-np-expanded-scroll-section",
+    );
+    const expandedScrollPreset = document.getElementById(
+      "widget-np-expanded-scroll-preset",
+    );
+    const opacitySection = document.getElementById("widget-np-opacity-section");
+    const opacity = document.getElementById("widget-np-opacity");
+    const pauseSection = document.getElementById("widget-np-pause-section");
+    const pauseToggle = document.getElementById(
+      "toggle-widget-np-pause-hide",
+    );
+    const pauseDelaySection = document.getElementById(
+      "widget-np-pause-delay-section",
+    );
+    const pauseDelay = document.getElementById("widget-np-pause-delay");
+    const usesPopup = mode === "popup" || isFlyout;
+    const usesMini = mode === "popup" || mode === "strip";
+    const usesExpandedScroll =
+      mode === "popup" || isFlyout || mode === "always";
+    const showPauseHide = !isFlyout;
+
+    if (durationSection) durationSection.hidden = !usesPopup;
+    if (duration) duration.disabled = !usesPopup;
+    if (directionSection) directionSection.hidden = !isFlyout;
+    if (direction) direction.disabled = !isFlyout;
+    if (triggerSection) triggerSection.hidden = !isFlyout;
+    if (trigger) trigger.disabled = !isFlyout;
+    if (scrollSection) scrollSection.hidden = !usesMini;
+    if (scrollPreset) scrollPreset.disabled = !usesMini;
+    if (expandedScrollSection) {
+      expandedScrollSection.hidden = !usesExpandedScroll;
+    }
+    if (expandedScrollPreset) {
+      expandedScrollPreset.disabled = !usesExpandedScroll;
+      expandedScrollPreset.value = np.expandedScrollPreset;
+    }
+    if (opacitySection) opacitySection.hidden = !usesMini;
+    if (opacity) opacity.disabled = !usesMini;
+    if (pauseSection) pauseSection.hidden = !showPauseHide;
+    if (pauseToggle) pauseToggle.disabled = !showPauseHide;
+    if (pauseDelaySection) {
+      pauseDelaySection.hidden = !showPauseHide || !np.pauseAutoHide;
+    }
+    if (pauseDelay) {
+      pauseDelay.disabled = !showPauseHide || !np.pauseAutoHide;
+    }
+    if (direction) {
+      const anchor = np.anchor || "bottom-left";
+      const verticalLabel = anchor.indexOf("top") === 0 ? "向下" : "向上";
+      const horizontalLabel = anchor.indexOf("left") >= 0 ? "向右" : "向左";
+      const verticalOption = direction.querySelector(
+        'option[value="vertical"]',
+      );
+      const horizontalOption = direction.querySelector(
+        'option[value="horizontal"]',
+      );
+      if (verticalOption) verticalOption.textContent = verticalLabel;
+      if (horizontalOption) horizontalOption.textContent = horizontalLabel;
+      direction.value = np.flyoutDirection;
+    }
+    if (trigger) trigger.value = np.flyoutPlaybackTrigger;
   }
 
   /* ---------------- 同步 ---------------- */
@@ -825,7 +962,12 @@ class WidgetsConfigUI {
     this.setToggle("toggle-widget-now-playing", np.enabled);
     setValue("widget-np-mode", np.mode);
     setValue("widget-np-scroll-preset", np.scrollPreset);
+    setValue("widget-np-expanded-scroll-preset", np.expandedScrollPreset);
     setValue("widget-np-duration", np.popupDuration);
+    setValue("widget-np-flyout-direction", np.flyoutDirection);
+    setValue("widget-np-flyout-trigger", np.flyoutPlaybackTrigger);
+    this.setToggle("toggle-widget-np-pause-hide", np.pauseAutoHide);
+    setValue("widget-np-pause-delay", np.pauseHideDelay);
     this.setToggle("toggle-widget-np-controls", np.showControls);
     setValue("widget-np-anchor", np.anchor);
     setValue("widget-np-scale", np.scale);

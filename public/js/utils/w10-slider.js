@@ -217,11 +217,18 @@ class W10Slider {
   _bindSliderEvents() {
     this.body.addEventListener("pointerenter", () => this._measureTrack());
     this.range.addEventListener("focus", () => this._measureTrack());
+    this.range.addEventListener("blur", () => {
+      this.wrapper.classList.remove("w10-slider--pointer-focus");
+    });
+    this.range.addEventListener("keydown", () => {
+      this.wrapper.classList.remove("w10-slider--pointer-focus");
+    });
 
     this.body.addEventListener("pointerdown", (event) => {
       if (this.input.disabled) return;
       if (event.button !== undefined && event.button !== 0) return;
       event.preventDefault();
+      this.wrapper.classList.add("w10-slider--pointer-focus");
       this._cancelPendingPointer();
       this._pointerRect = this.body.getBoundingClientRect();
       if (this._pointerRect.width > 0) {

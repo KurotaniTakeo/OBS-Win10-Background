@@ -25,6 +25,9 @@
   var TODO_CONFETTI_DELAY_MS = 320;
   var TODO_CONFETTI_DURATION_MS = 3200;
   var NP_MORPH_DURATION_MS = 460;
+  var NP_FLYOUT_ANIMATION_MS = 420;
+  var NP_FLYOUT_SETTLE_MS = 80;
+  var NP_TITLE_RETURN_MS = 520;
   var NP_SCROLL_PRESETS = {
     calm: {
       speed: 36,
@@ -43,6 +46,21 @@
       minScroll: 1200,
       minDuration: 2600,
       travel: 0.52,
+    },
+  };
+  var NP_EXPANDED_SCROLL_TRAVEL = 0.8;
+  var NP_EXPANDED_SCROLL_PRESETS = {
+    calm: {
+      speed: NP_SCROLL_PRESETS.calm.speed,
+      minDuration: 2600,
+    },
+    standard: {
+      speed: NP_SCROLL_PRESETS.standard.speed,
+      minDuration: 2000,
+    },
+    brisk: {
+      speed: NP_SCROLL_PRESETS.brisk.speed,
+      minDuration: 1800,
     },
   };
   var todo = {
@@ -65,6 +83,9 @@
     pollTimer: null,
     collapseTimer: null,
     marqueeTimer: null,
+    pauseTimer: null,
+    pauseStartedAt: 0,
+    flyoutRetreatTimer: null,
     marqueeVersion: 0,
     marqueeMode: null,
     demoExpireTimer: null,
@@ -74,6 +95,8 @@
     activeArtworkUrl: null,
     initialized: false,
     expanded: false,
+    pauseHidden: false,
+    flyoutPhase: "hidden",
     demoActive: false,
     demoUntil: 0,
     demoCounter: 0,
@@ -130,13 +153,16 @@
       "      </div>" +
       '      <div class="np-controls" id="np-controls">' +
       '        <span class="np-control np-control--prev" id="np-control-prev">' +
+      '          <svg class="np-control-ring" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11.1"/></svg>' +
       '          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="6" width="2.5" height="12" rx="0.6"/><path d="M19.2 6.3v11.4a.7.7 0 0 1-1.08.59L9.36 12.59a.7.7 0 0 1 0-1.18l8.76-5.7a.7.7 0 0 1 1.08.59Z"/></svg>' +
       "        </span>" +
       '        <span class="np-control np-control--primary" id="np-play-icon">' +
+      '          <svg class="np-control-ring" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11.1"/></svg>' +
       '          <svg class="np-icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.6v12.8a.75.75 0 0 0 1.14.64l10.1-6.4a.75.75 0 0 0 0-1.28L9.14 4.96A.75.75 0 0 0 8 5.6Z"/></svg>' +
       '          <svg class="np-icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7.5" y="5.5" width="3.4" height="13" rx="0.8"/><rect x="13.1" y="5.5" width="3.4" height="13" rx="0.8"/></svg>' +
       "        </span>" +
       '        <span class="np-control np-control--next" id="np-control-next">' +
+      '          <svg class="np-control-ring" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11.1"/></svg>' +
       '          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="16.5" y="6" width="2.5" height="12" rx="0.6"/><path d="M4.8 6.3v11.4a.7.7 0 0 0 1.08.59l8.76-5.7a.7.7 0 0 0 0-1.18L5.88 5.71A.7.7 0 0 0 4.8 6.3Z"/></svg>' +
       "        </span>" +
       "      </div>" +
@@ -760,6 +786,45 @@
       clearTimeout(np.marqueeTimer);
       np.marqueeTimer = null;
     }
+    if (np.pauseTimer) {
+      clearTimeout(np.pauseTimer);
+      np.pauseTimer = null;
+    }
+    if (np.flyoutRetreatTimer) {
+      clearTimeout(np.flyoutRetreatTimer);
+      np.flyoutRetreatTimer = null;
+    }
+  }
+
+  function clearPauseHideTimer() {
+    if (np.pauseTimer) {
+      clearTimeout(np.pauseTimer);
+      np.pauseTimer = null;
+    }
+  }
+
+  function clearFlyoutRetreatTimer() {
+    if (np.flyoutRetreatTimer) {
+      clearTimeout(np.flyoutRetreatTimer);
+      np.flyoutRetreatTimer = null;
+    }
+  }
+
+  function setPauseHidden(hidden) {
+    np.pauseHidden = !!hidden && np.config.mode !== "flyout";
+    if (els.npShell) {
+      els.npShell.classList.toggle("is-pause-hidden", np.pauseHidden);
+    }
+  }
+
+  function resetNowPlayingRuntime() {
+    clearNowPlayingTimers();
+    np.pauseStartedAt = 0;
+    np.flyoutPhase = "hidden";
+    np.pauseHidden = false;
+    if (els.npShell) {
+      els.npShell.classList.remove("is-flyout-open", "is-pause-hidden");
+    }
   }
 
   function clearDemoTimer() {
@@ -827,10 +892,15 @@
     }
     np.marqueeMode = null;
     if (!els.npTitleTrack) return;
-    els.npTitleTrack.classList.remove("is-scrolling", "is-looping");
+    els.npTitleTrack.classList.remove(
+      "is-scrolling",
+      "is-looping",
+      "is-returning",
+    );
     els.npTitleTrack.removeAttribute("data-marquee-preset");
     els.npTitleTrack.style.removeProperty("--np-marquee-distance");
     els.npTitleTrack.style.removeProperty("--np-marquee-duration");
+    els.npTitleTrack.style.removeProperty("--np-marquee-return-duration");
   }
 
   function getScrollPreset() {
@@ -840,6 +910,15 @@
         : "calm";
     if (!NP_SCROLL_PRESETS[name]) name = "calm";
     return { name: name, config: NP_SCROLL_PRESETS[name] };
+  }
+
+  function getExpandedScrollPreset() {
+    var name =
+      np.config && typeof np.config.expandedScrollPreset === "string"
+        ? np.config.expandedScrollPreset
+        : "brisk";
+    if (!NP_EXPANDED_SCROLL_PRESETS[name]) name = "brisk";
+    return { name: name, config: NP_EXPANDED_SCROLL_PRESETS[name] };
   }
 
   function scheduleMarquee(mode, onMeasured, delayMs) {
@@ -884,17 +963,21 @@
       }
 
       var distance = Math.ceil(overflow + 8);
-      var preset = mode === "loop" ? getScrollPreset() : null;
+      var preset =
+        mode === "loop" ? getScrollPreset() : getExpandedScrollPreset();
       var scrollTime =
         mode === "once"
-          ? Math.max(1200, (distance / 80) * 1000)
+          ? (distance / preset.config.speed) * 1000
           : Math.max(
               preset.config.minScroll,
               (distance / preset.config.speed) * 1000,
             );
       var duration =
         mode === "once"
-          ? Math.max(1800, 1200 + scrollTime)
+          ? Math.max(
+              preset.config.minDuration,
+              scrollTime / NP_EXPANDED_SCROLL_TRAVEL,
+            )
           : Math.max(
               preset.config.minDuration,
               scrollTime / preset.config.travel,
@@ -935,18 +1018,80 @@
     scheduleMarquee("loop", null, delayMs);
   }
 
+  function scheduleMiniMarqueeAfterCollapse() {
+    if (np.marqueeTimer) {
+      clearTimeout(np.marqueeTimer);
+      np.marqueeTimer = null;
+    }
+    var version = np.marqueeVersion;
+    np.marqueeTimer = setTimeout(function () {
+      np.marqueeTimer = null;
+      if (version !== np.marqueeVersion) return;
+      if (
+        np.config.mode !== "popup" ||
+        np.expanded ||
+        !els.np ||
+        els.np.hidden
+      ) {
+        return;
+      }
+      returnTitleToStart();
+    }, NP_MORPH_DURATION_MS + 80);
+  }
+
+  function returnTitleToStart() {
+    var track = els.npTitleTrack;
+    if (!track || prefersReducedMotion()) {
+      startMiniMarquee(60);
+      return;
+    }
+    var isScrolling = track.classList.contains("is-scrolling");
+    var distance = parseFloat(
+      track.style.getPropertyValue("--np-marquee-distance"),
+    );
+    if (!isScrolling || !isFinite(distance) || distance <= 0) {
+      startMiniMarquee(60);
+      return;
+    }
+
+    var version = np.marqueeVersion;
+    track.classList.remove("is-scrolling");
+    track.style.setProperty(
+      "--np-marquee-return-duration",
+      NP_TITLE_RETURN_MS + "ms",
+    );
+    void track.offsetWidth;
+    track.classList.add("is-returning");
+    np.marqueeMode = "return";
+    np.marqueeTimer = setTimeout(function () {
+      np.marqueeTimer = null;
+      if (version !== np.marqueeVersion) return;
+      if (
+        np.config.mode !== "popup" ||
+        np.expanded ||
+        !els.np ||
+        els.np.hidden
+      ) {
+        return;
+      }
+      stopMarquee();
+      startMiniMarquee(60);
+    }, NP_TITLE_RETURN_MS + 50);
+  }
+
   function updatePlaybackState(state) {
     var playing = state && state.playbackStatus === "Playing";
     els.npShell.classList.toggle("is-paused", !playing);
   }
 
-  function applyExpanded(expanded) {
+  function applyExpanded(expanded, options) {
+    var opts = options || {};
     var next = !!expanded;
     var changed = np.expanded !== next;
     np.expanded = next;
     els.npShell.classList.toggle("is-expanded", np.expanded);
     if (!np.expanded) {
-      if (changed) stopMarquee();
+      if (changed && !opts.preserveMarquee) stopMarquee();
       if (np.collapseTimer) {
         clearTimeout(np.collapseTimer);
         np.collapseTimer = null;
@@ -954,12 +1099,117 @@
     }
   }
 
+  function triggerPauseHide() {
+    np.pauseTimer = null;
+    var state = np.lastState;
+    if (np.demoActive || !np.config.enabled || !np.config.pauseAutoHide) return;
+    if (!state || !state.available || state.playbackStatus === "Playing") {
+      return;
+    }
+    if (np.pauseHidden) return;
+    setPauseHidden(true);
+  }
+
+  function schedulePauseHide(restart) {
+    clearPauseHideTimer();
+    var autoHide =
+      np.config.mode !== "flyout" &&
+      np.config.pauseAutoHide &&
+      np.config.enabled &&
+      !np.demoActive;
+    var state = np.lastState;
+    var paused = !!(
+      state &&
+      state.available &&
+      state.playbackStatus !== "Playing"
+    );
+    if (!autoHide || !paused) {
+      np.pauseStartedAt = 0;
+      return;
+    }
+    if (np.pauseHidden) {
+      np.pauseStartedAt = 0;
+      return;
+    }
+
+    if (restart || !np.pauseStartedAt) {
+      np.pauseStartedAt = Date.now();
+    }
+    var delayMs = np.config.pauseHideDelay * 1000;
+    var remainingMs = delayMs - (Date.now() - np.pauseStartedAt);
+    if (remainingMs <= 0) {
+      triggerPauseHide();
+      return;
+    }
+    np.pauseTimer = setTimeout(triggerPauseHide, remainingMs);
+  }
+
+  function finishFlyoutRetreat() {
+    np.flyoutRetreatTimer = null;
+    if (np.flyoutPhase !== "closing" || np.config.mode !== "flyout") return;
+    np.flyoutPhase = "hidden";
+    applyExpanded(false);
+    renderNowPlayingVisibility();
+  }
+
+  function retreatFlyout() {
+    if (np.config.mode !== "flyout") return;
+    clearPauseHideTimer();
+    np.pauseStartedAt = 0;
+    if (np.collapseTimer) {
+      clearTimeout(np.collapseTimer);
+      np.collapseTimer = null;
+    }
+    if (np.flyoutPhase !== "open") return;
+    np.flyoutPhase = "closing";
+    els.npShell.classList.remove("is-flyout-open");
+    clearFlyoutRetreatTimer();
+    np.flyoutRetreatTimer = setTimeout(
+      finishFlyoutRetreat,
+      NP_FLYOUT_ANIMATION_MS + NP_FLYOUT_SETTLE_MS,
+    );
+  }
+
+  function flyoutAllowsPlaybackState(playing) {
+    var trigger = np.config.flyoutPlaybackTrigger;
+    if (trigger === "playing") return playing;
+    if (trigger === "paused") return !playing;
+    return true;
+  }
+
+  function showFlyoutForTrack() {
+    if (np.config.mode !== "flyout") return;
+    clearPauseHideTimer();
+    np.pauseStartedAt = 0;
+    var wasOpen = np.flyoutPhase === "open";
+    if (np.collapseTimer) {
+      clearTimeout(np.collapseTimer);
+      np.collapseTimer = null;
+    }
+    clearFlyoutRetreatTimer();
+    applyExpanded(true);
+    np.flyoutPhase = "open";
+    renderNowPlayingVisibility();
+    if (!wasOpen) {
+      els.npShell.classList.remove("is-flyout-open");
+      void els.np.offsetWidth;
+      els.npShell.classList.add("is-flyout-open");
+    }
+    var delay = wasOpen
+      ? 60
+      : NP_FLYOUT_ANIMATION_MS + NP_FLYOUT_SETTLE_MS;
+    startMarquee(function (marqueeDuration) {
+      if (np.flyoutPhase !== "open" || np.config.mode !== "flyout") return;
+      scheduleCollapse(marqueeDuration || 0);
+    }, delay);
+  }
+
   function scheduleCollapse(extraDelay) {
     if (np.collapseTimer) {
       clearTimeout(np.collapseTimer);
       np.collapseTimer = null;
     }
-    if (np.config.mode !== "popup") return;
+    if (np.config.mode !== "popup" && np.config.mode !== "flyout") return;
     var dwellMs = np.config.popupDuration * 1000;
     var requiredMs = dwellMs;
     if (extraDelay) {
@@ -968,12 +1218,21 @@
     }
     np.collapseTimer = setTimeout(function () {
       np.collapseTimer = null;
-      applyExpanded(false);
-      startMiniMarquee(NP_MORPH_DURATION_MS + 80);
+      if (np.config.mode === "flyout") {
+        retreatFlyout();
+        return;
+      }
+      if (np.config.mode !== "popup") return;
+      applyExpanded(false, { preserveMarquee: true });
+      scheduleMiniMarqueeAfterCollapse();
     }, requiredMs);
   }
 
   function showPopupForTrack(alreadyExpanded) {
+    if (np.collapseTimer) {
+      clearTimeout(np.collapseTimer);
+      np.collapseTimer = null;
+    }
     applyExpanded(true);
     var delay = alreadyExpanded ? 60 : NP_MORPH_DURATION_MS + 80;
     startMarquee(function (marqueeDuration) {
@@ -987,22 +1246,94 @@
     var enabled = np.config.enabled || np.demoActive;
     var state = np.lastState;
     var active = enabled && state && state.available;
-    els.np.hidden = !active;
+    var mode = np.config.mode;
+
     if (!active) {
+      els.np.hidden = true;
+      els.npShell.classList.remove(
+        "is-mode-popup",
+        "is-mode-flyout",
+        "is-mode-always",
+        "is-mode-strip",
+        "is-flyout-open",
+        "is-pause-hidden",
+      );
+      np.pauseHidden = false;
       applyExpanded(false);
       stopMarquee();
       return;
     }
 
-    els.npShell.classList.toggle("is-mode-popup", np.config.mode === "popup");
-    els.npShell.classList.toggle("is-mode-always", np.config.mode === "always");
-    els.npShell.classList.toggle("is-mode-strip", np.config.mode === "strip");
-    if (np.config.mode === "always") {
+    els.npShell.classList.toggle("is-mode-popup", mode === "popup");
+    els.npShell.classList.toggle("is-mode-flyout", mode === "flyout");
+    els.npShell.classList.toggle("is-mode-always", mode === "always");
+    els.npShell.classList.toggle("is-mode-strip", mode === "strip");
+
+    if (mode === "flyout") {
+      setPauseHidden(false);
+      if (np.flyoutPhase !== "closing") {
+        els.np.dataset.flyoutDirection =
+          np.config.flyoutDirection === "horizontal"
+            ? "horizontal"
+            : "vertical";
+      }
+      var flyoutVisible = np.flyoutPhase !== "hidden";
+      els.np.hidden = !flyoutVisible;
+      if (!flyoutVisible) {
+        els.npShell.classList.remove("is-flyout-open");
+        if (np.expanded) applyExpanded(false);
+      }
+      updatePlaybackState(state);
+      return;
+    }
+
+    np.flyoutPhase = "hidden";
+    els.npShell.classList.remove("is-flyout-open");
+    els.np.hidden = false;
+    els.npShell.classList.toggle("is-pause-hidden", np.pauseHidden);
+    if (mode === "always") {
       applyExpanded(true);
-    } else if (np.config.mode === "strip") {
+    } else if (mode === "strip") {
       applyExpanded(false);
     }
     updatePlaybackState(state);
+  }
+
+  function handleFlyoutState(
+    nextState,
+    isNewTrack,
+    wasActiveTrack,
+    wasPlaying,
+  ) {
+    var playing = nextState.playbackStatus === "Playing";
+    if (np.pauseHidden) setPauseHidden(false);
+    clearPauseHideTimer();
+    np.pauseStartedAt = 0;
+
+    if (np.demoActive) {
+      showFlyoutForTrack();
+      return;
+    }
+
+    if (!wasActiveTrack) {
+      renderNowPlayingVisibility();
+      return;
+    }
+
+    if (isNewTrack) {
+      if (flyoutAllowsPlaybackState(playing)) {
+        showFlyoutForTrack();
+      } else if (np.flyoutPhase === "open") {
+        retreatFlyout();
+      } else if (np.flyoutPhase === "hidden") {
+        renderNowPlayingVisibility();
+      }
+      return;
+    }
+
+    if (wasPlaying !== playing && flyoutAllowsPlaybackState(playing)) {
+      showFlyoutForTrack();
+    }
   }
 
   function applyNowPlayingState(nextState, options) {
@@ -1014,16 +1345,23 @@
       np.activeTrackId = null;
       np.activeArtworkUrl = null;
       np.initialized = true;
-      clearNowPlayingTimers();
+      resetNowPlayingRuntime();
+      stopMarquee();
       renderNowPlayingVisibility();
       return;
     }
 
     if (np.demoActive && !opts.demo) return;
 
+    var previousState = np.lastState;
+    var wasAvailable = !!(previousState && previousState.available);
+    var wasPlaying = !!(
+      wasAvailable && previousState.playbackStatus === "Playing"
+    );
     var previousTrackId = np.activeTrackId;
     var isNewTrack = nextState.trackId !== previousTrackId;
     var wasInitialized = np.initialized;
+    var playing = nextState.playbackStatus === "Playing";
     np.lastState = nextState;
     np.initialized = true;
 
@@ -1044,7 +1382,35 @@
     if (!enabled || !np.lastState || !np.lastState.available) return;
 
     updatePlaybackState(nextState);
+
+    if (np.config.mode === "flyout") {
+      handleFlyoutState(
+        nextState,
+        isNewTrack,
+        wasInitialized && wasAvailable,
+        wasPlaying,
+      );
+      return;
+    }
+
+    if (!np.demoActive) {
+      if (playing) {
+        clearPauseHideTimer();
+        np.pauseStartedAt = 0;
+        if (np.pauseHidden) setPauseHidden(false);
+      } else if (!np.pauseHidden) {
+        schedulePauseHide(isNewTrack || wasPlaying || !np.pauseTimer);
+      } else {
+        clearPauseHideTimer();
+        np.pauseStartedAt = 0;
+      }
+    }
     if (!isNewTrack) return;
+
+    if (np.pauseHidden) {
+      applyExpanded(np.config.mode === "always");
+      return;
+    }
 
     if (np.config.mode === "always") {
       applyExpanded(true);
@@ -1071,7 +1437,6 @@
   function handleLiveNowPlaying(state) {
     np.liveState = state;
     if (np.demoActive) return;
-    np.lastState = state;
     applyNowPlayingState(state, { initial: !np.initialized });
   }
 
@@ -1104,20 +1469,81 @@
     if (!np.streamConnected) fetchNowPlayingState();
   }
 
-  function configureNowPlaying(reapply) {
+  function configureNowPlaying(previousConfig) {
+    var previous = previousConfig || np.config;
+    var modeChanged = previous.mode !== np.config.mode;
+    var enabledChanged = !!previous.enabled !== !!np.config.enabled;
+    var presentationReset = modeChanged || enabledChanged;
+
     applyNowPlayingPlacement(els.np, np.config);
     applyNowPlayingControls(np.config);
+
+    if (np.demoActive && presentationReset) {
+      clearDemoTimer();
+      np.demoActive = false;
+      np.lastState = np.liveState || null;
+    }
+
+    if (!np.config.enabled && !np.demoActive) {
+      resetNowPlayingRuntime();
+      stopMarquee();
+      applyExpanded(false);
+      np.activeTrackId = null;
+      np.activeArtworkUrl = null;
+      np.initialized = false;
+      renderNowPlayingVisibility();
+      return;
+    }
+
     if (np.config.enabled) {
       ensureNowPlayingUpdates();
     }
-    if (reapply && np.lastState) {
+
+    if (presentationReset) {
+      var state = np.lastState;
+      var preservePauseHidden =
+        np.config.enabled &&
+        np.config.mode !== "flyout" &&
+        previous.mode !== "flyout" &&
+        np.pauseHidden &&
+        state &&
+        state.available &&
+        state.playbackStatus !== "Playing";
       stopMarquee();
+      resetNowPlayingRuntime();
+      applyExpanded(false);
       np.activeTrackId = null;
       np.initialized = false;
-      applyNowPlayingState(np.lastState, { initial: true });
-    } else {
-      renderNowPlayingVisibility();
+      np.pauseHidden = preservePauseHidden;
+      if (np.config.enabled && state) {
+        applyNowPlayingState(state, { initial: true });
+      } else {
+        renderNowPlayingVisibility();
+      }
+      return;
     }
+
+    if (np.config.mode !== "flyout") {
+      if (!np.config.pauseAutoHide) {
+        clearPauseHideTimer();
+        np.pauseStartedAt = 0;
+        if (np.pauseHidden) setPauseHidden(false);
+      } else if (!np.pauseHidden) {
+        var currentState = np.lastState;
+        if (
+          currentState &&
+          currentState.available &&
+          currentState.playbackStatus !== "Playing" &&
+          !np.demoActive
+        ) {
+          schedulePauseHide(false);
+        } else {
+          clearPauseHideTimer();
+          np.pauseStartedAt = 0;
+        }
+      }
+    }
+    renderNowPlayingVisibility();
   }
 
   function buildDemoArtwork(seed) {
@@ -1154,9 +1580,11 @@
     np.demoCounter += 1;
     np.demoActive = true;
     clearDemoTimer();
-    if (np.config.mode === "popup") {
-      applyExpanded(false);
-    }
+    stopMarquee();
+    resetNowPlayingRuntime();
+    applyExpanded(false);
+    np.activeTrackId = null;
+    np.activeArtworkUrl = null;
     var state = {
       available: true,
       supported: true,
@@ -1171,14 +1599,18 @@
     np.initialized = true;
     applyNowPlayingState(state, { demo: true, initial: false });
     var stayMs =
-      (np.config.mode === "popup" ? np.config.popupDuration + 5 : 9) * 1000;
+      (np.config.mode === "popup" || np.config.mode === "flyout"
+        ? np.config.popupDuration + 5
+        : 9) * 1000;
     np.demoExpireTimer = setTimeout(function () {
       np.demoExpireTimer = null;
       np.demoActive = false;
-      np.activeTrackId = null;
-      np.initialized = false;
       stopMarquee();
+      resetNowPlayingRuntime();
       applyExpanded(false);
+      np.activeTrackId = null;
+      np.activeArtworkUrl = null;
+      np.initialized = false;
       if (np.config.enabled) {
         ensureNowPlayingUpdates();
         if (np.liveState) {
@@ -1189,6 +1621,7 @@
           renderNowPlayingVisibility();
         }
       } else {
+        np.lastState = null;
         renderNowPlayingVisibility();
       }
     }, stayMs);
@@ -1202,6 +1635,7 @@
     initialized = true;
     var previousNpSignature = nowPlayingSignature;
     var previousTodoSignature = todoSignature;
+    var previousNpConfig = np.config;
 
     widgetConfig = utils.normalizeWidgets(widgets);
     todoSignature = JSON.stringify(widgetConfig.todo);
@@ -1216,7 +1650,7 @@
 
     var nowPlayingChanged = nowPlayingSignature !== previousNpSignature;
     if (nowPlayingChanged) {
-      configureNowPlaying(true);
+      configureNowPlaying(previousNpConfig);
     } else {
       applyNowPlayingPlacement(els.np, np.config);
       renderNowPlayingVisibility();

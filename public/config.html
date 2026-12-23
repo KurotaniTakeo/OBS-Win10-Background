@@ -473,10 +473,10 @@
                         <div class="config-label">展示方式</div>
                         <select class="config-input" id="widget-np-mode" aria-label="展示方式">
                             <option value="popup">换歌时展开，随后收缩为迷你条</option>
+                            <option value="flyout">仅弹窗（浮出，不显示迷你条）</option>
                             <option value="always">常驻展开卡片</option>
                             <option value="strip">仅显示迷你条（永不展开）</option>
                         </select>
-                        <div class="config-hint">“换歌时展开”会在换歌后自动收起。</div>
                     </div>
 
                     <div class="config-section">
@@ -489,14 +489,22 @@
                         <div class="config-hint">仅作展示，不控制播放。</div>
                     </div>
 
-                    <div class="config-section">
+                    <div class="config-section" id="widget-np-scroll-section">
                         <div class="config-label">迷你条滚动节奏</div>
                         <select class="config-input" id="widget-np-scroll-preset" aria-label="迷你条滚动节奏">
                             <option value="calm">舒缓</option>
                             <option value="standard">标准</option>
                             <option value="brisk">轻快</option>
                         </select>
-                        <div class="config-hint">舒缓的滚动更慢、开头停留更久。</div>
+                    </div>
+
+                    <div class="config-section" id="widget-np-expanded-scroll-section">
+                        <div class="config-label">展开卡片滚动节奏</div>
+                        <select class="config-input" id="widget-np-expanded-scroll-preset" aria-label="展开卡片滚动节奏">
+                            <option value="calm">舒缓</option>
+                            <option value="standard">标准</option>
+                            <option value="brisk">轻快</option>
+                        </select>
                     </div>
 
                     <div class="config-section" id="widget-np-duration-section">
@@ -505,25 +513,58 @@
                         <div class="config-hint">歌名过长时自动延长停留时间。</div>
                     </div>
 
+                    <div class="config-section" id="widget-np-flyout-direction-section">
+                        <div class="config-label">浮出方向</div>
+                        <select class="config-input" id="widget-np-flyout-direction" aria-label="浮出方向">
+                            <option value="vertical">向上 / 向下</option>
+                            <option value="horizontal">向左 / 向右</option>
+                        </select>
+                        <div class="config-hint">从所在角落向画面内部展开；不改变卡片最终位置。</div>
+                    </div>
+
+                    <div class="config-section" id="widget-np-flyout-trigger-section">
+                        <div class="config-label">弹出时机</div>
+                        <select class="config-input" id="widget-np-flyout-trigger" aria-label="弹出时机">
+                            <option value="both">播放和暂停时都弹出</option>
+                            <option value="playing">仅播放时弹出</option>
+                            <option value="paused">仅暂停时弹出</option>
+                        </select>
+                        <div class="config-hint">换歌或播放 / 暂停切换时，按所选状态重新弹出。</div>
+                    </div>
+
+                    <div class="config-section" id="widget-np-pause-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>暂停后自动隐藏</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-np-pause-hide" aria-pressed="true" aria-label="暂停后自动隐藏"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="config-section" id="widget-np-pause-delay-section">
+                        <div class="config-label">暂停隐藏延迟（秒）</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-pause-delay" min="3" max="300" step="1" value="20" aria-label="暂停隐藏延迟（秒）">
+                        <div class="config-hint">继续播放时，常驻形态会恢复显示。</div>
+                    </div>
+
                     <div class="config-section">
                         <button type="button" class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-widget-np-demo" style="width: 100%;"><span class="btn-icon">&#xE768;</span><span>在实时预览中演示弹出效果</span></button>
-                        <div class="config-hint">仅在右侧预览中演示一次。</div>
                     </div>
                 </div>
 
                 <div class="config-section-group">
                     <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE7B3;</span><span>外观与位置</span></div>
 
-                    <div class="config-section">
+                    <div class="config-section" id="widget-np-opacity-section">
                         <div class="config-label">迷你条背景不透明度</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-opacity" min="0" max="100" step="1" value="70" aria-label="迷你条背景不透明度（%）" data-w10-slider data-w10-slider-suffix="%">
-                        <div class="config-hint">同时影响迷你条背景与专辑封面。</div>
+                        <div class="config-hint">同时影响专辑封面。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">展开卡片背景不透明度</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-expanded-opacity" min="0" max="100" step="1" value="100" aria-label="展开卡片背景不透明度（%）" data-w10-slider data-w10-slider-suffix="%">
-                        <div class="config-hint">展开卡片时生效，不影响专辑封面。</div>
+                        <div class="config-hint">不影响专辑封面。</div>
                     </div>
 
                     <div class="config-section">
