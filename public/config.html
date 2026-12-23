@@ -172,7 +172,9 @@
                             </div>
                         </label>
                         <div class="collapsible-content" id="logo-icon-details">
-                            <div id="logo-icon-picker"></div>
+                            <div class="collapsible-content-inner">
+                                <div id="logo-icon-picker"></div>
+                            </div>
                         </div>
                     </div>
 
@@ -184,8 +186,10 @@
                             </div>
                         </label>
                         <div class="collapsible-content" id="nav-icons-details">
-                            <div id="nav-icons-arranger"></div>
-                            <div class="config-hint">点击“添加图标”选择，拖动可调整顺序，建议不超过 7 个</div>
+                            <div class="collapsible-content-inner">
+                                <div id="nav-icons-arranger"></div>
+                                <div class="config-hint">点击“添加图标”选择，拖动可调整顺序，建议不超过 7 个</div>
+                            </div>
                         </div>
                     </div>
 
@@ -197,7 +201,9 @@
                             </div>
                         </label>
                         <div class="collapsible-content" id="bottom-icon-details">
-                            <div id="bottom-icon-picker"></div>
+                            <div class="collapsible-content-inner">
+                                <div id="bottom-icon-picker"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -218,52 +224,56 @@
                     </div>
 
                     <div class="collapsible-content" id="titlebar-details">
-                        <div class="config-section">
-                            <label class="config-label">窗口标题</label>
-                            <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="window-title-input" placeholder="例如: OBS Windows 10 Background">
-                        </div>
-
-                        <div class="config-section">
-                            <label class="config-label">
-                                <div class="config-toggle">
-                                    <span>启用单独字体设置</span>
-                                    <button class="toggle-switch" type="button" id="toggle-titlebar-font" aria-pressed="false" aria-label="启用单独字体设置"></button>
-                                </div>
-                            </label>
-                        </div>
-
-                        <div class="collapsible-content" id="titlebar-font-details">
+                        <div class="collapsible-content-inner">
                             <div class="config-section">
-                                <label class="config-label">标题栏字体</label>
-                                <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="window-title-font-input" placeholder="例如: Segoe UI, Arial, sans-serif">
+                                <label class="config-label">窗口标题</label>
+                                <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="window-title-input" placeholder="例如: OBS Windows 10 Background">
                             </div>
 
                             <div class="config-section">
-                                <label class="config-label">标题栏字体大小</label>
-                                <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="window-title-font-size-input" placeholder="14" value="14" min="11" max="18">
+                                <label class="config-label">
+                                    <div class="config-toggle">
+                                        <span>启用单独字体设置</span>
+                                        <button class="toggle-switch" type="button" id="toggle-titlebar-font" aria-pressed="false" aria-label="启用单独字体设置"></button>
+                                    </div>
+                                </label>
                             </div>
-                        </div>
 
-                        <div class="config-section">
-                            <label class="config-label">标题栏按钮</label>
-                            <div class="titlebar-button-toggles">
-                                <div class="titlebar-button-row">
-                                    <span class="titlebar-button-glyph">&#xE921;</span>
-                                    <span class="titlebar-button-label">最小化</span>
-                                    <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="minimize" aria-label="显示最小化按钮" aria-pressed="true"></button>
-                                </div>
-                                <div class="titlebar-button-row titlebar-button-row--interactive" id="titlebar-maximize-card" role="button" tabindex="0" aria-pressed="false" aria-label="当前状态：最大化，点击切换为还原" data-state="normal">
-                                    <span class="titlebar-button-glyph" id="titlebar-maximize-glyph">&#xE922;</span>
-                                    <span class="titlebar-button-label" id="titlebar-maximize-label">最大化</span>
-                                    <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="maximize" aria-label="显示最大化/还原按钮" aria-pressed="true"></button>
-                                </div>
-                                <div class="titlebar-button-row">
-                                    <span class="titlebar-button-glyph">&#xE8BB;</span>
-                                    <span class="titlebar-button-label">关闭</span>
-                                    <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="close" aria-label="显示关闭按钮" aria-pressed="true"></button>
+                            <div class="collapsible-content" id="titlebar-font-details">
+                                <div class="collapsible-content-inner">
+                                    <div class="config-section">
+                                        <label class="config-label">标题栏字体</label>
+                                        <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="window-title-font-input" placeholder="例如: Segoe UI, Arial, sans-serif">
+                                    </div>
+
+                                    <div class="config-section">
+                                        <label class="config-label">标题栏字体大小</label>
+                                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="window-title-font-size-input" placeholder="14" value="14" min="8" max="32">
+                                    </div>
                                 </div>
                             </div>
-                            <div class="config-hint">点击右侧开关显示或隐藏按钮，顺序固定；点击“最大化 / 还原”卡片可切换当前状态。</div>
+
+                            <div class="config-section">
+                                <label class="config-label">标题栏按钮</label>
+                                <div class="titlebar-button-toggles">
+                                    <div class="titlebar-button-row">
+                                        <span class="titlebar-button-glyph">&#xE921;</span>
+                                        <span class="titlebar-button-label">最小化</span>
+                                        <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="minimize" aria-label="显示最小化按钮" aria-pressed="true"></button>
+                                    </div>
+                                    <div class="titlebar-button-row titlebar-button-row--interactive" id="titlebar-maximize-card" role="button" tabindex="0" aria-pressed="false" aria-label="当前状态：最大化，点击切换为还原" data-state="normal">
+                                        <span class="titlebar-button-glyph" id="titlebar-maximize-glyph">&#xE922;</span>
+                                        <span class="titlebar-button-label" id="titlebar-maximize-label">最大化</span>
+                                        <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="maximize" aria-label="显示最大化/还原按钮" aria-pressed="true"></button>
+                                    </div>
+                                    <div class="titlebar-button-row">
+                                        <span class="titlebar-button-glyph">&#xE8BB;</span>
+                                        <span class="titlebar-button-label">关闭</span>
+                                        <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="close" aria-label="显示关闭按钮" aria-pressed="true"></button>
+                                    </div>
+                                </div>
+                                <div class="config-hint">点击右侧开关显示或隐藏按钮，顺序固定；点击“最大化 / 还原”卡片可切换当前状态。</div>
+                            </div>
                         </div>
                     </div>
                 </div>

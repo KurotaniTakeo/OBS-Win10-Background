@@ -321,14 +321,20 @@ class W10ColorPicker {
     presetsHeader.appendChild(presetsLabel);
     presetsHeader.appendChild(presetsToggle);
 
+    const presetsDrawer = document.createElement("div");
+    presetsDrawer.className = "w10-color-picker__presets-drawer";
+
     const presets = document.createElement("div");
     presets.className = "w10-color-picker__presets";
     presets.setAttribute("role", "group");
     presets.setAttribute("aria-label", "预设颜色");
+    presetsDrawer.appendChild(presets);
 
     let presetsHidden = this._readPresetsHidden();
     const syncPresetsVisibility = () => {
-      presets.hidden = presetsHidden;
+      presetsDrawer.classList.toggle("is-open", !presetsHidden);
+      presetsDrawer.toggleAttribute("inert", presetsHidden);
+      presetsDrawer.setAttribute("aria-hidden", String(presetsHidden));
       presetsToggle.setAttribute("aria-expanded", String(!presetsHidden));
       const label = presetsHidden ? "显示预设颜色" : "隐藏预设颜色";
       presetsToggle.title = label;
@@ -356,7 +362,7 @@ class W10ColorPicker {
     });
 
     presetsSection.appendChild(presetsHeader);
-    presetsSection.appendChild(presets);
+    presetsSection.appendChild(presetsDrawer);
 
     // 操作按钮
     const actions = document.createElement("div");

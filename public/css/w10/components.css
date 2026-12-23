@@ -1094,7 +1094,6 @@
 .w10-color-picker__presets-section {
   display: flex;
   flex-direction: column;
-  gap: var(--w10-space-2);
 }
 
 .w10-color-picker__presets-header {
@@ -1123,14 +1122,32 @@
   line-height: 1;
 }
 
+/* 预设颜色抽屉：使用浮出组件的展开时长与曲线 */
+.w10-color-picker__presets-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    grid-template-rows var(--w10-motion-duration-normal) var(--w10-ease-out),
+    margin-top var(--w10-motion-duration-normal) var(--w10-ease-out),
+    opacity var(--w10-motion-duration-normal) var(--w10-ease-out);
+}
+
+.w10-color-picker__presets-drawer.is-open {
+  grid-template-rows: 1fr;
+  margin-top: var(--w10-space-2);
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .w10-color-picker__presets {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: var(--w10-space-1);
-}
-
-.w10-color-picker__presets[hidden] {
-  display: none;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .w10-color-picker__preset {

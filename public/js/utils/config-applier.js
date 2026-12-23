@@ -140,8 +140,8 @@ class ConfigApplier {
           configuredTitleSize = 14;
         }
         var fittedTitleSize = Math.min(
-          18,
-          Math.max(11, configuredTitleSize),
+          32,
+          Math.max(8, configuredTitleSize),
         );
         windowTitle.style.fontSize =
           "calc(" + fittedTitleSize + "px * var(--scene-scale, 1))";

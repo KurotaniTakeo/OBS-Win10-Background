@@ -129,7 +129,7 @@ class ConfigManager {
     const titleSize = Number(config.windowTitleFontSize);
     config.windowTitleFontSize =
       Number.isFinite(titleSize) && titleSize > 0
-        ? Math.min(18, Math.max(11, titleSize))
+        ? Math.min(32, Math.max(8, titleSize))
         : 14;
     return config;
   }

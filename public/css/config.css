@@ -438,7 +438,7 @@ html.aside-init-hidden #btn-copy-url {
   justify-content: center;
   box-sizing: border-box;
   background-color: var(--w10-color-bg-card, #1f1f1f);
-  border: var(--w10-stroke-width-thin, 1px) solid var(--w10-color-border, #3a3a3a);
+  border: var(--w10-stroke-width, 2px) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
   color: var(--w10-color-text-primary, #ffffff);
 }
@@ -469,13 +469,9 @@ html.aside-init-hidden #btn-copy-url {
   box-sizing: border-box;
   padding: 12px;
   background-color: #1a1a1a;
-  border: var(--w10-stroke-width-thin, 1px) solid var(--w10-color-border, #3a3a3a);
+  border: var(--w10-stroke-width, 2px) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
   transition: border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
-}
-
-.icon-arranger-wrapper:hover {
-  border-color: var(--w10-color-border-strong, #6d6d6d);
 }
 
 .icon-arranger-wrapper:focus-within {
@@ -534,7 +530,7 @@ html.aside-init-hidden #btn-copy-url {
   justify-content: center;
   box-sizing: border-box;
   background-color: var(--w10-color-bg-card, #1f1f1f);
-  border: var(--w10-stroke-width-thin, 1px) solid var(--w10-color-border, #3a3a3a);
+  border: var(--w10-stroke-width, 2px) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
   cursor: grab;
   transition:
@@ -796,9 +792,9 @@ html.aside-init-hidden #btn-copy-url {
   grid-template-columns: 24px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  padding: 12px;
+  padding: 11px;
   background-color: var(--w10-color-bg-card, #1f1f1f);
-  border: var(--w10-stroke-width-thin, 1px) solid var(--w10-color-border, #3a3a3a);
+  border: var(--w10-stroke-width, 2px) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
   box-sizing: border-box;
   text-align: left;
@@ -982,19 +978,24 @@ html.aside-init-hidden #btn-copy-url {
   background-color: var(--w10-color-switch-knob-on-disabled, #1f1f1f);
 }
 
-/* ========== 折叠内容 ========== */
+/* ========== 折叠内容（与浮出组件共享展开曲线与时长） ========== */
 .collapsible-content {
-  max-height: 1000px;
-  overflow: hidden;
-  transition:
-    max-height 0.3s ease,
-    opacity 0.3s ease;
+  display: grid;
+  grid-template-rows: 1fr;
   opacity: 1;
+  transition:
+    grid-template-rows var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+    opacity var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
 }
 
 .collapsible-content.collapsed {
-  max-height: 0;
+  grid-template-rows: 0fr;
   opacity: 0;
+}
+
+.collapsible-content-inner {
+  min-height: 0;
+  overflow: hidden;
 }
 
 /* ========== 关于页面 ========== */
@@ -1704,7 +1705,8 @@ html.aside-init-hidden #btn-copy-url {
 @media (prefers-reduced-motion: reduce) {
   .config-nav,
   .config-nav-item,
-  .config-nav-item .nav-text {
+  .config-nav-item .nav-text,
+  .collapsible-content {
     transition-duration: 0.01ms;
   }
 }

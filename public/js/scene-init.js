@@ -50,7 +50,7 @@
     var titleSize = Number(merged.windowTitleFontSize);
     merged.windowTitleFontSize =
       isFinite(titleSize) && titleSize > 0
-        ? Math.min(18, Math.max(11, titleSize))
+        ? Math.min(32, Math.max(8, titleSize))
         : 14;
     return merged;
   }
