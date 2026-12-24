@@ -36,9 +36,15 @@ node --check <file.js> # 单个 JS 语法检查
 - 版本号以 `package.json` 为唯一来源；发版需同步 `package-lock.json`、在 `docs/CHANGELOG.md` 增加 `## vX.Y.Z`，且 `config.html` 的 `#app-version` 不能写死。流程见 `docs/RELEASE.md`（Tag 必须打在 `main` 历史上）。
 - 自动更新会替换程序文件但保留 `configs/config.json`，只更新 `configs/config.default.json`，失败自动回滚；改更新逻辑时勿破坏保护列表与回滚。
 - 发布/启动脚本名含中文（`启动服务器.bat`、`.command`、`.sh`），改脚本时注意编码与行尾。
-- 配置页和小组件设置页统一复用 `.config-section-group` / `.config-section` / `.config-label` / `.config-hint` 的排版节奏与 W10 公共控件，不要为单个页面另造间距包装或控件样式；设置项之间靠字号、颜色和留白区分。
-- 卡片类组件统一复用 W10 的卡片背景、`2px` 边框和直角变量；状态变化只改颜色或图标，不改边框粗细、圆角与底色。详见 `docs/开发说明.md` 的“界面复用与设计约定”。
 - 不要给 `<svg>` 赋 `.hidden` 属性（无效）；切换显隐用父元素状态类或 `hidden` 特性 API，圆形播放器按钮使用内联 SVG 保证视觉居中。
+
+## 界面复用与设计约定
+
+- 优先复用：公共控件用 `public/css/w10/components.css` 的 `w10-*` 类与 `public/js/utils/w10-*.js`；配置页/设置页复用 `.config-section-group` / `.config-section` / `.config-label` / `.config-hint` 排版节奏，不另造单页间距包装或控件样式；通用能力先抽公共再接入，不复制粘贴。
+- 视觉只用 `public/css/w10/tokens.css` 的 `--w10-*` token（颜色、字号、间距、圆角、描边、动效、阴影），颜色经 `--theme-color` 桥接，不写死颜色；设置项靠字号、颜色、留白区分。
+- 圆角默认直角（`--w10-radius-none`），仅滑块、开关等几何必需才用圆形。
+- 描边：交互控件 `2px`（`--w10-stroke-width` / `--w10-stroke-width-control`）；`w10-card`、浮层、提示 `1px`（`--w10-stroke-width-thin`）；场景页小组件卡片 `2px * --scene-scale`。状态变化只改颜色/图标/文字，不改边框粗细、圆角与底色；焦点用 `2px --w10-color-focus`。
+- 动效：曲线只用 `--w10-ease`/`--w10-ease-out`（`cubic-bezier(0.1, 0.9, 0.2, 1)`）和 `--w10-ease-in`（`cubic-bezier(0.7, 0, 1, 0.5)`）；时长 `80/150/250/350ms`（`faster/fast/normal/slow`），交互反馈用 `fast + --w10-ease`，浮层展开用 `normal + --w10-ease-out`；不写裸 `ease` 或自定义曲线，保留 `prefers-reduced-motion` 降级。
 
 ## 详细文档
 
