@@ -37,18 +37,61 @@
   }
 
   /**
-   * 热替换指定路径的样式表，保留页面状态
-   * @param {string} path - 样式文件路径，如 /css/config.css
+   * 收集当前页面及所有同源 iframe 的 window
+   * @returns {Array<Window>}
    */
-  function hotSwapCss(path) {
+  function getAccessibleWindows() {
+    var windows = [];
+
+    function visit(win) {
+      windows.push(win);
+      var frames;
+      try {
+        frames = win.frames;
+      } catch (error) {
+        return;
+      }
+      for (var i = 0; i < frames.length; i++) {
+        try {
+          var child = frames[i];
+          // 访问 document 以确认同源，跨域 iframe 会抛错并跳过
+          void child.document;
+          visit(child);
+        } catch (error) {
+          // 忽略跨域或不可访问的 iframe
+        }
+      }
+    }
+
+    visit(window);
+    return windows;
+  }
+
+  /**
+   * 在指定窗口中热替换样式表，保留页面状态
+   * @param {Window} win - 目标窗口
+   * @param {string} path - 样式文件路径，如 /css/config.css
+   * @returns {boolean} 是否找到并开始替换样式表
+   */
+  function hotSwapCssInWindow(win, path) {
+    var doc;
+    try {
+      doc = win.document;
+    } catch (error) {
+      return false;
+    }
+    if (!doc) {
+      return false;
+    }
+
     var links = Array.prototype.slice.call(
-      document.querySelectorAll('link[rel="stylesheet"]'),
+      doc.querySelectorAll('link[rel="stylesheet"]'),
     );
     var target = null;
 
     for (var i = 0; i < links.length; i++) {
       try {
-        var url = new URL(links[i].href, window.location.href);
+        var url = new URL(links[i].href, win.location.href);
         if (url.pathname === path || url.pathname.endsWith(path)) {
           target = links[i];
           break;
@@ -59,17 +102,16 @@
     }
 
     if (!target || !target.parentNode) {
-      reloadPage();
-      return;
+      return false;
     }
 
     var next = target.cloneNode(false);
     var nextUrl;
     try {
-      nextUrl = new URL(target.href, window.location.href);
+      nextUrl = new URL(target.href, win.location.href);
     } catch (error) {
       reloadPage();
-      return;
+      return true;
     }
     nextUrl.searchParams.set("__dev_reload", String(Date.now()));
     next.href = nextUrl.toString();
@@ -117,6 +159,24 @@
 
     // 插在旧样式之后，保证相同优先级下新样式覆盖旧样式
     target.parentNode.insertBefore(next, target.nextSibling);
+    return true;
+  }
+
+  /**
+   * 在页面及同源 iframe 中热替换样式表；都未命中时整页刷新
+   * @param {string} path - 样式文件路径
+   */
+  function hotSwapCss(path) {
+    var windows = getAccessibleWindows();
+    var swapped = false;
+    for (var i = 0; i < windows.length; i++) {
+      if (hotSwapCssInWindow(windows[i], path)) {
+        swapped = true;
+      }
+    }
+    if (!swapped) {
+      reloadPage();
+    }
   }
 
   function connect() {
