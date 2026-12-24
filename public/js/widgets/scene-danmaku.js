@@ -1,7 +1,7 @@
 /**
  * 场景页弹幕评论栏
- * 普通弹幕使用紧凑单行条并长期保留至数量或高度超限；
- * 礼物、上舰与醒目留言使用完整 Toast 卡片，按各自时长显示。
+ * 普通弹幕使用紧凑单行条，长消息展开完整显示，仅在空间不足时折叠；
+ * 礼物、上舰与醒目留言使用 Toast 卡片，按各自时长显示。
  * 数据来源与协议接入由后端 Provider 负责。
  */
 (function (global) {
@@ -103,8 +103,12 @@
     els.root.style.setProperty("--widget-scale", String(config.scale));
     els.root.style.setProperty("--dm-slide-sign", isRight ? "1" : "-1");
     els.root.style.setProperty(
-      "--dm-bg-opacity",
+      "--dm-opacity",
       (config.backgroundOpacity / 100).toFixed(2),
+    );
+    els.root.style.setProperty(
+      "--dm-toast-opacity",
+      (config.toastOpacity / 100).toFixed(2),
     );
     els.root.style.setProperty("--dm-font-size", config.fontSize + "px");
     updateStackMetrics();
@@ -171,9 +175,13 @@
         if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
         return;
       }
-      if (!existing && entry.data.user.avatarUrl) {
+      if (!existing && config.showAvatar) {
         var avatar = createAvatar(entry.data.user, isChatEntry(entry));
-        if (avatar) entry.el.insertBefore(avatar, entry.el.firstChild);
+        if (avatar) {
+          var header = entry.el.querySelector(".dm-toast-header");
+          if (header) header.insertBefore(avatar, header.firstChild);
+          else entry.el.insertBefore(avatar, entry.el.firstChild);
+        }
       }
     });
   }
@@ -397,9 +405,23 @@
     }
     if (stackHeight <= 0) return;
     var guard = 0;
+    var changed = false;
     while (guard < 100) {
       guard += 1;
       if (computeActiveLayoutHeight() <= stackHeight + 0.5) break;
+      var expanded = null;
+      for (var e = 0; e < streamEntries.length; e += 1) {
+        var candidate = streamEntries[e];
+        if (!candidate.leaving && candidate.expanded) {
+          expanded = candidate;
+          break;
+        }
+      }
+      if (expanded) {
+        collapseChatEntry(expanded);
+        changed = true;
+        continue;
+      }
       var oldest = null;
       for (var i = 0; i < streamEntries.length; i += 1) {
         if (!streamEntries[i].leaving) {
@@ -410,6 +432,7 @@
       if (!oldest) break;
       removeEntry(oldest, replaying);
     }
+    if (changed) layoutStack();
   }
 
   function appendEntry(entry, list) {
@@ -651,8 +674,19 @@
     });
   }
 
+  function createAvatarPlaceholder(compact) {
+    var placeholder = document.createElement("span");
+    placeholder.className =
+      "dm-avatar dm-avatar--placeholder" +
+      (compact ? " dm-avatar--compact" : "");
+    placeholder.setAttribute("aria-hidden", "true");
+    placeholder.textContent = "\uE77B";
+    return placeholder;
+  }
+
   function createAvatar(user, compact) {
-    if (!config.showAvatar || !user.avatarUrl) return null;
+    if (!config.showAvatar) return null;
+    if (!user || !user.avatarUrl) return createAvatarPlaceholder(compact);
     var img = document.createElement("img");
     img.className = "dm-avatar" + (compact ? " dm-avatar--compact" : "");
     img.alt = "";
@@ -660,7 +694,8 @@
     img.loading = "lazy";
     img.addEventListener("load", scheduleLayout);
     img.addEventListener("error", function () {
-      if (img.parentNode) img.parentNode.removeChild(img);
+      if (!img.parentNode) return;
+      img.parentNode.replaceChild(createAvatarPlaceholder(compact), img);
       scheduleLayout();
     });
     img.src = user.avatarUrl;
@@ -818,6 +853,60 @@
     return card;
   }
 
+  function isChatContentOverflowing(card) {
+    if (!card) return false;
+    var targets = card.querySelectorAll(
+      ".dm-chat-content .dm-text, .dm-chat-content .dm-translation--inline",
+    );
+    for (var i = 0; i < targets.length; i += 1) {
+      if (targets[i].scrollWidth > targets[i].clientWidth + 1) return true;
+    }
+    var content = card.querySelector(".dm-chat-content");
+    return !!content && content.scrollWidth > content.clientWidth + 1;
+  }
+
+  function expandChatEntry(entry) {
+    if (!entry || !entry.el || entry.expanded) return false;
+    var card = entry.el;
+    card.classList.add("is-expanded");
+    var clipped =
+      card.scrollHeight > card.clientHeight + 1 ||
+      (stackHeight > 0 && card.offsetHeight > stackHeight + 0.5);
+    if (clipped) {
+      card.classList.remove("is-expanded");
+      return false;
+    }
+    entry.expanded = true;
+    return true;
+  }
+
+  function collapseChatEntry(entry) {
+    if (!entry) return false;
+    if (entry.el) entry.el.classList.remove("is-expanded");
+    var wasExpanded = entry.expanded === true;
+    entry.expanded = false;
+    return wasExpanded;
+  }
+
+  function getToastTitle(event) {
+    if (event.kind === "gift") {
+      return "赠送 " + event.gift.name + " ×" + event.gift.num;
+    }
+    if (event.kind === "guard") {
+      var guardText = String(event.content.text || "").trim();
+      if (guardText) return guardText;
+      return (
+        "开通 " +
+        event.guard.name +
+        (event.guard.months > 0
+          ? " ×" + event.guard.months + event.guard.unit
+          : "")
+      );
+    }
+    if (event.kind === "superchat") return "醒目留言";
+    return String(event.content.text || "");
+  }
+
   function buildToastCard(event, durationMs, options) {
     var opts = options || {};
     var card = document.createElement("article");
@@ -825,11 +914,10 @@
     card.dataset.messageId = event.id;
     if (!opts.replay) markEntering(card);
 
+    var header = document.createElement("div");
+    header.className = "dm-toast-header";
     var avatar = createAvatar(event.user, false);
-    if (avatar) card.appendChild(avatar);
-
-    var body = document.createElement("div");
-    body.className = "dm-body";
+    if (avatar) header.appendChild(avatar);
 
     var meta = document.createElement("div");
     meta.className = "dm-meta";
@@ -848,20 +936,40 @@
       });
     }
     appendUserBadges(meta, event.user, extraBadges);
-    body.appendChild(meta);
+    header.appendChild(meta);
 
-    var content = document.createElement("div");
-    content.className = "dm-content";
-    if (event.kind === "gift") {
-      var giftText = document.createElement("span");
-      giftText.className = "dm-text";
-      giftText.textContent =
-        "赠送 " + event.gift.name + " ×" + event.gift.num;
-      content.appendChild(giftText);
-    } else {
+    var actions = document.createElement("div");
+    actions.className = "dm-toast-actions";
+    actions.setAttribute("aria-hidden", "true");
+    var menu = document.createElement("span");
+    menu.className = "dm-toast-action dm-toast-menu";
+    menu.textContent = "\u22EF";
+    var close = document.createElement("span");
+    close.className = "dm-toast-action dm-toast-close";
+    close.textContent = "\u2715";
+    actions.appendChild(menu);
+    actions.appendChild(close);
+    header.appendChild(actions);
+    card.appendChild(header);
+
+    var body = document.createElement("div");
+    body.className = "dm-body";
+    var title = document.createElement("div");
+    title.className = "dm-title";
+    title.textContent = getToastTitle(event);
+    body.appendChild(title);
+
+    if (event.kind === "superchat") {
+      var content = document.createElement("div");
+      content.className = "dm-content";
       appendFullContent(content, event.content);
+      body.appendChild(content);
+    } else if (event.content && event.content.translation) {
+      var translation = document.createElement("div");
+      translation.className = "dm-translation";
+      translation.textContent = event.content.translation;
+      body.appendChild(translation);
     }
-    body.appendChild(content);
     card.appendChild(body);
     card.appendChild(createProgress(durationMs, opts.elapsedMs || 0));
     return card;
@@ -879,15 +987,16 @@
       return;
     }
     var card = buildChatRow(event, replay);
-    appendEntry(
-      {
-        data: event,
-        el: card,
-        createdAt: at,
-        isDemo: event.isDemo === true,
-      },
-      streamEntries,
-    );
+    var entry = {
+      data: event,
+      el: card,
+      createdAt: at,
+      isDemo: event.isDemo === true,
+    };
+    appendEntry(entry, streamEntries);
+    if (isChatContentOverflowing(card) && expandChatEntry(entry)) {
+      layoutStack();
+    }
     trimChatOverflow();
   }
 
@@ -912,7 +1021,9 @@
           var textContent =
             "赠送 " + existing.data.gift.name + " ×" + existing.data.gift.num;
           existing.data.content.text = textContent;
-          var text = existing.el.querySelector(".dm-content .dm-text");
+          var text =
+            existing.el.querySelector(".dm-title") ||
+            existing.el.querySelector(".dm-content .dm-text");
           if (text) text.textContent = textContent;
           existing.expiresAt = expiresAt;
           existing.durationBaseAt = at;
@@ -1012,7 +1123,9 @@
         var entry = list[i];
         if (!entry.el || entry.data.id !== event.id) continue;
         entry.data.content.translation = event.translation;
-        var content = entry.el.querySelector(".dm-content");
+        var content =
+          entry.el.querySelector(".dm-content") ||
+          entry.el.querySelector(".dm-body");
         if (!content) continue;
         var translationEl = content.querySelector(".dm-translation");
         if (!event.translation) {

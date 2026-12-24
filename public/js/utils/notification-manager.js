@@ -145,11 +145,12 @@ class NotificationManager {
 
 
   /**
-   * 显示 Now Playing 依赖提示（macOS 的 nowplaying-cli）
+   * 显示 Now Playing 就绪 / 依赖提示（macOS 为 nowplaying-cli，Windows 为 SMTC）
    * @param {"missing"|"error"|"ready"} state - 依赖状态
    * @param {string} themeColor - 主题颜色
+   * @param {string} platform - 运行平台（process.platform）
    */
-  showNowPlayingDependencyNotification(state, themeColor = "#006eca") {
+  showNowPlayingDependencyNotification(state, themeColor = "#006eca", platform = "") {
     const presets = {
       missing: {
         accentColor: "#d83b01",
@@ -172,8 +173,14 @@ class NotificationManager {
       ready: {
         accentColor: themeColor,
         icon: "✓",
-        title: "已检测到 nowplaying-cli",
-        message: "Now Playing 小组件已就绪，播放音乐时会自动显示。",
+        title:
+          platform === "win32"
+            ? "Now Playing 已就绪"
+            : "已检测到 nowplaying-cli",
+        message:
+          platform === "win32"
+            ? "已连接 Windows 系统媒体控件（SMTC），播放音乐时会自动显示。"
+            : "Now Playing 小组件已就绪，播放音乐时会自动显示。",
         duration: 4500,
       },
     };

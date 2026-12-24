@@ -133,6 +133,7 @@
       marginY: 20,
       scale: 1,
       backgroundOpacity: 90,
+      toastOpacity: 90,
     };
   }
 
@@ -368,6 +369,16 @@
         clampNumber(
           source.backgroundOpacity,
           defaults.backgroundOpacity,
+          0,
+          100,
+        ),
+      ),
+      toastOpacity: Math.round(
+        clampNumber(
+          source.toastOpacity !== undefined
+            ? source.toastOpacity
+            : source.backgroundOpacity,
+          defaults.toastOpacity,
           0,
           100,
         ),

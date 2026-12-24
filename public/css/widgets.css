@@ -930,7 +930,8 @@
    ========================================================================== */
 
 .dm-widget {
-  --dm-bg-opacity: 0.9;
+  --dm-opacity: 0.9;
+  --dm-toast-opacity: 0.9;
   --dm-font-size: 16px;
   --dm-slide-sign: 1;
   width: calc(440px * var(--scene-scale));
@@ -961,6 +962,8 @@
   color: var(--w10-white);
   box-shadow: var(--w10-shadow-2);
   isolation: isolate;
+  --dm-card-opacity: var(--dm-opacity, 0.9);
+  opacity: var(--dm-card-opacity);
   transition: top var(--w10-motion-duration-normal) var(--w10-ease-out);
 }
 
@@ -970,8 +973,87 @@
 }
 
 .dm-card--gift,
+.dm-card--guard,
 .dm-card--superchat {
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(5px * var(--scene-scale));
+  padding: calc(9px * var(--scene-scale)) calc(11px * var(--scene-scale))
+    calc(14px * var(--scene-scale));
   border: calc(2px * var(--scene-scale)) solid var(--theme-color);
+  --dm-card-opacity: var(--dm-toast-opacity, var(--dm-opacity, 0.9));
+  opacity: var(--dm-card-opacity);
+}
+
+.dm-toast-header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(6px * var(--scene-scale));
+  min-width: 0;
+}
+
+.dm-toast-header .dm-avatar {
+  width: calc(20px * var(--scene-scale));
+  height: calc(20px * var(--scene-scale));
+}
+
+.dm-toast-header .dm-meta {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  gap: calc(3px * var(--scene-scale)) calc(5px * var(--scene-scale));
+  min-width: 0;
+  margin-bottom: 0;
+  overflow: hidden;
+}
+
+.dm-toast-header .dm-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--w10-gray-200);
+  font-weight: var(--w10-font-weight-normal);
+}
+
+.dm-toast-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(1px * var(--scene-scale));
+  color: var(--w10-gray-200);
+}
+
+.dm-toast-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(17px * var(--scene-scale));
+  height: calc(17px * var(--scene-scale));
+  font-size: calc(14px * var(--scene-scale));
+  line-height: 1;
+}
+
+.dm-toast-menu {
+  font-size: calc(16px * var(--scene-scale));
+  letter-spacing: 0.06em;
+}
+
+.dm-title {
+  color: var(--w10-white);
+  font-size: calc(var(--dm-font-size) * var(--scene-scale));
+  font-weight: var(--w10-font-weight-semibold);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.dm-card--gift .dm-content,
+.dm-card--guard .dm-content,
+.dm-card--superchat .dm-content {
+  margin-top: calc(2px * var(--scene-scale));
+  color: var(--w10-gray-200);
+  font-size: calc(var(--dm-font-size) * var(--scene-scale) * 0.86);
+  line-height: 1.4;
 }
 
 .dm-card::before {
@@ -980,7 +1062,6 @@
   inset: 0;
   z-index: 0;
   background-color: var(--w10-gray-800);
-  opacity: var(--dm-bg-opacity, 0.9);
   pointer-events: none;
 }
 
@@ -999,6 +1080,20 @@
   border-radius: var(--w10-radius-none);
   background-color: var(--w10-gray-800);
   object-fit: cover;
+}
+
+.dm-avatar--placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-color: var(--w10-gray-600);
+  background-color: var(--w10-gray-700);
+  color: var(--w10-gray-200);
+  font-family: "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif;
+  font-size: calc(13px * var(--scene-scale));
+  line-height: 1;
+  user-select: none;
 }
 
 .dm-body {
@@ -1174,6 +1269,39 @@
   white-space: nowrap;
 }
 
+.dm-chat.is-expanded {
+  align-items: flex-start;
+}
+
+.dm-chat.is-expanded .dm-chat-body {
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(2px * var(--scene-scale));
+  overflow: visible;
+}
+
+.dm-chat.is-expanded .dm-chat-meta {
+  max-width: 100%;
+}
+
+.dm-chat.is-expanded .dm-chat-content {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: calc(2px * var(--scene-scale)) calc(4px * var(--scene-scale));
+  overflow: visible;
+  white-space: normal;
+}
+
+.dm-chat.is-expanded .dm-chat-content .dm-text,
+.dm-chat.is-expanded .dm-chat-content .dm-translation--inline {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 .dm-emote--compact {
   flex-shrink: 0;
   max-height: calc(20px * var(--scene-scale));
@@ -1198,12 +1326,13 @@
 
 .dm-progress {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  right: calc(4px * var(--scene-scale));
+  bottom: calc(4px * var(--scene-scale));
+  left: calc(4px * var(--scene-scale));
   z-index: 2;
   height: calc(3px * var(--scene-scale));
   overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.16);
   pointer-events: none;
 }
 
@@ -1237,7 +1366,7 @@
     transform: translateX(calc(var(--dm-slide-sign, 1) * 100%));
   }
   to {
-    opacity: 1;
+    opacity: var(--dm-card-opacity, 0.9);
     transform: translateX(0);
   }
 }

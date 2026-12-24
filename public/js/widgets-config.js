@@ -682,6 +682,7 @@ class WidgetsConfigUI {
         notificationManager.showNowPlayingDependencyNotification(
           reason === "backend-error" ? "error" : "missing",
           themeColor,
+          data.platform,
         );
       }
       return;
@@ -694,6 +695,7 @@ class WidgetsConfigUI {
         notificationManager.showNowPlayingDependencyNotification(
           "ready",
           themeColor,
+          data.platform,
         );
       }
     }
@@ -1165,6 +1167,7 @@ class WidgetsConfigUI {
     this.bindDanmakuNumberField("widget-dm-gift-duration", "giftDuration");
     this.bindDanmakuNumberField("widget-dm-font-size", "fontSize");
     this.bindDanmakuNumberField("widget-dm-opacity", "backgroundOpacity");
+    this.bindDanmakuNumberField("widget-dm-toast-opacity", "toastOpacity");
     this.bindDanmakuNumberField("widget-dm-scale", "scale");
     this.bindDanmakuNumberField("widget-dm-margin-x", "marginX");
     this.bindDanmakuNumberField("widget-dm-margin-y", "marginY");
@@ -1536,6 +1539,7 @@ class WidgetsConfigUI {
     setValue("widget-dm-gift-duration", danmaku.giftDuration);
     setValue("widget-dm-font-size", danmaku.fontSize);
     setValue("widget-dm-opacity", danmaku.backgroundOpacity);
+    setValue("widget-dm-toast-opacity", danmaku.toastOpacity);
     setValue("widget-dm-anchor", danmaku.anchor);
     setValue("widget-dm-scale", danmaku.scale);
     setValue("widget-dm-margin-x", danmaku.marginX);
