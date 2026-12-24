@@ -22,13 +22,13 @@
     "center-left": "正左侧",
     "center-right": "正右侧",
   };
-  var WIDGET_IDS = ["todo", "nowPlaying", "danmaku", "statusCards", "oopz"];
+  var WIDGET_IDS = ["nowPlaying", "danmaku", "oopz", "todo", "statusCards"];
   var WIDGET_LABELS = {
-    todo: "Todolist",
-    nowPlaying: "Now Playing",
-    danmaku: "Blivechat 评论栏",
-    statusCards: "直播状态卡片",
-    oopz: "Oopz 语音",
+    todo: "待办清单",
+    nowPlaying: "正在播放",
+    danmaku: "直播弹幕",
+    statusCards: "状态卡片",
+    oopz: "语音面板",
   };
   var STATUS_CARD_MAX_CARDS = 8;
   var STATUS_CARD_TEXT_MAX_LENGTH = 16;
@@ -59,6 +59,7 @@
   var NOW_PLAYING_SCROLL_PRESETS = ["calm", "standard", "brisk"];
   var NOW_PLAYING_PROVIDERS = ["system"];
   var DANMAKU_PROVIDERS = ["blivechat"];
+  var OOPZ_PROVIDERS = ["oopz"];
   var DANMAKU_DEFAULT_URL = "ws://127.0.0.1:12450/api/chat";
 
   function clampNumber(value, fallback, min, max) {
@@ -237,6 +238,7 @@
   function createDefaultOopzWidget() {
     return {
       enabled: false,
+      provider: "oopz",
       selfName: "",
       showAvatar: true,
       nameMode: "full",
@@ -262,6 +264,10 @@
     var defaults = createDefaultOopzWidget();
     return {
       enabled: normalizeBoolean(source.enabled, defaults.enabled),
+      provider:
+        OOPZ_PROVIDERS.indexOf(source.provider) >= 0
+          ? source.provider
+          : defaults.provider,
       selfName:
         typeof source.selfName === "string"
           ? source.selfName.trim().slice(0, 80)
@@ -723,6 +729,7 @@
     NOW_PLAYING_SCROLL_PRESETS: NOW_PLAYING_SCROLL_PRESETS,
     NOW_PLAYING_PROVIDERS: NOW_PLAYING_PROVIDERS,
     DANMAKU_PROVIDERS: DANMAKU_PROVIDERS,
+    OOPZ_PROVIDERS: OOPZ_PROVIDERS,
     DANMAKU_DEFAULT_URL: DANMAKU_DEFAULT_URL,
     createWidgetId: createWidgetId,
     createDefaultWidgets: createDefaultWidgets,

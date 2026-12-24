@@ -259,7 +259,7 @@ class WidgetsConfigUI {
         const confirmed = await DialogManager.showConfirmDialog({
           anchor: clearButton,
           title: "清除全部条目？",
-          message: `清除全部条目？\n将删除 Todolist 中的 ${items.length} 个条目。`,
+          message: `清除全部条目？\n将删除待办清单中的 ${items.length} 个条目。`,
           detail: "此操作无法撤销。",
           confirmText: "清除条目",
           cancelText: "取消",
@@ -770,25 +770,22 @@ class WidgetsConfigUI {
 
   renderOopzMuteLockedStatusRow(container) {
     const status = this.widgets.statusCards;
-    const iconPicker = this.configManager.iconPicker;
     const row = document.createElement("div");
     row.className = "widget-list-row widget-status-row is-linked";
     row.dataset.id = "oopz-mute-link";
 
     const handle = document.createElement("span");
     handle.className = "widget-todo-handle";
-    handle.title = "由 Oopz 闭麦联动自动管理";
     handle.setAttribute("aria-hidden", "true");
     handle.innerHTML = "&#xE72E;";
 
     const iconButton = document.createElement("button");
     iconButton.type = "button";
+    iconButton.disabled = true;
     iconButton.className =
-      "widget-status-icon-btn icon-picker-trigger w10-button w10-button--standard w10-button--medium w10-button--motion";
-    iconButton.title = "选择图标";
-    iconButton.setAttribute("aria-label", "选择闭麦卡片图标");
-    iconButton.setAttribute("aria-haspopup", "dialog");
-    iconButton.setAttribute("aria-expanded", "false");
+      "widget-status-icon-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+    iconButton.setAttribute("aria-label", "闭麦卡片图标（由语音面板设置）");
+    iconButton.setAttribute("aria-disabled", "true");
     const glyph = document.createElement("span");
     glyph.className = "widget-status-glyph";
     glyph.setAttribute("aria-hidden", "true");
@@ -799,55 +796,17 @@ class WidgetsConfigUI {
       ),
     );
     iconButton.appendChild(glyph);
-    iconButton.addEventListener("click", (event) => {
-      event.stopPropagation();
-      if (!iconPicker || typeof iconPicker.openIconPicker !== "function") {
-        return;
-      }
-      iconPicker.openIconPicker(iconButton, {
-        selectedCode: WidgetUtils.getStatusCardIconCode(
-          status.oopzMuteLinkIcon,
-        ),
-        onSelect: (entity) => {
-          const nextIcon = WidgetUtils.normalizeStatusCardIcon(
-            entity,
-            status.oopzMuteLinkIcon,
-          );
-          status.oopzMuteLinkIcon = nextIcon;
-          glyph.textContent = String.fromCodePoint(
-            parseInt(WidgetUtils.getStatusCardIconCode(nextIcon), 16),
-          );
-          this.syncOopzMuteLinkControls();
-          this.commit();
-        },
-      });
-    });
 
     const textInput = document.createElement("input");
     textInput.type = "text";
+    textInput.disabled = true;
     textInput.className =
       "config-input w10-input w10-input--medium w10-input--motion widget-todo-text widget-status-text";
     textInput.maxLength = WidgetUtils.STATUS_CARD_TEXT_MAX_LENGTH;
     textInput.placeholder = "例如：闭麦中";
     textInput.value = status.oopzMuteLinkText;
-    textInput.setAttribute("aria-label", "闭麦卡片文本");
-    textInput.addEventListener("input", () => {
-      status.oopzMuteLinkText = textInput.value.slice(
-        0,
-        WidgetUtils.STATUS_CARD_TEXT_MAX_LENGTH,
-      );
-      this.syncOopzMuteLinkControls();
-      this.commit();
-    });
-    textInput.addEventListener("blur", () => {
-      const trimmed = textInput.value.trim();
-      if (trimmed !== textInput.value) {
-        textInput.value = trimmed;
-      }
-      status.oopzMuteLinkText = trimmed;
-      this.syncOopzMuteLinkControls();
-      this.commit();
-    });
+    textInput.setAttribute("aria-label", "闭麦卡片文本（由语音面板设置）");
+    textInput.setAttribute("aria-disabled", "true");
 
     const visible = document.createElement("div");
     visible.className = "widget-status-visible";
@@ -860,7 +819,7 @@ class WidgetsConfigUI {
     actions.className = "widget-todo-row-actions";
     const badge = document.createElement("span");
     badge.className = "widget-status-linked-badge";
-    badge.textContent = "Oopz 联动";
+    badge.textContent = "语音联动";
     actions.appendChild(badge);
 
     row.appendChild(handle);
@@ -879,7 +838,6 @@ class WidgetsConfigUI {
     const reachedMax = cards.length >= WidgetUtils.STATUS_CARD_MAX_CARDS;
     if (addButton) {
       addButton.disabled = reachedMax;
-      addButton.title = reachedMax ? "已达到 8 张卡片上限" : "";
     }
     container.innerHTML = "";
 
@@ -980,13 +938,11 @@ class WidgetsConfigUI {
       toggle.className = "toggle-switch" + (card.enabled ? " active" : "");
       toggle.setAttribute("aria-pressed", String(card.enabled));
       toggle.setAttribute("aria-label", "在画面中显示");
-      toggle.title = card.enabled ? "点击隐藏此卡片" : "点击显示此卡片";
       toggle.addEventListener("click", (event) => {
         event.preventDefault();
         card.enabled = !card.enabled;
         toggle.classList.toggle("active", card.enabled);
         toggle.setAttribute("aria-pressed", String(card.enabled));
-        toggle.title = card.enabled ? "点击隐藏此卡片" : "点击显示此卡片";
         row.classList.toggle("is-card-hidden", !card.enabled);
         this.commit();
       });
@@ -999,7 +955,6 @@ class WidgetsConfigUI {
       deleteButton.type = "button";
       deleteButton.className =
         "widget-icon-btn w10-button w10-button--subtle w10-button--medium w10-button--motion";
-      deleteButton.title = "删除卡片";
       deleteButton.setAttribute("aria-label", "删除卡片");
       deleteButton.innerHTML = "&#xE74D;";
       deleteButton.addEventListener("click", () => {
@@ -1457,7 +1412,7 @@ class WidgetsConfigUI {
       setStatus(
         "is-info",
         "\uE946",
-        "当前系统暂不支持 Now Playing",
+        "当前系统暂不支持正在播放",
         "Windows 使用系统媒体控件（SMTC），macOS 需要 nowplaying-cli。",
       );
       setGuide(false);
@@ -1560,7 +1515,7 @@ class WidgetsConfigUI {
     } else if (platform === "win32") {
       hint.textContent = "读取 Windows 媒体控件（SMTC）信息，需在同一台电脑上运行服务。";
     } else if (platform) {
-      hint.textContent = "当前系统暂不支持 Now Playing。";
+      hint.textContent = "当前系统暂不支持正在播放。";
     }
   }
 
@@ -2119,15 +2074,9 @@ class WidgetsConfigUI {
     const timeout = document.getElementById("widget-oopz-idle-timeout");
     if (idleToggle) {
       idleToggle.disabled = hideMode;
-      idleToggle.title = hideMode ? "仅“变灰变透明”模式可配置" : "";
     }
     if (timeout) {
       timeout.disabled = hideMode || !oopz.idleHide;
-      timeout.title = hideMode
-        ? "仅“变灰变透明”模式可配置"
-        : !oopz.idleHide
-          ? "开启“长时间未说话视为闭麦”后可配置"
-          : "";
     }
   }
 
@@ -2402,7 +2351,6 @@ class WidgetsConfigUI {
       if (counts[member.name] > 1) label += "（同名）";
       if (member.muted) label += " · 闭麦";
       button.textContent = label;
-      button.title = "设为我的 Oopz 昵称";
       button.addEventListener("click", () => {
         const normalized = this.applyOopzPatch({ selfName: member.name });
         const input = document.getElementById("widget-oopz-self-name");
@@ -2568,12 +2516,12 @@ class WidgetsConfigUI {
         "is-info",
         "\uE946",
         "已连接 Oopz，等待语音频道数据",
-        "请加入语音频道，并在 Oopz 中开启“屏幕覆盖”功能。",
+        "需开启“屏幕覆盖”并加入语音频道。",
       );
       if (guide) guide.hidden = false;
       if (desc) {
         desc.textContent =
-          "必须开启 Oopz 的“屏幕覆盖”功能，并让本机 Oopz 账号加入语音频道，才会读取当前频道成员列表；开启后加入频道即可自动显示。";
+          "需在 Oopz 中开启“屏幕覆盖”并加入语音频道，才会读取当前频道成员。";
       }
       if (retry) retry.hidden = true;
       return;
@@ -2600,7 +2548,7 @@ class WidgetsConfigUI {
     if (guide) guide.hidden = false;
     if (desc) {
       desc.textContent =
-        "需要保持 Windows 版 Oopz 客户端运行，在 Oopz 设置中开启“屏幕覆盖”功能，并加入语音频道；本功能不会读取账号凭据。";
+        "需运行 Windows 版 Oopz、开启“屏幕覆盖”并加入语音频道。";
     }
     if (retry) retry.hidden = false;
   }
@@ -2645,6 +2593,7 @@ class WidgetsConfigUI {
 
     const oopz = widgets.oopz;
     this.setToggle("toggle-widget-oopz", oopz.enabled);
+    setValue("widget-oopz-provider", oopz.provider);
     setValue("widget-oopz-self-name", oopz.selfName || "");
     this.setToggle("toggle-widget-oopz-avatar", oopz.showAvatar);
     setValue("widget-oopz-name-mode", oopz.nameMode);

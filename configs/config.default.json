@@ -93,6 +93,7 @@
     },
     "oopz": {
       "enabled": false,
+      "provider": "oopz",
       "selfName": "",
       "showAvatar": true,
       "nameMode": "full",

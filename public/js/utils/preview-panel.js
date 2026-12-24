@@ -789,7 +789,7 @@ class PreviewPanel {
           (card) => card.enabled,
         ).length;
         const linkLabel = widgets.statusCards.oopzMuteLink
-          ? "含闭麦联动"
+          ? "含语音联动"
           : "";
         if (shownCount && linkLabel) {
           statusCardsEl.textContent = `显示中 · ${shownCount} 张 · ${linkLabel}`;

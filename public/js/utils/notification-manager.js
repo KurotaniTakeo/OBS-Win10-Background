@@ -167,7 +167,7 @@ class NotificationManager {
         title: "nowplaying-cli 运行异常",
         message:
           "请确认 nowplaying-cli 版本不低于 2.0；旧版本或 macOS 更新可能导致读取失败。",
-        hint: "可执行 brew upgrade nowplaying-cli，然后在 Now Playing 设置中重新检测。",
+        hint: "可执行 brew upgrade nowplaying-cli，然后在“正在播放”设置中重新检测。",
         duration: 8000,
       },
       ready: {
@@ -175,12 +175,12 @@ class NotificationManager {
         icon: "✓",
         title:
           platform === "win32"
-            ? "Now Playing 已就绪"
+            ? "正在播放已就绪"
             : "已检测到 nowplaying-cli",
         message:
           platform === "win32"
             ? "已连接 Windows 系统媒体控件（SMTC），播放音乐时会自动显示。"
-            : "Now Playing 小组件已就绪，播放音乐时会自动显示。",
+            : "正在播放小组件已就绪，播放音乐时会自动显示。",
         duration: 4500,
       },
     };

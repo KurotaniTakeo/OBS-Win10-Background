@@ -89,25 +89,25 @@
             <div class="config-nav-section">
                 <span class="nav-section-text">小组件</span>
             </div>
-            <a class="config-nav-item" href="/config/widgets/todo" data-route="widget-todo" data-page="page-widget-todo" aria-label="Todolist 计划清单">
-                <span class="nav-icon" aria-hidden="true">&#xE73A;</span>
-                <span class="nav-text">Todolist</span>
-            </a>
-            <a class="config-nav-item" href="/config/widgets/now-playing" data-route="widget-now-playing" data-page="page-widget-now-playing" aria-label="Now Playing 正在播放">
+            <a class="config-nav-item" href="/config/widgets/now-playing" data-route="widget-now-playing" data-page="page-widget-now-playing" aria-label="正在播放">
                 <span class="nav-icon" aria-hidden="true">&#xE8D6;</span>
-                <span class="nav-text">Now Playing</span>
+                <span class="nav-text">正在播放</span>
             </a>
-            <a class="config-nav-item" href="/config/widgets/danmaku" data-route="widget-danmaku" data-page="page-widget-danmaku" aria-label="Blivechat">
+            <a class="config-nav-item" href="/config/widgets/danmaku" data-route="widget-danmaku" data-page="page-widget-danmaku" aria-label="直播弹幕">
                 <span class="nav-icon" aria-hidden="true">&#xE8BD;</span>
-                <span class="nav-text">Blivechat</span>
+                <span class="nav-text">直播弹幕</span>
             </a>
-            <a class="config-nav-item" href="/config/widgets/oopz" data-route="widget-oopz" data-page="page-widget-oopz" aria-label="Oopz 语音">
+            <a class="config-nav-item" href="/config/widgets/voice" data-route="widget-voice" data-page="page-widget-voice" aria-label="语音面板">
                 <span class="nav-icon" aria-hidden="true">&#xE720;</span>
-                <span class="nav-text">Oopz 语音</span>
+                <span class="nav-text">语音面板</span>
             </a>
-            <a class="config-nav-item" href="/config/widgets/status-cards" data-route="widget-status-cards" data-page="page-widget-status-cards" aria-label="直播状态卡片">
-                <span class="nav-icon" aria-hidden="true">&#xE7C1;</span>
-                <span class="nav-text">直播状态</span>
+            <a class="config-nav-item" href="/config/widgets/todo" data-route="widget-todo" data-page="page-widget-todo" aria-label="待办清单">
+                <span class="nav-icon" aria-hidden="true">&#xE73A;</span>
+                <span class="nav-text">待办清单</span>
+            </a>
+            <a class="config-nav-item" href="/config/widgets/status-cards" data-route="widget-status-cards" data-page="page-widget-status-cards" aria-label="状态卡片">
+                <span class="nav-icon" aria-hidden="true">&#xE717;</span>
+                <span class="nav-text">状态卡片</span>
             </a>
             <a class="config-nav-item" href="/config/about" data-route="about" data-page="page-about" aria-label="关于">
                 <span class="nav-icon" aria-hidden="true">&#xE946;</span>
@@ -325,15 +325,15 @@
 
             <!-- ========== 小组件：Todolist ========== -->
             <div class="config-page" id="page-widget-todo">
-                <h2 class="config-page-title">Todolist 计划清单</h2>
+                <h2 class="config-page-title">待办清单</h2>
                 <div class="widget-overlap-notice" id="widget-overlap-todo" role="status" hidden></div>
 
                 <div class="config-section-group">
                     <div class="config-section">
                         <div class="config-label config-label--toggle">
                             <div class="config-toggle">
-                                <span>启用 Todolist</span>
-                                <button class="toggle-switch" type="button" id="toggle-widget-todo" aria-pressed="false" aria-label="启用 Todolist"></button>
+                                <span>启用待办清单</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-todo" aria-pressed="false" aria-label="启用待办清单"></button>
                             </div>
                         </div>
                         <div class="config-hint">手动维护的计划清单。</div>
@@ -457,15 +457,15 @@
 
             <!-- ========== 小组件：Now Playing ========== -->
             <div class="config-page" id="page-widget-now-playing">
-                <h2 class="config-page-title">Now Playing 正在播放</h2>
+                <h2 class="config-page-title">正在播放</h2>
                 <div class="widget-overlap-notice" id="widget-overlap-now-playing" role="status" hidden></div>
 
                 <div class="config-section-group">
                     <div class="config-section">
                         <div class="config-label config-label--toggle">
                             <div class="config-toggle">
-                                <span>启用 Now Playing</span>
-                                <button class="toggle-switch" type="button" id="toggle-widget-now-playing" aria-pressed="false" aria-label="启用 Now Playing"></button>
+                                <span>启用正在播放</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-now-playing" aria-pressed="false" aria-label="启用正在播放"></button>
                             </div>
                         </div>
                         <div class="config-hint" id="widget-np-platform-hint">读取本机正在播放的歌曲信息。</div>
@@ -632,15 +632,15 @@
 
             <!-- ========== 小组件：Blivechat 评论栏 ========== -->
             <div class="config-page" id="page-widget-danmaku">
-                <h2 class="config-page-title">Blivechat 评论栏</h2>
+                <h2 class="config-page-title">直播弹幕</h2>
                 <div class="widget-overlap-notice" id="widget-overlap-danmaku" role="status" hidden></div>
 
                 <div class="config-section-group">
                     <div class="config-section">
                         <div class="config-label config-label--toggle">
                             <div class="config-toggle">
-                                <span>启用 Blivechat 评论栏</span>
-                                <button class="toggle-switch" type="button" id="toggle-widget-danmaku" aria-pressed="false" aria-label="启用 Blivechat 评论栏"></button>
+                                <span>启用直播弹幕</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-danmaku" aria-pressed="false" aria-label="启用直播弹幕"></button>
                             </div>
                         </div>
                         <div class="config-hint">在画面指定方位显示弹幕、礼物、上舰与醒目留言，不显示滚动弹幕。</div>
@@ -791,7 +791,7 @@
                     </div>
 
                     <div class="config-section">
-                        <button type="button" class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-widget-dm-demo" style="width: 100%;"><span class="btn-icon">&#xE768;</span><span>在实时预览中演示评论栏</span></button>
+                        <button type="button" class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-widget-dm-demo" style="width: 100%;"><span class="btn-icon">&#xE768;</span><span>在实时预览中演示直播弹幕</span></button>
                     </div>
                 </div>
 
@@ -852,20 +852,20 @@
                 </div>
             </div>
 
-            <!-- ========== 小组件：Oopz 语音 ========== -->
-            <div class="config-page" id="page-widget-oopz">
-                <h2 class="config-page-title">Oopz 语音</h2>
+            <!-- ========== 小组件：语音面板 ========== -->
+            <div class="config-page" id="page-widget-voice">
+                <h2 class="config-page-title">语音面板</h2>
                 <div class="widget-overlap-notice" id="widget-overlap-oopz" role="status" hidden></div>
 
                 <div class="config-section-group">
                     <div class="config-section">
                         <div class="config-label config-label--toggle">
                             <div class="config-toggle">
-                                <span>启用 Oopz 语音</span>
-                                <button class="toggle-switch" type="button" id="toggle-widget-oopz" aria-pressed="false" aria-label="启用 Oopz 语音"></button>
+                                <span>启用语音面板</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-oopz" aria-pressed="false" aria-label="启用语音面板"></button>
                             </div>
                         </div>
-                        <div class="config-hint">读取本机 Oopz 当前语音频道的成员列表，显示正在说话的人，并在成员加入或离开时弹出提示。需要在 Oopz 客户端中开启“屏幕覆盖”功能，否则不会收到成员状态。</div>
+                        <div class="config-hint">读取当前语音频道成员；需在 Oopz 中开启“屏幕覆盖”。</div>
                         <div class="np-runtime" id="widget-oopz-runtime" hidden>
                             <div class="np-runtime-status">
                                 <span class="np-runtime-icon" id="widget-oopz-runtime-icon" aria-hidden="true">&#xE946;</span>
@@ -879,6 +879,22 @@
                                 <p class="np-runtime-desc" id="widget-oopz-runtime-desc"></p>
                             </div>
                         </div>
+                    </div>
+                </div>
+
+                <div class="config-section-group" data-collapse-key="oopz-source">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-oopz-source">
+                        <span class="group-title-icon" aria-hidden="true">&#xE774;</span>
+                        <span class="config-group-title-text">语音服务</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
+
+                    <div class="config-section">
+                        <div class="config-label">语音服务</div>
+                        <select class="config-input" id="widget-oopz-provider" aria-label="语音服务" disabled aria-disabled="true">
+                            <option value="oopz">Oopz（Windows 本机）</option>
+                        </select>
+                        <div class="config-hint">当前仅支持 Oopz，未来可能支持更多语音平台。</div>
                     </div>
                 </div>
 
@@ -905,7 +921,7 @@
                             <option value="mask">用星号代替（***）</option>
                             <option value="hidden">隐藏昵称</option>
                         </select>
-                        <div class="config-hint">同时隐藏头像和昵称时，使用通用图标保留成员卡片。</div>
+                        <div class="config-hint">头像和昵称都隐藏时显示通用图标。</div>
                     </div>
 
                     <div class="config-section">
@@ -914,7 +930,7 @@
                             <option value="dim">变灰变透明</option>
                             <option value="hide">直接隐藏</option>
                         </select>
-                        <div class="config-hint">明确闭麦的成员始终立即隐藏。</div>
+                        <div class="config-hint">闭麦成员始终隐藏。</div>
                     </div>
 
                     <div class="config-section">
@@ -924,13 +940,12 @@
                                 <button class="toggle-switch active" type="button" id="toggle-widget-oopz-idle-hide" aria-pressed="true" aria-label="长时间未说话视为闭麦"></button>
                             </div>
                         </div>
-                        <div class="config-hint">仅在“变灰变透明”模式下生效，超时后从面板中隐藏。</div>
+                        <div class="config-hint">仅“变灰变透明”模式可用。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">静默超时时间（秒）</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-oopz-idle-timeout" min="5" max="3600" step="1" value="60" aria-label="静默超时时间（秒）">
-                        <div class="config-hint">从成员进入频道或最后一次说话开始计算。</div>
                     </div>
                 </div>
 
@@ -942,15 +957,15 @@
                     </button>
 
                     <div class="config-section">
-                        <div class="config-label">我的 Oopz 昵称</div>
-                        <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-oopz-self-name" maxlength="80" placeholder="填写你的 Oopz 昵称" autocomplete="off" aria-label="我的 Oopz 昵称">
-                        <div class="config-hint">用于判断本账号是否闭麦；当前频道存在同名成员时不会误触发联动。请确保 Oopz 已开启“屏幕覆盖”并已加入语音频道。</div>
+                        <div class="config-label">我的语音昵称</div>
+                        <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-oopz-self-name" maxlength="80" placeholder="填写你的语音昵称" autocomplete="off" aria-label="我的语音昵称">
+                        <div class="config-hint">用于识别本账号闭麦；存在同名成员时不会联动。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">当前频道成员</div>
                         <div class="oopz-member-picker" id="oopz-member-picker"></div>
-                        <div class="config-hint">点击成员可快速填入自己的昵称；仅显示当前语音频道的成员。</div>
+                        <div class="config-hint">点击成员填入昵称。</div>
                     </div>
                 </div>
 
@@ -991,7 +1006,6 @@
                             <option value="center-left">正左侧</option>
                             <option value="center-right">正右侧</option>
                         </select>
-                        <div class="config-hint">与弹幕组件一致的 8 个固定位置；Toast 统一纵向堆叠，正上 / 正下水平居中，正左 / 正右贴合边缘，退出后平滑补位。</div>
                     </div>
 
                     <div class="config-section">
@@ -1020,7 +1034,7 @@
                     <div class="config-section">
                         <div class="config-label">背景不透明度</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-oopz-opacity" min="0" max="100" step="1" value="85" aria-label="背景不透明度（%）" data-w10-slider data-w10-slider-suffix="%">
-                        <div class="config-hint">仅影响语音面板中成员卡片的背景与阴影。</div>
+                        <div class="config-hint">仅影响背景与阴影。</div>
                     </div>
 
                     <div class="config-section">
@@ -1051,19 +1065,19 @@
 
                 <div class="config-section-group" data-collapse-key="oopz-status-link">
                     <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-oopz-status-link">
-                        <span class="group-title-icon" aria-hidden="true">&#xE7C1;</span>
-                        <span class="config-group-title-text">直播状态卡片联动</span>
+                        <span class="group-title-icon" aria-hidden="true">&#xE717;</span>
+                        <span class="config-group-title-text">状态卡片联动</span>
                         <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
                     </button>
 
                     <div class="config-section">
                         <div class="config-label config-label--toggle">
                             <div class="config-toggle">
-                                <span>Oopz 闭麦联动</span>
-                                <button class="toggle-switch" type="button" id="toggle-oopz-mute-link" aria-pressed="false" aria-label="Oopz 闭麦联动"></button>
+                                <span>语音闭麦联动</span>
+                                <button class="toggle-switch" type="button" id="toggle-oopz-mute-link" aria-pressed="false" aria-label="语音闭麦联动"></button>
                             </div>
                         </div>
-                        <div class="config-hint">开启后，直播状态卡片会加入一张不可删除的闭麦卡片，仅在自己闭麦时显示；关闭后自动移除。</div>
+                        <div class="config-hint">在状态卡片中加入随本账号闭麦状态显示的锁定卡片。</div>
                     </div>
 
                     <div class="config-section">
@@ -1081,19 +1095,19 @@
                     <div class="config-section">
                         <div class="config-label">闭麦卡片文本</div>
                         <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-oopz-mute-text" maxlength="16" placeholder="例如：闭麦中" autocomplete="off" aria-label="闭麦卡片文本">
-                        <div class="config-hint">最多 16 个字；留空时只显示图标。锁定的联动卡片可在“直播状态”页面查看，但不能删除。</div>
+                        <div class="config-hint">最多 16 字；留空只显示图标。</div>
                     </div>
                 </div>
             </div>
 
             <!-- ========== 小组件：直播状态卡片 ========== -->
             <div class="config-page" id="page-widget-status-cards">
-                <h2 class="config-page-title">直播状态卡片</h2>
+                <h2 class="config-page-title">状态卡片</h2>
                 <div class="widget-overlap-notice" id="widget-overlap-status-cards" role="status" hidden></div>
 
                 <div class="config-section-group" data-collapse-key="status-cards-content">
                     <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-status-cards-content">
-                        <span class="group-title-icon" aria-hidden="true">&#xE7C1;</span>
+                        <span class="group-title-icon" aria-hidden="true">&#xE717;</span>
                         <span class="config-group-title-text">状态卡片</span>
                         <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
                     </button>
@@ -1106,7 +1120,7 @@
                             </div>
                         </div>
                         <div class="widget-status-cards" id="widget-status-cards"></div>
-                        <div class="config-hint">拖动左侧手柄调整从左到右的显示顺序；只有打开开关的卡片会显示在实时预览和 OBS 中，最多添加 8 张。</div>
+                        <div class="config-hint">拖动调整顺序，最多 8 张；打开开关后显示。</div>
                     </div>
                 </div>
 
@@ -1120,7 +1134,7 @@
                     <div class="config-section">
                         <div class="config-label">背景不透明度</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-status-opacity" min="0" max="100" step="1" value="90" aria-label="背景不透明度（%）" data-w10-slider data-w10-slider-suffix="%">
-                        <div class="config-hint">仅影响卡片背景与阴影，不影响图标和文字。</div>
+                        <div class="config-hint">仅影响背景与阴影。</div>
                     </div>
 
                     <div class="config-section">
@@ -1131,13 +1145,11 @@
                             <option value="bottom-left">左下角</option>
                             <option value="bottom-right">右下角</option>
                         </select>
-                        <div class="config-hint">多张卡片会在所选角落从左到右并列排列。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">缩放</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-status-scale" min="0.5" max="2" step="0.05" value="1" aria-label="缩放">
-                        <div class="config-hint">缩放为 1 时每张卡片约为 176 × 176（1080p 像素）。</div>
                     </div>
 
                     <div class="config-section">
@@ -1324,23 +1336,23 @@
                             <dd id="summary-titlebar">—</dd>
                         </div>
                         <div class="summary-row">
-                            <dt>Todolist</dt>
-                            <dd id="summary-todo">未启用</dd>
-                        </div>
-                        <div class="summary-row">
-                            <dt>Now Playing</dt>
+                            <dt>正在播放</dt>
                             <dd id="summary-now-playing">未启用</dd>
                         </div>
                         <div class="summary-row">
-                            <dt>Blivechat 评论栏</dt>
+                            <dt>直播弹幕</dt>
                             <dd id="summary-danmaku">未启用</dd>
                         </div>
                         <div class="summary-row">
-                            <dt>Oopz 语音</dt>
+                            <dt>语音面板</dt>
                             <dd id="summary-oopz">未启用</dd>
                         </div>
                         <div class="summary-row">
-                            <dt>直播状态</dt>
+                            <dt>待办清单</dt>
+                            <dd id="summary-todo">未启用</dd>
+                        </div>
+                        <div class="summary-row">
+                            <dt>状态卡片</dt>
                             <dd id="summary-status-cards">未显示</dd>
                         </div>
                     </dl>
