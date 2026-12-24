@@ -11,6 +11,9 @@
   var NOW_PLAYING_FLYOUT_DIRECTIONS = ["vertical", "horizontal"];
   var NOW_PLAYING_FLYOUT_TRIGGERS = ["both", "playing", "paused"];
   var NOW_PLAYING_SCROLL_PRESETS = ["calm", "standard", "brisk"];
+  var NOW_PLAYING_PROVIDERS = ["system"];
+  var DANMAKU_PROVIDERS = ["blivechat"];
+  var DANMAKU_DEFAULT_URL = "ws://127.0.0.1:12450/api/chat";
 
   function clampNumber(value, fallback, min, max) {
     var number = Number(value);
@@ -72,6 +75,7 @@
   function createDefaultNowPlayingWidget() {
     return {
       enabled: false,
+      provider: "system",
       mode: "popup",
       popupDuration: 8,
       flyoutDirection: "vertical",
@@ -92,6 +96,28 @@
       scale: 1,
       backgroundOpacity: 70,
       expandedBackgroundOpacity: 100,
+    };
+  }
+
+  function createDefaultDanmakuWidget() {
+    return {
+      enabled: false,
+      provider: "blivechat",
+      blivechatUrl: DANMAKU_DEFAULT_URL,
+      roomId: "",
+      showGifts: true,
+      showGuards: true,
+      mergeGifts: true,
+      showAvatar: true,
+      maxVisible: 8,
+      guardDuration: 10,
+      giftDuration: 15,
+      fontSize: 16,
+      anchor: "top-right",
+      marginX: 20,
+      marginY: 20,
+      scale: 1,
+      backgroundOpacity: 90,
     };
   }
 
@@ -203,6 +229,10 @@
 
     return {
       enabled: normalizeBoolean(source.enabled, defaults.enabled),
+      provider:
+        NOW_PLAYING_PROVIDERS.indexOf(source.provider) >= 0
+          ? source.provider
+          : defaults.provider,
       mode:
         NOW_PLAYING_MODES.indexOf(source.mode) >= 0
           ? source.mode
@@ -254,10 +284,76 @@
     };
   }
 
+  function normalizeDanmakuWidget(raw) {
+    var source = raw && typeof raw === "object" ? raw : {};
+    var defaults = createDefaultDanmakuWidget();
+    var rawUrl =
+      typeof source.blivechatUrl === "string"
+        ? source.blivechatUrl.trim().slice(0, 300)
+        : "";
+    var rawRoomId =
+      typeof source.roomId === "string" || typeof source.roomId === "number"
+        ? String(source.roomId)
+        : "";
+    var roomId = rawRoomId.replace(/\D/g, "").slice(0, 12);
+
+    return {
+      enabled: normalizeBoolean(source.enabled, defaults.enabled),
+      provider:
+        DANMAKU_PROVIDERS.indexOf(source.provider) >= 0
+          ? source.provider
+          : defaults.provider,
+      blivechatUrl: rawUrl || defaults.blivechatUrl,
+      roomId: roomId,
+      showGifts: normalizeBoolean(source.showGifts, defaults.showGifts),
+      showGuards: normalizeBoolean(source.showGuards, defaults.showGuards),
+      mergeGifts: normalizeBoolean(source.mergeGifts, defaults.mergeGifts),
+      showAvatar: normalizeBoolean(source.showAvatar, defaults.showAvatar),
+      maxVisible: Math.round(
+        clampNumber(source.maxVisible, defaults.maxVisible, 1, 20),
+      ),
+      guardDuration: Math.round(
+        clampNumber(
+          source.guardDuration !== undefined
+            ? source.guardDuration
+            : source.messageDuration,
+          defaults.guardDuration,
+          3,
+          60,
+        ),
+      ),
+      giftDuration: Math.round(
+        clampNumber(source.giftDuration, defaults.giftDuration, 3, 120),
+      ),
+      fontSize: Math.round(
+        clampNumber(source.fontSize, defaults.fontSize, 12, 28),
+      ),
+      anchor: normalizeAnchor(source.anchor, defaults.anchor),
+      marginX: Math.round(
+        clampNumber(source.marginX, defaults.marginX, 0, 240),
+      ),
+      marginY: Math.round(
+        clampNumber(source.marginY, defaults.marginY, 0, 240),
+      ),
+      scale: Math.round(
+        clampNumber(source.scale, defaults.scale, 0.5, 2) * 100,
+      ) / 100,
+      backgroundOpacity: Math.round(
+        clampNumber(
+          source.backgroundOpacity,
+          defaults.backgroundOpacity,
+          0,
+          100,
+        ),
+      ),
+    };
+  }
+
   function createDefaultWidgets() {
     return {
       todo: createDefaultTodoWidget(),
       nowPlaying: createDefaultNowPlayingWidget(),
+      danmaku: createDefaultDanmakuWidget(),
     };
   }
 
@@ -266,6 +362,7 @@
     return {
       todo: normalizeTodoWidget(source.todo),
       nowPlaying: normalizeNowPlayingWidget(source.nowPlaying),
+      danmaku: normalizeDanmakuWidget(source.danmaku),
     };
   }
 
@@ -274,13 +371,18 @@
     TODO_SHOW_MODES: TODO_SHOW_MODES,
     NOW_PLAYING_MODES: NOW_PLAYING_MODES,
     NOW_PLAYING_SCROLL_PRESETS: NOW_PLAYING_SCROLL_PRESETS,
+    NOW_PLAYING_PROVIDERS: NOW_PLAYING_PROVIDERS,
+    DANMAKU_PROVIDERS: DANMAKU_PROVIDERS,
+    DANMAKU_DEFAULT_URL: DANMAKU_DEFAULT_URL,
     createWidgetId: createWidgetId,
     createDefaultWidgets: createDefaultWidgets,
     createDefaultTodoWidget: createDefaultTodoWidget,
     createDefaultNowPlayingWidget: createDefaultNowPlayingWidget,
+    createDefaultDanmakuWidget: createDefaultDanmakuWidget,
     normalizeWidgets: normalizeWidgets,
     normalizeTodoWidget: normalizeTodoWidget,
     normalizeNowPlayingWidget: normalizeNowPlayingWidget,
+    normalizeDanmakuWidget: normalizeDanmakuWidget,
   };
 
   global.WidgetUtils = api;

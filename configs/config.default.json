@@ -41,6 +41,7 @@
     },
     "nowPlaying": {
       "enabled": false,
+      "provider": "system",
       "mode": "popup",
       "popupDuration": 8,
       "flyoutDirection": "vertical",
@@ -55,6 +56,25 @@
       "scale": 1,
       "backgroundOpacity": 70,
       "expandedBackgroundOpacity": 100
+    },
+    "danmaku": {
+      "enabled": false,
+      "provider": "blivechat",
+      "blivechatUrl": "ws://127.0.0.1:12450/api/chat",
+      "roomId": "",
+      "showGifts": true,
+      "showGuards": true,
+      "mergeGifts": true,
+      "showAvatar": true,
+      "maxVisible": 8,
+      "guardDuration": 10,
+      "giftDuration": 15,
+      "fontSize": 16,
+      "anchor": "top-right",
+      "marginX": 20,
+      "marginY": 20,
+      "scale": 1,
+      "backgroundOpacity": 90
     }
   },
   "_comment": "默认配置文件。用于恢复默认配置。"

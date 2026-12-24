@@ -37,6 +37,12 @@ class PageRouter {
         title: "Now Playing 正在播放",
       },
       {
+        key: "widget-danmaku",
+        pageId: "page-widget-danmaku",
+        path: "/config/widgets/danmaku",
+        title: "Bilibili 评论栏",
+      },
+      {
         key: "about",
         pageId: "page-about",
         path: "/config/about",

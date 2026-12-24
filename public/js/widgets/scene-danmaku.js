@@ -1,0 +1,1123 @@
+/**
+ * 场景页弹幕评论栏
+ * 普通弹幕使用紧凑单行条并长期保留至数量或高度超限；
+ * 礼物、上舰与醒目留言使用完整 Toast 卡片，按各自时长显示。
+ * 数据来源与协议接入由后端 Provider 负责。
+ */
+(function (global) {
+  "use strict";
+
+  var log = global.ObsLog.scope("scene-danmaku");
+  var utils = global.WidgetUtils;
+  if (!utils) {
+    log.warn("WidgetUtils 未加载，弹幕评论栏不可用");
+    return;
+  }
+
+  var GUARD_NAMES = { 1: "总督", 2: "提督", 3: "舰长" };
+  var MAX_SEEN_IDS = 400;
+  var EXIT_DURATION_MS = 260;
+  var DEMO_STAGGER_MS = 650;
+  var DEMO_HOLD_MS = 1800;
+  var DEMO_EXIT_STAGGER_MS = 140;
+  var DEMO_SUPER_CHAT_DURATION_SEC = 12;
+  var DEFAULT_SUPER_CHAT_DURATION_SEC = 60;
+
+  var config = utils.createDefaultDanmakuWidget();
+  var els = {};
+  var pinnedEntries = [];
+  var featuredEntries = [];
+  var streamEntries = [];
+  var seenIds = new Map();
+  var cleanupTimer = null;
+  var demoTimers = [];
+  var demoActive = false;
+  var demoAutoHideAt = 0;
+  var demoSeq = 0;
+  var messageSeq = 0;
+  var stackHeight = 0;
+
+  function now() {
+    return Date.now();
+  }
+
+  function prefersReducedMotion() {
+    try {
+      return !!(
+        global.matchMedia &&
+        global.matchMedia("(prefers-reduced-motion: reduce)").matches
+      );
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function getApiBase() {
+    if (global.location && /^https?:$/.test(global.location.protocol)) {
+      return global.location.origin;
+    }
+    return "http://localhost:18080";
+  }
+
+  function ensureDom() {
+    if (els.root) return;
+    var layer = document.getElementById("widget-layer");
+    if (!layer) return;
+    var root = document.getElementById("widget-danmaku");
+    if (!root) {
+      root = document.createElement("div");
+      root.className = "scene-widget dm-widget";
+      root.id = "widget-danmaku";
+      root.hidden = true;
+      root.innerHTML = '<div class="dm-stack" id="dm-stack"></div>';
+      layer.appendChild(root);
+    }
+    els.layer = layer;
+    els.root = root;
+    els.stack = document.getElementById("dm-stack");
+  }
+
+  function applyPlacement() {
+    if (!els.root) return;
+    var isRight = config.anchor.indexOf("right") >= 0;
+    els.root.dataset.anchor = config.anchor;
+    els.root.style.setProperty("--widget-margin-x", config.marginX + "px");
+    els.root.style.setProperty("--widget-margin-y", config.marginY + "px");
+    els.root.style.setProperty("--widget-scale", String(config.scale));
+    els.root.style.setProperty("--dm-slide-sign", isRight ? "1" : "-1");
+    els.root.style.setProperty(
+      "--dm-bg-opacity",
+      (config.backgroundOpacity / 100).toFixed(2),
+    );
+    els.root.style.setProperty("--dm-font-size", config.fontSize + "px");
+    updateStackMetrics();
+  }
+
+  function clearElement(element) {
+    while (element && element.firstChild) {
+      element.removeChild(element.firstChild);
+    }
+  }
+
+  function clearDemoTimers() {
+    demoTimers.forEach(function (timer) {
+      clearTimeout(timer);
+    });
+    demoTimers = [];
+  }
+
+  function getAllEntries() {
+    return pinnedEntries.concat(featuredEntries, streamEntries);
+  }
+
+  function clearAll() {
+    getAllEntries().forEach(function (entry) {
+      if (entry._exitTimer) {
+        clearTimeout(entry._exitTimer);
+        entry._exitTimer = null;
+      }
+    });
+    clearDemoTimers();
+    pinnedEntries = [];
+    featuredEntries = [];
+    streamEntries = [];
+    seenIds.clear();
+    if (els.stack) clearElement(els.stack);
+  }
+
+  function stopCleanupTimer() {
+    if (cleanupTimer) {
+      clearInterval(cleanupTimer);
+      cleanupTimer = null;
+    }
+  }
+
+  function ensureCleanupTimer() {
+    if (cleanupTimer) return;
+    cleanupTimer = setInterval(cleanup, 300);
+  }
+
+  function renderVisibility() {
+    if (!els.root) return;
+    var visible = config.enabled || demoActive;
+    els.root.hidden = !visible;
+    if (visible) {
+      ensureCleanupTimer();
+    } else {
+      stopCleanupTimer();
+      clearAll();
+    }
+  }
+
+  /* ---------------- Toast 堆叠布局 ---------------- */
+
+  function getSceneScale() {
+    try {
+      var value = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--scene-scale",
+        ),
+      );
+      return isFinite(value) && value > 0 ? value : 1;
+    } catch (error) {
+      return 1;
+    }
+  }
+
+  function isBottomAnchor() {
+    return config.anchor.indexOf("bottom") === 0;
+  }
+
+  function isChatEntry(entry) {
+    return !!(entry && entry.data && entry.data.kind === "chat");
+  }
+
+  function updateStackMetrics() {
+    if (!els.root || !els.stack || !els.layer) return;
+    var sceneScale = getSceneScale();
+    var layerHeight = els.layer.clientHeight || 0;
+    var marginY = config.marginY * sceneScale;
+    var availableVisual = Math.max(0, layerHeight - marginY * 2);
+    stackHeight = availableVisual / (config.scale || 1);
+    els.root.style.height = stackHeight + "px";
+    els.stack.style.height = stackHeight + "px";
+  }
+
+  function getStackGaps() {
+    var sceneScale = getSceneScale();
+    return { chat: 4 * sceneScale, block: 8 * sceneScale };
+  }
+
+  function computeActiveLayoutHeight() {
+    var gaps = getStackGaps();
+    var entries = getAllEntries().filter(function (entry) {
+      return !entry.leaving;
+    });
+    var total = 0;
+    var previous = null;
+    entries.forEach(function (entry) {
+      var gap = 0;
+      if (previous) {
+        gap =
+          isChatEntry(previous) && isChatEntry(entry)
+            ? gaps.chat
+            : gaps.block;
+      }
+      total += gap + (entry.el ? entry.el.offsetHeight : 0);
+      previous = entry;
+    });
+    return total;
+  }
+
+  /**
+   * 与配置页 Toast 的 updateNotificationPositions 一致：
+   * 按顺序为每张卡片计算显式 top；已有卡片通过 CSS top 过渡平滑移动。
+   * 正在退场的卡片仍保留在队列和占位中，直到退场结束后才移除并触发补位。
+   */
+  function layoutStack() {
+    if (!els.stack) return;
+    var entries = getAllEntries();
+    var gaps = getStackGaps();
+    var heights = [];
+    var total = 0;
+    var previous = null;
+
+    entries.forEach(function (entry) {
+      var height = entry.el ? entry.el.offsetHeight : 0;
+      heights.push(height);
+      var gap = 0;
+      if (previous) {
+        gap =
+          isChatEntry(previous) && isChatEntry(entry)
+            ? gaps.chat
+            : gaps.block;
+      }
+      total += gap + height;
+      previous = entry;
+    });
+
+    var top = isBottomAnchor() ? stackHeight - total : 0;
+    previous = null;
+    entries.forEach(function (entry, index) {
+      var gap = 0;
+      if (previous) {
+        gap =
+          isChatEntry(previous) && isChatEntry(entry)
+            ? gaps.chat
+            : gaps.block;
+      }
+      top += gap;
+      if (entry.el) entry.el.style.top = top.toFixed(2) + "px";
+      top += heights[index];
+      previous = entry;
+    });
+  }
+
+  function trimChatOverflow() {
+    if (!els.stack || stackHeight <= 0) return;
+    var activeChats = streamEntries.filter(function (entry) {
+      return !entry.leaving;
+    });
+    while (activeChats.length > config.maxVisible) {
+      var victim = activeChats.shift();
+      if (victim) removeEntry(victim, false);
+    }
+    var guard = 0;
+    while (guard < 100) {
+      guard += 1;
+      if (computeActiveLayoutHeight() <= stackHeight + 0.5) break;
+      var oldest = null;
+      for (var i = 0; i < streamEntries.length; i += 1) {
+        if (!streamEntries[i].leaving) {
+          oldest = streamEntries[i];
+          break;
+        }
+      }
+      if (!oldest) break;
+      removeEntry(oldest, false);
+    }
+  }
+
+  function appendEntry(entry, list) {
+    if (!els.stack || !entry || !entry.el) return;
+    entry.el.style.transition = "none";
+    els.stack.appendChild(entry.el);
+    entry.el.style.top = "0px";
+    list.push(entry);
+    layoutStack();
+    void entry.el.offsetWidth;
+    entry.el.style.transition = "";
+  }
+
+  function removeEntryFromLists(entry) {
+    var lists = [pinnedEntries, featuredEntries, streamEntries];
+    for (var i = 0; i < lists.length; i += 1) {
+      var index = lists[i].indexOf(entry);
+      if (index >= 0) {
+        lists[i].splice(index, 1);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function finalizeExit(entry) {
+    entry._exitTimer = null;
+    var el = entry.el;
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+    if (removeEntryFromLists(entry)) {
+      layoutStack();
+      trimChatOverflow();
+    }
+  }
+
+  /**
+   * 退场时先保留原有占位并播放收回动画；动画结束后才移除并重新布局补位。
+   */
+  function removeEntry(entry, immediate) {
+    if (!entry || !entry.el) return;
+    if (immediate || prefersReducedMotion()) {
+      if (entry._exitTimer) {
+        clearTimeout(entry._exitTimer);
+        entry._exitTimer = null;
+      }
+      var el = entry.el;
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+      if (removeEntryFromLists(entry)) {
+        layoutStack();
+        trimChatOverflow();
+      }
+      return;
+    }
+    if (entry.leaving) return;
+    entry.leaving = true;
+    entry.el.classList.remove("is-entering");
+    entry.el.classList.add("is-leaving");
+    entry._exitTimer = setTimeout(function () {
+      entry._exitTimer = null;
+      finalizeExit(entry);
+    }, EXIT_DURATION_MS);
+  }
+
+  /* ---------------- 数据归一化 ---------------- */
+
+  function normalizeId(value, fallback) {
+    var text =
+      typeof value === "string" || typeof value === "number"
+        ? String(value).trim()
+        : "";
+    return text.slice(0, 120) || fallback;
+  }
+
+  function normalizeText(value, fallback, maxLength) {
+    if (typeof value !== "string" && typeof value !== "number") {
+      return fallback;
+    }
+    var text = String(value).trim();
+    if (!text) return fallback;
+    return maxLength ? text.slice(0, maxLength) : text;
+  }
+
+  function normalizeNumber(value, fallback) {
+    var number = Number(value);
+    return Number.isFinite(number) ? number : fallback;
+  }
+
+  function safeImageUrl(value) {
+    if (typeof value !== "string" || !value) return "";
+    try {
+      var parsed = new URL(value, getApiBase());
+      return parsed.protocol === "http:" || parsed.protocol === "https:"
+        ? parsed.toString()
+        : "";
+    } catch (error) {
+      return "";
+    }
+  }
+
+  /**
+   * 礼物边框档位：按单件价值（1000 金瓜子 = 1 元）分档，避免连击数量影响档位。
+   */
+  function getGiftTier(gift) {
+    var totalCoin = Math.max(0, normalizeNumber(gift.totalCoin, 0));
+    var totalFreeCoin = Math.max(0, normalizeNumber(gift.totalFreeCoin, 0));
+    var num = Math.max(1, Math.round(normalizeNumber(gift.num, 1)));
+    if (totalFreeCoin > 0 || totalCoin <= 0) return "free";
+    var unitYuan = totalCoin / num / 1000;
+    if (unitYuan < 10) return "low";
+    if (unitYuan < 50) return "mid";
+    if (unitYuan < 500) return "high";
+    return "top";
+  }
+
+  function normalizeEvent(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var kind = raw.kind;
+    if (
+      kind !== "chat" &&
+      kind !== "gift" &&
+      kind !== "guard" &&
+      kind !== "superchat" &&
+      kind !== "superchat-delete" &&
+      kind !== "translation"
+    ) {
+      return null;
+    }
+    var id = normalizeId(raw.id, "msg_" + now() + "_" + ++messageSeq);
+    if (kind === "translation") {
+      return {
+        kind: kind,
+        id: id,
+        translation: normalizeText(raw.translation, "", 2000),
+        provider: raw.provider || "",
+      };
+    }
+    if (kind === "superchat-delete") {
+      return {
+        kind: kind,
+        id: id,
+        ids: Array.isArray(raw.ids)
+          ? raw.ids.map(function (item) { return String(item); }).slice(0, 50)
+          : [],
+        provider: raw.provider || "",
+      };
+    }
+    var userSource = raw.user && typeof raw.user === "object" ? raw.user : {};
+    var contentSource =
+      raw.content && typeof raw.content === "object" ? raw.content : {};
+    var user = {
+      name: normalizeText(userSource.name, "匿名用户", 80),
+      uid: normalizeText(userSource.uid, "", 80),
+      type: Math.max(0, Math.round(Number(userSource.type) || 0)),
+      guardLevel: Math.max(0, Math.round(Number(userSource.guardLevel) || 0)),
+      medalName: normalizeText(userSource.medalName, "", 40),
+      medalLevel: Math.max(0, Math.round(Number(userSource.medalLevel) || 0)),
+      avatarUrl: safeImageUrl(userSource.avatarUrl || ""),
+    };
+    var content = {
+      text: normalizeText(contentSource.text, "", 2000),
+      translation: normalizeText(contentSource.translation, "", 2000),
+      emoteUrl: safeImageUrl(contentSource.emoteUrl || ""),
+    };
+    var event = {
+      kind: kind,
+      id: id,
+      provider: raw.provider || "",
+      user: user,
+      content: content,
+      isDemo: raw.isDemo === true,
+    };
+    if (kind === "gift") {
+      var giftSource =
+        raw.gift && typeof raw.gift === "object" ? raw.gift : {};
+      var num = Math.max(1, Math.round(Number(giftSource.num) || 1));
+      event.gift = {
+        name: normalizeText(giftSource.name, "礼物", 60),
+        num: num,
+        totalCoin: Math.max(0, normalizeNumber(giftSource.totalCoin, 0)),
+        totalFreeCoin: Math.max(0, normalizeNumber(giftSource.totalFreeCoin, 0)),
+      };
+      event.gift.tier = getGiftTier(event.gift);
+      if (!event.content.text) {
+        event.content.text = "赠送 " + event.gift.name + " ×" + event.gift.num;
+      }
+    } else if (kind === "guard") {
+      var guardSource =
+        raw.guard && typeof raw.guard === "object" ? raw.guard : {};
+      event.guard = {
+        level: Math.max(1, Math.round(Number(guardSource.level) || 3)),
+        name: normalizeText(guardSource.name, "大航海", 20),
+        months: Math.max(0, Math.round(Number(guardSource.months) || 0)),
+        unit: normalizeText(guardSource.unit, "月", 8),
+      };
+      if (!event.content.text) {
+        event.content.text =
+          "开通 " +
+          event.guard.name +
+          (event.guard.months > 0
+            ? " ×" + event.guard.months + event.guard.unit
+            : "");
+      }
+    } else if (kind === "superchat") {
+      var price = Number(raw.price);
+      event.price = Number.isFinite(price) && price > 0 ? price : 0;
+      var durationSec = Number(raw.durationSec);
+      event.durationSec =
+        Number.isFinite(durationSec) && durationSec > 0
+          ? Math.min(86400, Math.round(durationSec))
+          : DEFAULT_SUPER_CHAT_DURATION_SEC;
+    }
+    return event;
+  }
+
+  function rememberId(id) {
+    if (!id) return false;
+    if (seenIds.has(id)) return true;
+    seenIds.set(id, true);
+    while (seenIds.size > MAX_SEEN_IDS) {
+      var firstKey = seenIds.keys().next().value;
+      seenIds.delete(firstKey);
+    }
+    return false;
+  }
+
+  /* ---------------- DOM 构建 ---------------- */
+
+  function createBadge(text, modifier) {
+    var badge = document.createElement("span");
+    badge.className = "dm-badge" + (modifier ? " dm-badge--" + modifier : "");
+    badge.textContent = text;
+    return badge;
+  }
+
+  function appendUserBadges(container, user, extraBadges) {
+    if (user.type === 3) {
+      container.appendChild(createBadge("主播", "owner"));
+    } else if (user.type === 2) {
+      container.appendChild(createBadge("房管", "admin"));
+    }
+    if (user.guardLevel > 0 && GUARD_NAMES[user.guardLevel]) {
+      container.appendChild(createBadge(GUARD_NAMES[user.guardLevel], "guard"));
+    }
+    if (user.medalName && user.medalLevel > 0) {
+      container.appendChild(
+        createBadge(user.medalName + " " + user.medalLevel, "medal"),
+      );
+    }
+    (extraBadges || []).forEach(function (item) {
+      if (!item) return;
+      container.appendChild(createBadge(item.text, item.modifier));
+    });
+  }
+
+  function createAvatar(user, compact) {
+    if (!config.showAvatar || !user.avatarUrl) return null;
+    var img = document.createElement("img");
+    img.className = "dm-avatar" + (compact ? " dm-avatar--compact" : "");
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.loading = "lazy";
+    img.src = user.avatarUrl;
+    img.addEventListener("error", function () {
+      if (img.parentNode) img.parentNode.removeChild(img);
+    });
+    return img;
+  }
+
+  function createEmoteImage(url, altText, compact) {
+    var img = document.createElement("img");
+    img.className = "dm-emote" + (compact ? " dm-emote--compact" : "");
+    img.alt = altText || "表情";
+    img.referrerPolicy = "no-referrer";
+    img.loading = "lazy";
+    img.src = url;
+    return img;
+  }
+
+  function appendFullContent(container, content) {
+    if (content.emoteUrl) {
+      var img = createEmoteImage(content.emoteUrl, content.text, false);
+      img.addEventListener("error", function () {
+        if (!img.parentNode) return;
+        var fallback = document.createElement("span");
+        fallback.textContent = content.text || "[表情]";
+        img.parentNode.replaceChild(fallback, img);
+      });
+      container.appendChild(img);
+      if (content.text && content.text !== img.alt) {
+        var caption = document.createElement("span");
+        caption.className = "dm-emote-caption";
+        caption.textContent = content.text;
+        container.appendChild(caption);
+      }
+    } else {
+      var text = document.createElement("span");
+      text.className = "dm-text";
+      text.textContent = content.text || "（空消息）";
+      container.appendChild(text);
+    }
+    if (content.translation) {
+      var translation = document.createElement("div");
+      translation.className = "dm-translation";
+      translation.textContent = content.translation;
+      container.appendChild(translation);
+    }
+  }
+
+  function buildChatContent(content) {
+    var container = document.createElement("div");
+    container.className = "dm-content dm-chat-content";
+    if (content.emoteUrl) {
+      var img = createEmoteImage(content.emoteUrl, content.text, true);
+      img.addEventListener("error", function () {
+        if (!img.parentNode) return;
+        var fallback = document.createElement("span");
+        fallback.className = "dm-text";
+        fallback.textContent = content.text || "[表情]";
+        img.parentNode.replaceChild(fallback, img);
+      });
+      container.appendChild(img);
+      if (content.text && content.text !== img.alt) {
+        var caption = document.createElement("span");
+        caption.className = "dm-text";
+        caption.textContent = content.text;
+        container.appendChild(caption);
+      }
+    } else {
+      var text = document.createElement("span");
+      text.className = "dm-text";
+      text.textContent = content.text || "（空消息）";
+      container.appendChild(text);
+    }
+    if (content.translation) {
+      var translation = document.createElement("span");
+      translation.className = "dm-translation dm-translation--inline";
+      translation.textContent = content.translation;
+      container.appendChild(translation);
+    }
+    return container;
+  }
+
+  function createProgress(durationMs) {
+    var track = document.createElement("div");
+    track.className = "dm-progress";
+    var bar = document.createElement("span");
+    bar.className = "dm-progress-bar";
+    bar.style.setProperty("--dm-duration", Math.max(0, durationMs) + "ms");
+    track.appendChild(bar);
+    return track;
+  }
+
+  function resetProgress(card, durationMs) {
+    if (!card) return;
+    var bar = card.querySelector(".dm-progress-bar");
+    if (!bar) return;
+    bar.style.setProperty("--dm-duration", Math.max(0, durationMs) + "ms");
+    bar.style.animation = "none";
+    void bar.offsetWidth;
+    bar.style.animation = "";
+  }
+
+  function formatPrice(price) {
+    var number = Number(price) || 0;
+    return Number.isInteger(number) ? String(number) : number.toFixed(2);
+  }
+
+  function markEntering(card) {
+    card.classList.add("is-entering");
+    var cleanup = function (event) {
+      if (event && event.animationName && event.animationName !== "dm-toast-in") {
+        return;
+      }
+      card.classList.remove("is-entering");
+      card.removeEventListener("animationend", cleanup);
+    };
+    card.addEventListener("animationend", cleanup);
+    setTimeout(cleanup, 320);
+  }
+
+  function buildChatRow(event) {
+    var card = document.createElement("article");
+    card.className = "dm-card dm-chat dm-card--chat";
+    card.dataset.messageId = event.id;
+    markEntering(card);
+
+    var avatar = createAvatar(event.user, true);
+    if (avatar) card.appendChild(avatar);
+
+    var body = document.createElement("div");
+    body.className = "dm-chat-body";
+
+    var meta = document.createElement("div");
+    meta.className = "dm-chat-meta";
+    var name = document.createElement("span");
+    name.className = "dm-name";
+    name.textContent = event.user.name;
+    meta.appendChild(name);
+    appendUserBadges(meta, event.user);
+    body.appendChild(meta);
+
+    body.appendChild(buildChatContent(event.content));
+    card.appendChild(body);
+    return card;
+  }
+
+  function buildToastCard(event, durationMs) {
+    var card = document.createElement("article");
+    card.className = "dm-card dm-card--" + event.kind;
+    card.dataset.messageId = event.id;
+    if (event.kind === "gift") {
+      card.dataset.giftTier = event.gift.tier || "free";
+    }
+    markEntering(card);
+
+    var avatar = createAvatar(event.user, false);
+    if (avatar) card.appendChild(avatar);
+
+    var body = document.createElement("div");
+    body.className = "dm-body";
+
+    var meta = document.createElement("div");
+    meta.className = "dm-meta";
+    var name = document.createElement("span");
+    name.className = "dm-name";
+    name.textContent = event.user.name;
+    meta.appendChild(name);
+
+    var extraBadges = [];
+    if (event.kind === "gift") {
+      extraBadges.push({ text: "礼物", modifier: "gift" });
+    } else if (event.kind === "superchat") {
+      extraBadges.push({
+        text: "¥" + formatPrice(event.price),
+        modifier: "superchat",
+      });
+    }
+    appendUserBadges(meta, event.user, extraBadges);
+    body.appendChild(meta);
+
+    var content = document.createElement("div");
+    content.className = "dm-content";
+    if (event.kind === "gift") {
+      var giftText = document.createElement("span");
+      giftText.className = "dm-text";
+      giftText.textContent =
+        "赠送 " + event.gift.name + " ×" + event.gift.num;
+      content.appendChild(giftText);
+    } else {
+      appendFullContent(content, event.content);
+    }
+    body.appendChild(content);
+    card.appendChild(body);
+    card.appendChild(createProgress(durationMs));
+    return card;
+  }
+
+  /* ---------------- 消息入列与容量限制 ---------------- */
+
+  function addChat(event) {
+    var card = buildChatRow(event);
+    appendEntry(
+      {
+        data: event,
+        el: card,
+        createdAt: now(),
+        isDemo: event.isDemo === true,
+      },
+      streamEntries,
+    );
+    trimChatOverflow();
+  }
+
+  function addGift(event) {
+    var durationMs = config.giftDuration * 1000;
+    var key = [event.user.uid || event.user.name, event.gift.name].join("|");
+    if (config.mergeGifts) {
+      for (var i = featuredEntries.length - 1; i >= 0; i -= 1) {
+        var existing = featuredEntries[i];
+        if (
+          existing.data.kind === "gift" &&
+          existing.giftKey === key &&
+          !existing.leaving &&
+          existing.el &&
+          existing.el.parentNode
+        ) {
+          existing.data.gift.num += event.gift.num;
+          var textContent =
+            "赠送 " + existing.data.gift.name + " ×" + existing.data.gift.num;
+          existing.data.content.text = textContent;
+          var text = existing.el.querySelector(".dm-content .dm-text");
+          if (text) text.textContent = textContent;
+          existing.expiresAt = now() + durationMs;
+          resetProgress(existing.el, durationMs);
+          existing.el.classList.remove("is-bumped");
+          void existing.el.offsetWidth;
+          existing.el.classList.add("is-bumped");
+          layoutStack();
+          return;
+        }
+      }
+    }
+    var card = buildToastCard(event, durationMs);
+    appendEntry(
+      {
+        data: event,
+        el: card,
+        createdAt: now(),
+        expiresAt: now() + durationMs,
+        giftKey: key,
+        isDemo: event.isDemo === true,
+      },
+      featuredEntries,
+    );
+    trimChatOverflow();
+  }
+
+  function addGuard(event) {
+    var durationMs = config.guardDuration * 1000;
+    var card = buildToastCard(event, durationMs);
+    appendEntry(
+      {
+        data: event,
+        el: card,
+        createdAt: now(),
+        expiresAt: now() + durationMs,
+        isDemo: event.isDemo === true,
+      },
+      featuredEntries,
+    );
+    trimChatOverflow();
+  }
+
+  function addPinnedSuperChat(event) {
+    var durationMs = event.durationSec * 1000;
+    var card = buildToastCard(event, durationMs);
+    appendEntry(
+      {
+        data: event,
+        el: card,
+        createdAt: now(),
+        expiresAt: now() + durationMs,
+        isDemo: event.isDemo === true,
+      },
+      pinnedEntries,
+    );
+    trimChatOverflow();
+  }
+
+  function deleteSuperChats(ids) {
+    if (!ids || !ids.length) return;
+    var idSet = new Set(ids.map(function (id) { return String(id); }));
+    pinnedEntries.slice().forEach(function (entry) {
+      if (idSet.has(entry.data.id) && !entry.leaving) {
+        removeEntry(entry, false);
+      }
+    });
+  }
+
+  function updateTranslation(event) {
+    var lists = [pinnedEntries, featuredEntries, streamEntries];
+    for (var listIndex = 0; listIndex < lists.length; listIndex += 1) {
+      var list = lists[listIndex];
+      for (var i = 0; i < list.length; i += 1) {
+        var entry = list[i];
+        if (!entry.el || entry.data.id !== event.id) continue;
+        entry.data.content.translation = event.translation;
+        var content = entry.el.querySelector(".dm-content");
+        if (!content) return;
+        var translationEl = content.querySelector(".dm-translation");
+        if (!event.translation) {
+          if (translationEl) translationEl.remove();
+          layoutStack();
+          return;
+        }
+        if (!translationEl) {
+          translationEl = document.createElement(
+            entry.data.kind === "chat" ? "span" : "div",
+          );
+          translationEl.className =
+            entry.data.kind === "chat"
+              ? "dm-translation dm-translation--inline"
+              : "dm-translation";
+          content.appendChild(translationEl);
+        }
+        translationEl.textContent = event.translation;
+        layoutStack();
+        return;
+      }
+    }
+  }
+
+  function ingest(rawEvent) {
+    if (!els.stack) return;
+    var event = normalizeEvent(rawEvent);
+    if (!event) return;
+
+    if (event.kind === "translation") {
+      updateTranslation(event);
+      return;
+    }
+    if (event.kind === "superchat-delete") {
+      deleteSuperChats(event.ids);
+      return;
+    }
+    if (rememberId(event.id)) return;
+
+    if (event.kind === "chat") {
+      addChat(event);
+    } else if (event.kind === "gift") {
+      if (!config.showGifts) return;
+      addGift(event);
+    } else if (event.kind === "guard") {
+      if (!config.showGuards) return;
+      addGuard(event);
+    } else if (event.kind === "superchat") {
+      addPinnedSuperChat(event);
+    }
+  }
+
+  function cleanupList(list, current) {
+    list.slice().forEach(function (entry) {
+      if (entry.leaving) return;
+      if (entry.expiresAt > current) return;
+      removeEntry(entry, false);
+    });
+  }
+
+  function clearDemoEntries(animated) {
+    getAllEntries()
+      .filter(function (entry) {
+        return entry.isDemo;
+      })
+      .forEach(function (entry) {
+        seenIds.delete(entry.data.id);
+        removeEntry(entry, !animated);
+      });
+  }
+
+  /**
+   * 演示结束后逐个退场剩余的演示条目；每条仍按 Toast 规则保留占位，
+   * 退场完成后再移除并补位，不会同时清空。
+   */
+  function retireDemoEntries() {
+    var demos = getAllEntries().filter(function (entry) {
+      return entry.isDemo && !entry.leaving;
+    });
+
+    demos.forEach(function (entry, index) {
+      var exitTimer = setTimeout(function () {
+        removeEntry(entry, false);
+      }, index * DEMO_EXIT_STAGGER_MS);
+      demoTimers.push(exitTimer);
+    });
+
+    var hideTimer = setTimeout(function () {
+      if (!config.enabled && !demoActive) {
+        clearAll();
+        renderVisibility();
+      }
+    }, Math.max(0, (demos.length - 1) * DEMO_EXIT_STAGGER_MS) + EXIT_DURATION_MS + 60);
+    demoTimers.push(hideTimer);
+  }
+
+  function cleanup() {
+    if (!els.stack) return;
+    var current = now();
+    cleanupList(pinnedEntries, current);
+    cleanupList(featuredEntries, current);
+
+    if (demoActive && current >= demoAutoHideAt) {
+      demoActive = false;
+      clearDemoTimers();
+      // 组件已启用时，演示条目与真实消息一样按自身规则保留或到期；
+      // 仅演示模式（组件未启用）才在演示计时消息结束后逐个退场。
+      if (!config.enabled) retireDemoEntries();
+    }
+  }
+
+  /* ---------------- 预览演示 ---------------- */
+
+  function demoEvent(kind, index, overrides) {
+    var id = "demo_" + ++demoSeq + "_" + index;
+    var base = {
+      kind: kind,
+      id: id,
+      provider: "demo",
+      timestamp: now(),
+      isDemo: true,
+      user: {
+        name: "演示观众" + index,
+        uid: "demo-" + index,
+        type: 0,
+        guardLevel: 0,
+        medalName: "演示牌",
+        medalLevel: 8,
+        avatarUrl: "",
+      },
+      content: { text: "", translation: "" },
+    };
+    var source = overrides || {};
+    Object.keys(source).forEach(function (key) {
+      if (key === "user" || key === "content") {
+        base[key] = Object.assign({}, base[key], source[key]);
+      } else {
+        base[key] = source[key];
+      }
+    });
+    return base;
+  }
+
+  function startDemo() {
+    ensureDom();
+    if (!els.root) return;
+    clearDemoTimers();
+    clearDemoEntries(false);
+    demoActive = true;
+    var samples = [
+      demoEvent("chat", 1, {
+        user: { name: "早起的猫", guardLevel: 3, medalLevel: 12, medalName: "夜航船" },
+        content: { text: "晚上好，今天的背景看起来很适合挂机听歌。" },
+      }),
+      demoEvent("chat", 2, {
+        user: { name: "路过的观众", medalName: "", medalLevel: 0 },
+        content: { text: "这个角落消息流很清晰，不挡画面。" },
+      }),
+      demoEvent("chat", 3, {
+        user: { name: "夜猫子", guardLevel: 0, medalName: "", medalLevel: 0 },
+        content: { text: "普通弹幕会一直保留，直到数量或高度超出范围。" },
+      }),
+      demoEvent("gift", 4, {
+        user: { name: "小电视爱好者", guardLevel: 0, medalName: "", medalLevel: 0 },
+        gift: { name: "小电视飞船", num: 1, totalCoin: 1245000, totalFreeCoin: 0 },
+        content: { text: "赠送 小电视飞船 ×1" },
+      }),
+      demoEvent("guard", 5, {
+        user: { name: "夜航员", guardLevel: 2, medalName: "", medalLevel: 0 },
+        guard: { level: 2, name: "提督", months: 1, unit: "月" },
+        content: { text: "开通 提督 ×1月" },
+      }),
+      demoEvent("superchat", 6, {
+        user: { name: "醒目留言测试", guardLevel: 1, medalName: "夜航船", medalLevel: 21 },
+        price: 30,
+        durationSec: DEMO_SUPER_CHAT_DURATION_SEC,
+        content: { text: "这是一条置顶的醒目留言，会保留到倒计时结束或被撤回。" },
+      }),
+    ];
+    demoAutoHideAt =
+      now() +
+      (samples.length - 1) * DEMO_STAGGER_MS +
+      Math.max(
+        DEMO_SUPER_CHAT_DURATION_SEC * 1000,
+        config.guardDuration * 1000,
+        config.giftDuration * 1000,
+      ) +
+      DEMO_HOLD_MS;
+    renderVisibility();
+    samples.forEach(function (sample, index) {
+      if (index === 0) {
+        ingest(sample);
+        return;
+      }
+      demoTimers.push(
+        setTimeout(function () {
+          if (demoActive) ingest(sample);
+        }, index * DEMO_STAGGER_MS),
+      );
+    });
+  }
+
+  /* ---------------- 配置入口 ---------------- */
+
+  function setConfig(widgets) {
+    ensureDom();
+    if (!els.root) return;
+    var source = widgets && typeof widgets === "object" ? widgets : {};
+    var next = utils.normalizeDanmakuWidget(source.danmaku);
+    var previous = config;
+    var connectionChanged =
+      previous.provider !== next.provider || previous.roomId !== next.roomId;
+    var wasEnabled = previous.enabled;
+    config = next;
+
+    if (connectionChanged) clearAll();
+    applyPlacement();
+
+    if (!config.enabled) {
+      clearDemoTimers();
+      demoActive = false;
+      clearDemoEntries(false);
+      clearAll();
+      renderVisibility();
+      return;
+    }
+
+    if (!wasEnabled) {
+      demoActive = false;
+      clearDemoTimers();
+      clearAll();
+    }
+    renderVisibility();
+    layoutStack();
+    trimChatOverflow();
+  }
+
+  function handleMessage(rawEvent) {
+    if (!els.root) return;
+    if (!config.enabled && !demoActive) return;
+    ingest(rawEvent);
+  }
+
+  function init() {
+    // DOM 在首次 setConfig 时创建，确保位于 SceneWidgets 初始化后的 widget-layer 中
+    global.addEventListener("pagehide", function () {
+      stopCleanupTimer();
+      clearDemoTimers();
+    });
+    global.addEventListener("resize", function () {
+      if (!els.root) return;
+      updateStackMetrics();
+      if (!els.root.hidden) {
+        layoutStack();
+        trimChatOverflow();
+      }
+    });
+    global.addEventListener("message", function (event) {
+      if (event.origin !== global.location.origin) return;
+      var data = event.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "obs-danmaku-demo") {
+        startDemo();
+      }
+    });
+  }
+
+  var api = {
+    init: init,
+    setConfig: setConfig,
+    handleMessage: handleMessage,
+    demo: startDemo,
+  };
+
+  global.SceneDanmaku = api;
+  init();
+})(typeof window !== "undefined" ? window : globalThis);

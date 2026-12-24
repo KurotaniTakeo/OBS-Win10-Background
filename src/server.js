@@ -8,9 +8,14 @@ const path = require("path");
 const fs = require("fs");
 const { exec } = require("child_process");
 const { spawn } = require("child_process");
-const { ensureConfigDir, getConfigDir } = require("./config/manager");
+const {
+  ensureConfigDir,
+  getConfigDir,
+  getCurrentConfig,
+} = require("./config/manager");
 const { handleVersionRequest } = require("./routes/version");
 const {
+  setConfigChangeListener,
   handleGetConfig,
   handleSaveConfig,
   handleResetConfig,
@@ -22,7 +27,9 @@ const {
   handleDeleteProfile,
 } = require("./routes/config");
 const { handleStaticFile } = require("./middleware/static");
-const { NowPlayingService } = require("./widgets/now-playing");
+const { NowPlayingProvider } = require("./providers/now-playing-provider");
+const { BlivechatProvider } = require("./providers/blivechat-provider");
+const { ProviderManager } = require("./providers/manager");
 const { createWidgetRoutes } = require("./routes/widgets");
 const {
   handleCheckUpdate,
@@ -125,9 +132,19 @@ function scheduleServerRestart(server) {
   }, 800);
 }
 
-// 小组件服务（Now Playing：Windows 使用 SMTC 桥接，macOS 使用 nowplaying-cli）
-const nowPlayingService = new NowPlayingService({ rootDir: ROOT_DIR });
-const widgetRoutes = createWidgetRoutes(nowPlayingService);
+// 小组件数据源（Now Playing 内置 Provider + 可扩展的外部弹幕 Provider）
+const providerManager = new ProviderManager({
+  nowPlayingProvider: new NowPlayingProvider({ rootDir: ROOT_DIR }),
+  danmakuProviders: [new BlivechatProvider()],
+  defaultDanmakuProviderId: "blivechat",
+});
+const widgetRoutes = createWidgetRoutes(providerManager);
+setConfigChangeListener((config) => providerManager.syncConfig(config));
+try {
+  providerManager.syncConfig(getCurrentConfig());
+} catch (error) {
+  log.warn("启动时同步数据源配置失败", error.message);
+}
 
 // 创建HTTP服务器
 const server = http.createServer((req, res) => {
@@ -275,6 +292,16 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (pathname === "/api/widgets/danmaku/status" && req.method === "GET") {
+    widgetRoutes.handleDanmakuStatus(req, res);
+    return;
+  }
+
+  if (pathname === "/api/widgets/danmaku/recheck" && req.method === "POST") {
+    widgetRoutes.handleDanmakuRecheck(req, res);
+    return;
+  }
+
   if (pathname === "/config/") {
     res.writeHead(302, { Location: "/config" });
     res.end();
@@ -384,11 +411,11 @@ function startServer(port, attempt = 0) {
 }
 
 server.on("close", () => {
-  nowPlayingService.stop();
+  providerManager.stop();
 });
 
 function stopWidgetServices() {
-  nowPlayingService.stop();
+  providerManager.stop();
 }
 
 process.on("exit", stopWidgetServices);

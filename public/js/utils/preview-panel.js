@@ -745,12 +745,22 @@ class PreviewPanel {
       } else {
         const modeLabels = {
           popup: "弹出后收起",
+          flyout: "仅弹窗",
           always: "常驻展开",
           strip: "仅迷你条",
         };
         const modeLabel =
           modeLabels[widgets.nowPlaying.mode] || modeLabels.popup;
         nowPlayingEl.textContent = `已启用 · ${modeLabel}`;
+      }
+    }
+    const danmakuEl = get("summary-danmaku");
+    if (danmakuEl) {
+      if (!widgets || !widgets.danmaku.enabled) {
+        danmakuEl.textContent = "未启用";
+      } else {
+        const room = widgets.danmaku.roomId || "未填房间号";
+        danmakuEl.textContent = `已启用 · 房间 ${room}`;
       }
     }
   }

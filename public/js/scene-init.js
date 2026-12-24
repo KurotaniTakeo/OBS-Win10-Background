@@ -113,6 +113,9 @@
     if (window.SceneWidgets) {
       window.SceneWidgets.setConfig(config.widgets);
     }
+    if (window.SceneDanmaku) {
+      window.SceneDanmaku.setConfig(config.widgets);
+    }
   }
 
   function applyConfigIfChanged(nextConfig, reason) {
@@ -281,6 +284,20 @@
         }
         try {
           window.SceneWidgets.handleNowPlayingState(JSON.parse(event.data));
+        } catch (error) {
+          // ignore malformed event
+        }
+      });
+
+      source.addEventListener("danmaku-message", function (event) {
+        if (
+          !window.SceneDanmaku ||
+          typeof window.SceneDanmaku.handleMessage !== "function"
+        ) {
+          return;
+        }
+        try {
+          window.SceneDanmaku.handleMessage(JSON.parse(event.data));
         } catch (error) {
           // ignore malformed event
         }

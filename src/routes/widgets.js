@@ -1,6 +1,6 @@
 /**
  * 小组件 API 路由
- * Now Playing 状态、封面缓存与 SSE 实时事件。
+ * Now Playing 状态、封面缓存、弹幕数据源状态与 SSE 实时事件。
  */
 
 const widgetEvents = require("../widgets/events");
@@ -13,26 +13,28 @@ function sendJson(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function createWidgetRoutes(nowPlayingService) {
-  nowPlayingService.onChange = (state) => {
-    widgetEvents.broadcastNowPlaying(state);
-  };
+function createWidgetRoutes(providerManager) {
+  providerManager.setHandlers({
+    onNowPlaying: (state) => widgetEvents.broadcastNowPlaying(state),
+    onDanmaku: (message) => widgetEvents.broadcastDanmaku(message),
+    onDanmakuStatus: (status) => widgetEvents.broadcastDanmakuStatus(status),
+  });
 
   function handleNowPlayingState(req, res) {
-    nowPlayingService.start();
-    sendJson(res, 200, nowPlayingService.getState());
+    providerManager.startNowPlaying();
+    sendJson(res, 200, providerManager.nowPlaying.getState());
   }
 
   function handleNowPlayingStatus(req, res) {
-    sendJson(res, 200, nowPlayingService.getStatus());
+    sendJson(res, 200, providerManager.nowPlaying.getStatus());
   }
 
   function handleNowPlayingRecheck(req, res) {
-    sendJson(res, 200, nowPlayingService.recheck());
+    sendJson(res, 200, providerManager.nowPlaying.recheck());
   }
 
   function handleNowPlayingArtwork(req, res, artworkId) {
-    const artwork = nowPlayingService.getArtwork(artworkId);
+    const artwork = providerManager.nowPlaying.getArtwork(artworkId);
     if (!artwork) {
       sendJson(res, 404, { success: false, message: "封面不存在" });
       return;
@@ -45,10 +47,19 @@ function createWidgetRoutes(nowPlayingService) {
     res.end(artwork.buffer);
   }
 
+  function handleDanmakuStatus(req, res) {
+    sendJson(res, 200, providerManager.getDanmakuStatus());
+  }
+
+  function handleDanmakuRecheck(req, res) {
+    sendJson(res, 200, providerManager.recheckDanmaku());
+  }
+
   function handleWidgetEvents(req, res) {
-    nowPlayingService.start();
+    providerManager.startNowPlaying();
     widgetEvents.subscribe(req, res, [
-      { event: "now-playing", data: nowPlayingService.getState() },
+      { event: "now-playing", data: providerManager.nowPlaying.getState() },
+      { event: "danmaku-status", data: providerManager.getDanmakuStatus() },
     ]);
   }
 
@@ -57,6 +68,8 @@ function createWidgetRoutes(nowPlayingService) {
     handleNowPlayingStatus,
     handleNowPlayingRecheck,
     handleNowPlayingArtwork,
+    handleDanmakuStatus,
+    handleDanmakuRecheck,
     handleWidgetEvents,
   };
 }

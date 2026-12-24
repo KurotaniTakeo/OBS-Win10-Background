@@ -63,6 +63,16 @@ function broadcastNowPlaying(state) {
   broadcast("now-playing", state);
 }
 
+function broadcastDanmaku(message) {
+  if (!message) return;
+  broadcast("danmaku-message", message);
+}
+
+function broadcastDanmakuStatus(status) {
+  if (!status) return;
+  broadcast("danmaku-status", status);
+}
+
 function broadcastConfigUpdated(payload) {
   broadcast("config-updated", payload || {});
 }
@@ -70,5 +80,7 @@ function broadcastConfigUpdated(payload) {
 module.exports = {
   subscribe,
   broadcastNowPlaying,
+  broadcastDanmaku,
+  broadcastDanmakuStatus,
   broadcastConfigUpdated,
 };

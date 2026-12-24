@@ -11,6 +11,9 @@ class WidgetsConfigUI {
     this.npInstallCommand = "brew install nowplaying-cli";
     this.npCopyResetTimer = null;
     this.npDependencyIssue = null;
+    this.dmStatusTimer = null;
+    this.dmStatusRequestId = 0;
+    this.dmRechecking = false;
   }
 
   init() {
@@ -18,8 +21,10 @@ class WidgetsConfigUI {
     this.bound = true;
     this.bindTodoControls();
     this.bindNowPlayingControls();
+    this.bindDanmakuControls();
     this.syncFromConfig();
     this.initNowPlayingStatus();
+    this.initDanmakuStatus();
   }
 
   get widgets() {
@@ -931,6 +936,328 @@ class WidgetsConfigUI {
     if (trigger) trigger.value = np.flyoutPlaybackTrigger;
   }
 
+  /* ---------------- Bilibili 评论栏 ---------------- */
+
+  getDanmaku() {
+    if (!this.widgets.danmaku) {
+      this.widgets.danmaku = WidgetUtils.createDefaultDanmakuWidget();
+    }
+    return this.widgets.danmaku;
+  }
+
+  applyDanmakuPatch(patch) {
+    const normalized = WidgetUtils.normalizeDanmakuWidget({
+      ...this.getDanmaku(),
+      ...patch,
+    });
+    this.widgets.danmaku = normalized;
+    return normalized;
+  }
+
+  bindDanmakuControls() {
+    const toggle = document.getElementById("toggle-widget-danmaku");
+    if (toggle) {
+      toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        const normalized = this.applyDanmakuPatch({
+          enabled: !this.getDanmaku().enabled,
+        });
+        this.setToggle("toggle-widget-danmaku", normalized.enabled);
+        this.commit();
+        this.refreshDanmakuStatus();
+      });
+    }
+
+    const provider = document.getElementById("widget-dm-provider");
+    if (provider) {
+      provider.addEventListener("change", () => {
+        const normalized = this.applyDanmakuPatch({
+          provider: provider.value,
+        });
+        provider.value = normalized.provider;
+        this.commit();
+        this.refreshDanmakuStatus();
+      });
+    }
+
+    const url = document.getElementById("widget-dm-url");
+    if (url) {
+      url.addEventListener("change", () => {
+        const normalized = this.applyDanmakuPatch({
+          blivechatUrl: url.value,
+        });
+        url.value = normalized.blivechatUrl;
+        this.commit();
+        this.refreshDanmakuStatus();
+      });
+    }
+
+    const room = document.getElementById("widget-dm-room");
+    if (room) {
+      room.addEventListener("input", () => {
+        const normalized = this.applyDanmakuPatch({
+          roomId: room.value,
+        });
+        if (room.value !== normalized.roomId) {
+          room.value = normalized.roomId;
+        }
+        this.commit();
+      });
+      room.addEventListener("change", () => {
+        this.refreshDanmakuStatus();
+      });
+    }
+
+    const switchBindings = [
+      ["toggle-widget-dm-show-gifts", "showGifts"],
+      ["toggle-widget-dm-merge-gifts", "mergeGifts"],
+      ["toggle-widget-dm-show-guards", "showGuards"],
+      ["toggle-widget-dm-show-avatar", "showAvatar"],
+    ];
+    switchBindings.forEach(([id, field]) => {
+      const element = document.getElementById(id);
+      if (!element) return;
+      element.addEventListener("click", (event) => {
+        event.preventDefault();
+        const normalized = this.applyDanmakuPatch({
+          [field]: !this.getDanmaku()[field],
+        });
+        this.setToggle(id, normalized[field]);
+        this.commit();
+      });
+    });
+
+    this.bindDanmakuNumberField("widget-dm-max-visible", "maxVisible");
+    this.bindDanmakuNumberField("widget-dm-guard-duration", "guardDuration");
+    this.bindDanmakuNumberField("widget-dm-gift-duration", "giftDuration");
+    this.bindDanmakuNumberField("widget-dm-font-size", "fontSize");
+    this.bindDanmakuNumberField("widget-dm-opacity", "backgroundOpacity");
+    this.bindDanmakuNumberField("widget-dm-scale", "scale");
+    this.bindDanmakuNumberField("widget-dm-margin-x", "marginX");
+    this.bindDanmakuNumberField("widget-dm-margin-y", "marginY");
+
+    const anchor = document.getElementById("widget-dm-anchor");
+    if (anchor) {
+      anchor.addEventListener("change", () => {
+        const normalized = this.applyDanmakuPatch({ anchor: anchor.value });
+        anchor.value = normalized.anchor;
+        this.commit();
+      });
+    }
+
+    const demoButton = document.getElementById("btn-widget-dm-demo");
+    if (demoButton) {
+      demoButton.addEventListener("click", () => {
+        const frames = document.querySelectorAll(
+          "#preview-frame, #preview-frame-large",
+        );
+        frames.forEach((frame) => {
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage(
+              { type: "obs-danmaku-demo" },
+              window.location.origin,
+            );
+          }
+        });
+      });
+    }
+  }
+
+  bindDanmakuNumberField(inputId, field) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.addEventListener("change", () => {
+      const normalized = this.applyDanmakuPatch({
+        [field]: input.value,
+      });
+      input.value = String(normalized[field]);
+      this.commit();
+    });
+  }
+
+  initDanmakuStatus() {
+    const runtime = document.getElementById("widget-dm-runtime");
+    if (!runtime) return;
+
+    const recheck = document.getElementById("btn-widget-dm-recheck");
+    if (recheck) {
+      recheck.addEventListener("click", () => this.recheckDanmaku());
+    }
+
+    this.refreshDanmakuStatus();
+    if (!this.dmStatusTimer) {
+      this.dmStatusTimer = setInterval(() => {
+        if (document.hidden) return;
+        this.refreshDanmakuStatus();
+      }, 3000);
+    }
+  }
+
+  async refreshDanmakuStatus() {
+    if (!this.configManager.apiService) return null;
+    const requestId = ++this.dmStatusRequestId;
+    try {
+      const status = await this.configManager.apiService.getDanmakuStatus();
+      if (requestId !== this.dmStatusRequestId) return null;
+      this.renderDanmakuStatus(status);
+      return status;
+    } catch (error) {
+      if (requestId === this.dmStatusRequestId) {
+        this.renderDanmakuStatus({
+          state: "error",
+          message: "无法读取弹幕数据源状态，请确认配置服务正在运行。",
+        });
+      }
+      return null;
+    }
+  }
+
+  async recheckDanmaku() {
+    const api = this.configManager.apiService;
+    if (!api || this.dmRechecking) return;
+    const button = document.getElementById("btn-widget-dm-recheck");
+    const originalText = button ? button.textContent : "";
+    this.dmRechecking = true;
+    if (button) {
+      button.disabled = true;
+      button.textContent = "连接中…";
+    }
+    const requestId = ++this.dmStatusRequestId;
+    try {
+      const status = await api.recheckDanmaku();
+      if (requestId === this.dmStatusRequestId) {
+        this.renderDanmakuStatus(status);
+      }
+    } catch (error) {
+      if (requestId === this.dmStatusRequestId) {
+        this.renderDanmakuStatus({
+          state: "error",
+          message: "重新连接失败，请确认配置服务正在运行。",
+        });
+      }
+    } finally {
+      this.dmRechecking = false;
+      if (button) {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+  }
+
+  renderDanmakuStatus(status) {
+    const runtime = document.getElementById("widget-dm-runtime");
+    if (!runtime) return;
+    const data = status && typeof status === "object" ? status : {};
+    const icon = document.getElementById("widget-dm-runtime-icon");
+    const text = document.getElementById("widget-dm-runtime-text");
+    const detail = document.getElementById("widget-dm-runtime-detail");
+    const guide = document.getElementById("widget-dm-runtime-guide");
+    const desc = document.getElementById("widget-dm-runtime-desc");
+    const retry = document.getElementById("btn-widget-dm-recheck");
+    const state = data.state || "disabled";
+
+    const apply = (tone, glyph, heading, detailText, guideText, showRetry) => {
+      runtime.classList.remove("is-warning", "is-info");
+      if (tone) runtime.classList.add(tone);
+      if (icon) icon.textContent = glyph;
+      if (text) text.textContent = heading;
+      if (detail) {
+        detail.textContent = detailText || "";
+        detail.hidden = !detailText;
+      }
+      if (guide) guide.hidden = !guideText;
+      if (desc) desc.textContent = guideText || "";
+      if (retry) retry.hidden = !showRetry;
+      runtime.hidden = false;
+    };
+
+    if (state === "connected") {
+      const room = data.roomId ? `房间 ${data.roomId}` : "已连接";
+      apply(
+        null,
+        "\uE73E",
+        "已连接 blivechat",
+        `${room}${data.url ? ` · ${data.url}` : ""}`,
+        "",
+        false,
+      );
+      return;
+    }
+
+    if (state === "connecting") {
+      apply(
+        "is-info",
+        "\uE895",
+        "正在连接 blivechat",
+        data.message || "",
+        "",
+        false,
+      );
+      return;
+    }
+
+    if (state === "reconnecting") {
+      const retrySeconds = data.retryInMs
+        ? Math.max(1, Math.round(Number(data.retryInMs) / 1000))
+        : 0;
+      const retryHint = retrySeconds ? ` · ${retrySeconds} 秒后自动重试` : "";
+      apply(
+        "is-warning",
+        "\uE7BA",
+        "连接中断，正在重试",
+        `${data.message || ""}${retryHint}`,
+        "请确认本机 blivechat 已启动，且服务地址与端口一致。",
+        true,
+      );
+      return;
+    }
+
+    if (state === "error") {
+      apply(
+        "is-warning",
+        "\uE7BA",
+        "无法连接 blivechat",
+        data.message || "请检查 blivechat 服务与房间号。",
+        "请确认本机 blivechat 已启动，且服务地址与端口一致。",
+        true,
+      );
+      return;
+    }
+
+    if (state === "invalid-config") {
+      apply(
+        "is-warning",
+        "\uE7BA",
+        "数据源配置有误",
+        data.message || "请检查服务地址与房间号。",
+        "",
+        false,
+      );
+      return;
+    }
+
+    if (state === "needs-config") {
+      apply(
+        "is-info",
+        "\uE946",
+        "等待填写直播间房间号",
+        "填写房间号后会自动连接本机 blivechat。",
+        "本功能通过本机 blivechat 获取弹幕，需要先下载并运行它；服务默认监听 12450 端口。",
+        false,
+      );
+      return;
+    }
+
+    apply(
+      "is-info",
+      "\uE946",
+      "未启用",
+      "启用并填写直播间房间号后才会连接弹幕服务。",
+      "",
+      false,
+    );
+  }
+
   /* ---------------- 同步 ---------------- */
 
   syncFromConfig() {
@@ -976,5 +1303,24 @@ class WidgetsConfigUI {
     setValue("widget-np-opacity", np.backgroundOpacity);
     setValue("widget-np-expanded-opacity", np.expandedBackgroundOpacity);
     this.syncNowPlayingMode();
+
+    const danmaku = widgets.danmaku;
+    this.setToggle("toggle-widget-danmaku", danmaku.enabled);
+    setValue("widget-dm-provider", danmaku.provider);
+    setValue("widget-dm-url", danmaku.blivechatUrl);
+    setValue("widget-dm-room", danmaku.roomId);
+    this.setToggle("toggle-widget-dm-show-gifts", danmaku.showGifts);
+    this.setToggle("toggle-widget-dm-merge-gifts", danmaku.mergeGifts);
+    this.setToggle("toggle-widget-dm-show-guards", danmaku.showGuards);
+    this.setToggle("toggle-widget-dm-show-avatar", danmaku.showAvatar);
+    setValue("widget-dm-max-visible", danmaku.maxVisible);
+    setValue("widget-dm-guard-duration", danmaku.guardDuration);
+    setValue("widget-dm-gift-duration", danmaku.giftDuration);
+    setValue("widget-dm-font-size", danmaku.fontSize);
+    setValue("widget-dm-opacity", danmaku.backgroundOpacity);
+    setValue("widget-dm-anchor", danmaku.anchor);
+    setValue("widget-dm-scale", danmaku.scale);
+    setValue("widget-dm-margin-x", danmaku.marginX);
+    setValue("widget-dm-margin-y", danmaku.marginY);
   }
 }

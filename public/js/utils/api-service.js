@@ -271,4 +271,37 @@ class ApiService {
     }
     return await response.json();
   }
+
+  /**
+   * 获取弹幕数据源状态
+   * @returns {Promise<Object>}
+   */
+  async getDanmakuStatus() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/danmaku/status?t=${Date.now()}`,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * 重新连接弹幕数据源
+   * @returns {Promise<Object>}
+   */
+  async recheckDanmaku() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/danmaku/recheck`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
 }

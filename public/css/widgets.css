@@ -915,3 +915,393 @@
     transition: none;
   }
 }
+
+/* ==========================================================================
+   弹幕评论栏（Bilibili 评论流 / 礼物 / 上舰 / 醒目留言）
+   普通弹幕：紧凑单行条；礼物、上舰与醒目留言：完整 Toast 卡片。
+   ========================================================================== */
+
+.dm-widget {
+  --dm-bg-opacity: 0.9;
+  --dm-font-size: 16px;
+  --dm-slide-sign: 1;
+  width: calc(440px * var(--scene-scale));
+}
+
+.dm-stack {
+  position: relative;
+  width: 100%;
+  height: 0;
+}
+
+.dm-card {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(10px * var(--scene-scale));
+  min-width: 0;
+  padding: calc(10px * var(--scene-scale)) calc(12px * var(--scene-scale));
+  overflow: hidden;
+  border: calc(2px * var(--scene-scale)) solid var(--w10-gray-700);
+  border-radius: var(--w10-radius-none);
+  background-color: transparent;
+  color: var(--w10-white);
+  box-shadow: var(--w10-shadow-2);
+  isolation: isolate;
+  transition: top var(--w10-motion-duration-normal) var(--w10-ease-out);
+}
+
+.dm-card.is-entering {
+  animation: dm-toast-in var(--w10-motion-duration-normal) var(--w10-ease-out)
+    backwards;
+}
+
+.dm-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-color: var(--w10-gray-800);
+  opacity: var(--dm-bg-opacity, 0.9);
+  pointer-events: none;
+}
+
+.dm-card--gift,
+.dm-card--guard,
+.dm-card--superchat {
+  border-width: calc(3px * var(--scene-scale));
+}
+
+.dm-card--guard,
+.dm-card--superchat {
+  border-color: var(--theme-color);
+}
+
+.dm-card--gift {
+  border-color: var(--theme-color);
+}
+
+.dm-card--gift[data-gift-tier="free"] {
+  border-color: var(--w10-gray-500);
+}
+
+.dm-card--gift[data-gift-tier="low"] {
+  border-color: var(--theme-color);
+}
+
+.dm-card--gift[data-gift-tier="mid"] {
+  border-color: var(--w10-accent-light2);
+}
+
+.dm-card--gift[data-gift-tier="high"] {
+  border-color: var(--w10-warning-light);
+}
+
+.dm-card--gift[data-gift-tier="top"] {
+  border-color: var(--w10-error-light);
+}
+
+.dm-avatar,
+.dm-body,
+.dm-chat-body {
+  position: relative;
+  z-index: 1;
+}
+
+.dm-avatar {
+  flex-shrink: 0;
+  width: calc(32px * var(--scene-scale));
+  height: calc(32px * var(--scene-scale));
+  border: var(--w10-stroke-width-thin) solid var(--w10-gray-700);
+  border-radius: var(--w10-radius-none);
+  background-color: var(--w10-gray-800);
+  object-fit: cover;
+}
+
+.dm-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.dm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(3px * var(--scene-scale)) calc(6px * var(--scene-scale));
+  margin-bottom: calc(3px * var(--scene-scale));
+}
+
+.dm-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--w10-white);
+  font-size: calc(var(--dm-font-size) * var(--scene-scale) * 0.8);
+  line-height: 1.35;
+  font-weight: var(--w10-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-badge {
+  flex-shrink: 0;
+  padding: 0 calc(5px * var(--scene-scale));
+  border: var(--w10-stroke-width-thin) solid var(--w10-gray-600);
+  border-radius: var(--w10-radius-none);
+  color: var(--w10-gray-200);
+  font-size: calc(11px * var(--scene-scale));
+  line-height: calc(17px * var(--scene-scale));
+  white-space: nowrap;
+}
+
+.dm-badge--owner,
+.dm-badge--guard {
+  border-color: var(--theme-color);
+  color: var(--w10-white);
+}
+
+.dm-badge--admin {
+  border-color: var(--w10-gray-400);
+  color: var(--w10-gray-200);
+}
+
+.dm-badge--medal {
+  border-color: var(--w10-gray-700);
+  color: var(--w10-gray-300);
+}
+
+.dm-badge--gift {
+  border-color: var(--w10-accent-light2);
+  color: var(--w10-accent-light3);
+}
+
+.dm-badge--superchat {
+  border-color: var(--theme-color);
+  background-color: var(--theme-color);
+  color: var(--theme-text-color, var(--w10-white));
+  font-weight: var(--w10-font-weight-semibold);
+}
+
+.dm-content {
+  color: var(--w10-gray-100);
+  font-size: calc(var(--dm-font-size) * var(--scene-scale));
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.dm-emote {
+  display: inline-block;
+  max-width: 100%;
+  max-height: calc(32px * var(--scene-scale));
+  margin-right: calc(4px * var(--scene-scale));
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+.dm-emote-caption {
+  vertical-align: middle;
+}
+
+.dm-translation {
+  margin-top: calc(4px * var(--scene-scale));
+  padding-top: calc(4px * var(--scene-scale));
+  border-top: var(--w10-stroke-width-thin) solid var(--w10-gray-700);
+  color: var(--w10-gray-300);
+  font-size: 0.86em;
+  line-height: 1.4;
+}
+
+/* ---------------- 普通弹幕：紧凑单行 ---------------- */
+
+.dm-chat {
+  align-items: center;
+  gap: calc(6px * var(--scene-scale));
+  width: calc(360px * var(--scene-scale));
+  padding: calc(4px * var(--scene-scale)) calc(8px * var(--scene-scale));
+  box-shadow: none;
+}
+
+.dm-widget[data-anchor$="-right"] .dm-chat {
+  right: 0;
+  left: auto;
+}
+
+.dm-widget[data-anchor$="-left"] .dm-chat {
+  right: auto;
+  left: 0;
+}
+
+.dm-chat .dm-avatar--compact {
+  width: calc(20px * var(--scene-scale));
+  height: calc(20px * var(--scene-scale));
+}
+
+.dm-chat-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: calc(6px * var(--scene-scale));
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dm-chat-meta {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: calc(4px * var(--scene-scale));
+  min-width: 0;
+  max-width: 48%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.dm-chat .dm-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(110px * var(--scene-scale));
+  font-size: calc(var(--dm-font-size) * var(--scene-scale) * 0.78);
+  line-height: 1.3;
+}
+
+.dm-chat .dm-badge {
+  flex: 0 0 auto;
+  padding: 0 calc(3px * var(--scene-scale));
+  font-size: calc(10px * var(--scene-scale));
+  line-height: calc(15px * var(--scene-scale));
+}
+
+.dm-chat-content {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: calc(4px * var(--scene-scale));
+  min-width: 0;
+  overflow: hidden;
+  font-size: calc(var(--dm-font-size) * var(--scene-scale) * 0.86);
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.dm-chat-content .dm-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dm-emote--compact {
+  flex-shrink: 0;
+  max-height: calc(20px * var(--scene-scale));
+  margin-right: 0;
+}
+
+.dm-translation--inline {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-top: 0;
+  color: var(--w10-gray-300);
+  font-size: 0.86em;
+  line-height: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------- 剩余时间进度条 ---------------- */
+
+.dm-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  height: calc(3px * var(--scene-scale));
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.dm-progress-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-color: var(--theme-color);
+  transform-origin: right;
+  animation: dm-progress-countdown var(--dm-duration, 10s) linear forwards;
+}
+
+/* ---------------- Toast 滑入、滑出与礼物更新 ---------------- */
+
+.dm-card.is-leaving {
+  z-index: 5;
+  margin: 0;
+  pointer-events: none;
+  animation: dm-toast-out var(--w10-motion-duration-normal) var(--w10-ease-in)
+    forwards;
+}
+
+.dm-card.is-bumped .dm-text {
+  animation: dm-text-bump var(--w10-motion-duration-normal) var(--w10-ease);
+}
+
+@keyframes dm-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--dm-slide-sign, 1) * 100%));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes dm-toast-out {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(var(--dm-slide-sign, 1) * 100%));
+  }
+}
+
+@keyframes dm-text-bump {
+  from {
+    color: var(--w10-accent-light2);
+  }
+  to {
+    color: var(--w10-gray-100);
+  }
+}
+
+@keyframes dm-progress-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-card {
+    transition: none;
+  }
+
+  .dm-card.is-entering {
+    animation: none;
+  }
+
+  .dm-card.is-leaving,
+  .dm-card.is-bumped .dm-text {
+    animation: none;
+    transform: none;
+    transition: none;
+  }
+}
