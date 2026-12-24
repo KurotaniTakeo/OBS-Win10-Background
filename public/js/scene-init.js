@@ -122,6 +122,7 @@
       nowPlaying: "widget-now-playing",
       danmaku: "widget-danmaku",
       statusCards: "widget-status-cards",
+      oopz: "widget-oopz",
     };
     Object.keys(roots).forEach(function (id) {
       var element = document.getElementById(roots[id]);
@@ -318,6 +319,34 @@
         }
         try {
           window.SceneWidgets.handleNowPlayingState(JSON.parse(event.data));
+        } catch (error) {
+          // ignore malformed event
+        }
+      });
+
+      source.addEventListener("oopz-state", function (event) {
+        if (
+          !window.SceneWidgets ||
+          typeof window.SceneWidgets.handleOopzState !== "function"
+        ) {
+          return;
+        }
+        try {
+          window.SceneWidgets.handleOopzState(JSON.parse(event.data));
+        } catch (error) {
+          // ignore malformed event
+        }
+      });
+
+      source.addEventListener("oopz-toast", function (event) {
+        if (
+          !window.SceneWidgets ||
+          typeof window.SceneWidgets.handleOopzToast !== "function"
+        ) {
+          return;
+        }
+        try {
+          window.SceneWidgets.handleOopzToast(JSON.parse(event.data));
         } catch (error) {
           // ignore malformed event
         }

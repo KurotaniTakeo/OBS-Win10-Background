@@ -764,6 +764,22 @@ class PreviewPanel {
         danmakuEl.textContent = `已启用 · 房间 ${room}`;
       }
     }
+    const oopzEl = get("summary-oopz");
+    if (oopzEl) {
+      if (!widgets || !widgets.oopz.enabled) {
+        oopzEl.textContent = widgets && widgets.oopz.selfName
+          ? "未启用 · 已设昵称"
+          : "未启用";
+      } else {
+        const modeLabel =
+          widgets.oopz.inactiveMode === "hide"
+            ? "仅显示说话中"
+            : widgets.oopz.idleHide
+              ? `未说话淡出 · ${widgets.oopz.idleTimeout}s`
+              : "保留未说话成员";
+        oopzEl.textContent = `已启用 · ${modeLabel}`;
+      }
+    }
     const statusCardsEl = get("summary-status-cards");
     if (statusCardsEl) {
       if (!widgets) {
@@ -772,9 +788,18 @@ class PreviewPanel {
         const shownCount = widgets.statusCards.cards.filter(
           (card) => card.enabled,
         ).length;
-        statusCardsEl.textContent = shownCount
-          ? `显示中 · ${shownCount} 张`
-          : "未显示";
+        const linkLabel = widgets.statusCards.oopzMuteLink
+          ? "含闭麦联动"
+          : "";
+        if (shownCount && linkLabel) {
+          statusCardsEl.textContent = `显示中 · ${shownCount} 张 · ${linkLabel}`;
+        } else if (shownCount) {
+          statusCardsEl.textContent = `显示中 · ${shownCount} 张`;
+        } else if (linkLabel) {
+          statusCardsEl.textContent = `待命 · ${linkLabel}`;
+        } else {
+          statusCardsEl.textContent = "未显示";
+        }
       }
     }
   }

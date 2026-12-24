@@ -16,8 +16,13 @@
   var todoSignature = "";
   var nowPlayingSignature = "";
   var statusCardsSignature = "";
+  var oopzSignature = "";
   var initialized = false;
   var isPreview = false;
+  var SC_OOPZ_MUTE_CARD_ID = "__oopz_mute_link__";
+  var OP_EXIT_DELAY_MS = 260;
+  var OP_ENTER_CLEANUP_MS = 320;
+  var OOPZ_STACK_GAP = 8;
 
   var els = {};
   var TODO_REORDER_DELAY_MS = 560;
@@ -73,6 +78,23 @@
     initialized: false,
     order: [],
     nodes: {},
+  };
+
+  var op = {
+    config: utils.createDefaultOopzWidget(),
+    state: null,
+    panel: {
+      nodes: {},
+      order: [],
+      initialized: false,
+    },
+    toasts: [],
+    toastSeq: 0,
+    lastSpokeAt: {},
+    selfMuted: false,
+    selfAmbiguous: false,
+    idleTimer: null,
+    layoutFrame: null,
   };
 
   var todo = {
@@ -183,6 +205,12 @@
       "    </section>" +
       "  </div>" +
       "</div>" +
+      '<div class="scene-widget op-widget" id="widget-oopz" hidden>' +
+      '  <div class="op-panel" id="op-panel"></div>' +
+      "</div>" +
+      '<div class="scene-widget op-toast-widget" id="widget-oopz-toasts" hidden>' +
+      '  <div class="op-toast-list" id="op-toast-list"></div>' +
+      "</div>" +
       '<div class="scene-widget sc-widget" id="widget-status-cards" hidden>' +
       '  <div class="sc-row" id="sc-row"></div>' +
       "</div>" +
@@ -210,6 +238,11 @@
     els.npControls = document.getElementById("np-controls");
     els.npControlPrev = document.getElementById("np-control-prev");
     els.npControlNext = document.getElementById("np-control-next");
+
+    els.oopz = document.getElementById("widget-oopz");
+    els.opPanel = document.getElementById("op-panel");
+    els.oopzToasts = document.getElementById("widget-oopz-toasts");
+    els.opToastList = document.getElementById("op-toast-list");
 
     els.statusCards = document.getElementById("widget-status-cards");
     els.scRow = document.getElementById("sc-row");
@@ -1834,6 +1867,14 @@
     var desiredCards = config.cards.filter(function (card) {
       return card.enabled;
     });
+    if (config.oopzMuteLink === true && op.selfMuted === true) {
+      desiredCards.unshift({
+        id: SC_OOPZ_MUTE_CARD_ID,
+        icon: config.oopzMuteLinkIcon,
+        text: config.oopzMuteLinkText,
+        enabled: true,
+      });
+    }
     var desiredIds = {};
     desiredCards.forEach(function (card) {
       desiredIds[card.id] = true;
@@ -1908,6 +1949,713 @@
     sc.initialized = true;
   }
 
+  /* ---------------- Oopz 语音 ---------------- */
+
+  function updateOopzSelfMuted() {
+    var previousMuted = op.selfMuted;
+    var previousAmbiguous = op.selfAmbiguous;
+    var target = String(op.config.selfName || "").trim();
+    var muted = false;
+    var ambiguous = false;
+    if (target && op.state && op.state.voice) {
+      var matches = op.state.members.filter(function (member) {
+        return member.name === target;
+      });
+      if (matches.length === 1) {
+        muted = matches[0].muted === true;
+      } else if (matches.length > 1) {
+        ambiguous = true;
+      }
+    }
+    op.selfMuted = muted;
+    op.selfAmbiguous = ambiguous;
+    return previousMuted !== muted || previousAmbiguous !== ambiguous;
+  }
+
+  function normalizeOopzIncomingState(raw) {
+    var source = raw && typeof raw === "object" ? raw : {};
+    var connected = source.connected === true;
+    var voice = connected && source.voice === true;
+    var rawMembers =
+      voice && Array.isArray(source.members) ? source.members : [];
+    var members = [];
+    rawMembers.forEach(function (item, index) {
+      if (!item || typeof item !== "object") return;
+      var name =
+        typeof item.name === "string"
+          ? item.name.trim().slice(0, 80)
+          : "";
+      if (!name) return;
+      var key =
+        typeof item.key === "string" && item.key
+          ? item.key
+          : name + "#" + index;
+      var avatarUrl =
+        typeof item.avatarUrl === "string" &&
+        /^\/api\/widgets\/oopz\/avatar\/[a-f0-9]{40}$/i.test(item.avatarUrl)
+          ? item.avatarUrl
+          : "";
+      members.push({
+        key: key,
+        name: name,
+        avatarUrl: avatarUrl,
+        talking: item.talking === true,
+        muted: item.muted === true,
+      });
+    });
+    return {
+      connected: connected,
+      voice: voice,
+      members: members,
+      updatedAt: Number(source.updatedAt) || Date.now(),
+    };
+  }
+
+  function handleOopzState(raw) {
+    ensureDom();
+    var nextState = normalizeOopzIncomingState(raw);
+    var now = Date.now();
+    var previousSpoke = op.lastSpokeAt;
+    var nextSpoke = {};
+    nextState.members.forEach(function (member) {
+      var last = previousSpoke[member.key];
+      nextSpoke[member.key] = member.talking
+        ? now
+        : typeof last === "number"
+          ? last
+          : now;
+    });
+    op.lastSpokeAt = nextSpoke;
+    op.state = nextState;
+    var selfChanged = updateOopzSelfMuted();
+    renderOopz();
+    if (selfChanged) renderStatusCards(widgetConfig.statusCards);
+  }
+
+  function createOopzCardNode(action) {
+    var el = document.createElement("div");
+    el.className = action ? "op-member op-toast" : "op-member";
+
+    var avatarEl = document.createElement("span");
+    avatarEl.className = "op-avatar";
+    avatarEl.setAttribute("aria-hidden", "true");
+    var img = document.createElement("img");
+    img.className = "op-avatar-img";
+    img.alt = "";
+    img.decoding = "async";
+    img.hidden = true;
+    var fallback = document.createElement("span");
+    fallback.className = "op-avatar-fallback";
+    fallback.setAttribute("aria-hidden", "true");
+    fallback.textContent = String.fromCodePoint(0xe720);
+    avatarEl.appendChild(img);
+    avatarEl.appendChild(fallback);
+
+    var nameEl = document.createElement("span");
+    nameEl.className = "op-name";
+    el.appendChild(avatarEl);
+    el.appendChild(nameEl);
+
+    var actionEl = null;
+    if (action) {
+      actionEl = document.createElement("span");
+      actionEl.className = "op-toast-action";
+      el.appendChild(actionEl);
+    }
+
+    var node = {
+      el: el,
+      avatarEl: avatarEl,
+      img: img,
+      fallback: fallback,
+      nameEl: nameEl,
+      actionEl: actionEl,
+      action: action || null,
+      member: null,
+      imageSrc: "",
+      avatarLoaded: false,
+      closing: false,
+      timer: null,
+      enterTimer: null,
+      enterCleanup: null,
+      expired: false,
+    };
+
+    img.addEventListener("load", function () {
+      if (!node.imageSrc || img.getAttribute("src") !== node.imageSrc) return;
+      node.avatarLoaded = true;
+      updateOopzCardDisplay(node, node.member, op.config, node.action);
+    });
+    img.addEventListener("error", function () {
+      node.avatarLoaded = false;
+      updateOopzCardDisplay(node, node.member, op.config, node.action);
+    });
+
+    return node;
+  }
+
+  function updateOopzCardDisplay(node, member, config, action) {
+    if (!node || !member) return;
+    node.member = member;
+    var nameMode = config.nameMode;
+    var hasName = nameMode !== "hidden";
+    var showAvatar = config.showAvatar === true;
+    var showAvatarBox = showAvatar || !hasName;
+
+    node.el.classList.toggle("is-avatar-hidden", !showAvatarBox);
+    node.nameEl.classList.toggle("is-hidden", !hasName);
+    if (!hasName) {
+      node.nameEl.textContent = "";
+    } else if (nameMode === "mask") {
+      node.nameEl.textContent = utils.OOPZ_NAME_MASK || "***";
+    } else {
+      node.nameEl.textContent = member.name;
+    }
+
+    var imageUrl = showAvatar ? member.avatarUrl : "";
+    if (imageUrl) {
+      if (node.imageSrc !== imageUrl) {
+        node.imageSrc = imageUrl;
+        node.avatarLoaded = false;
+        node.img.src = imageUrl;
+      }
+    } else {
+      node.imageSrc = "";
+      node.avatarLoaded = false;
+      node.img.removeAttribute("src");
+    }
+    var showImage = !!imageUrl && node.avatarLoaded;
+    node.img.hidden = !showImage;
+    node.fallback.hidden = showImage;
+
+    if (node.actionEl) {
+      node.actionEl.textContent = action === "join" ? "加入语音" : "离开语音";
+      node.el.classList.toggle("is-leave", action === "leave");
+    }
+  }
+
+  function getOopzSceneScale() {
+    try {
+      var value = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--scene-scale",
+        ),
+      );
+      return isFinite(value) && value > 0 ? value : 1;
+    } catch (error) {
+      return 1;
+    }
+  }
+
+  function getOopzStackHeight() {
+    if (!els.layer) return 0;
+    var sceneScale = getOopzSceneScale();
+    var layerHeight = els.layer.clientHeight || 0;
+    var marginY = op.config.marginY * sceneScale;
+    var available = Math.max(0, layerHeight - marginY * 2);
+    var scale = op.config.scale || 1;
+    return available / scale;
+  }
+
+  function layoutOopzPanel() {
+    if (!els.oopz || !els.opPanel) return;
+    var entries = op.panel.order
+      .map(function (key) {
+        return op.panel.nodes[key];
+      })
+      .filter(function (node) {
+        return !!(node && node.el && node.el.parentNode);
+      });
+    if (entries.length === 0) {
+      els.oopz.hidden = true;
+      return;
+    }
+    var sceneScale = getOopzSceneScale();
+    var gap = OOPZ_STACK_GAP * sceneScale;
+    var heights = [];
+    var widths = [];
+    var total = 0;
+    entries.forEach(function (node, index) {
+      var height = node.el.offsetHeight || 0;
+      var width = node.el.offsetWidth || 0;
+      heights.push(height);
+      widths.push(width);
+      total += height + (index > 0 ? gap : 0);
+    });
+    var stackHeight = getOopzStackHeight();
+    var maxWidth = Math.max.apply(null, widths.concat([0]));
+    els.opPanel.style.width = maxWidth + "px";
+    els.opPanel.style.height = stackHeight + "px";
+    els.oopz.style.width = maxWidth + "px";
+    els.oopz.style.height = stackHeight + "px";
+    var bottomAligned = op.config.anchor.indexOf("bottom") === 0;
+    var top = bottomAligned ? Math.max(0, stackHeight - total) : 0;
+    entries.forEach(function (node, index) {
+      node.el.style.left = "0px";
+      node.el.style.top = top.toFixed(2) + "px";
+      top += heights[index] + gap;
+    });
+  }
+
+  function layoutOopzToasts() {
+    if (!els.oopzToasts || !els.opToastList) return;
+    var entries = op.toasts.filter(function (node) {
+      return !!(node && node.el && node.el.parentNode);
+    });
+    if (entries.length === 0) {
+      els.oopzToasts.hidden = true;
+      return;
+    }
+    var sceneScale = getOopzSceneScale();
+    var gap = OOPZ_STACK_GAP * sceneScale;
+    var heights = [];
+    var widths = [];
+    var total = 0;
+    entries.forEach(function (node, index) {
+      var height = node.el.offsetHeight || 0;
+      var width = node.el.offsetWidth || 0;
+      heights.push(height);
+      widths.push(width);
+      total += height + (index > 0 ? gap : 0);
+    });
+    var stackHeight = getOopzStackHeight();
+    var maxWidth = Math.max.apply(null, widths.concat([0]));
+    els.opToastList.style.width = maxWidth + "px";
+    els.opToastList.style.height = stackHeight + "px";
+    els.oopzToasts.style.width = maxWidth + "px";
+    els.oopzToasts.style.height = stackHeight + "px";
+
+    var anchor = op.config.toastAnchor || "top-center";
+    var top;
+    if (anchor.indexOf("bottom") === 0) {
+      top = Math.max(0, stackHeight - total);
+    } else if (anchor.indexOf("center-") === 0) {
+      top = Math.max(0, (stackHeight - total) / 2);
+    } else {
+      top = 0;
+    }
+    var rightAligned = anchor.indexOf("right") >= 0;
+    var centerAligned =
+      anchor === "top-center" || anchor === "bottom-center";
+    entries.forEach(function (node, index) {
+      var left = 0;
+      if (rightAligned) {
+        left = Math.max(0, maxWidth - widths[index]);
+      } else if (centerAligned) {
+        left = Math.max(0, (maxWidth - widths[index]) / 2);
+      }
+      node.el.style.left = left.toFixed(2) + "px";
+      node.el.style.top = top.toFixed(2) + "px";
+      top += heights[index] + gap;
+    });
+  }
+
+  function layoutOopzStacks() {
+    layoutOopzPanel();
+    layoutOopzToasts();
+  }
+
+  function scheduleOopzLayout() {
+    if (op.layoutFrame) return;
+    var raf =
+      typeof global.requestAnimationFrame === "function"
+        ? global.requestAnimationFrame.bind(global)
+        : function (callback) {
+            return setTimeout(callback, 16);
+          };
+    op.layoutFrame = raf(function () {
+      op.layoutFrame = null;
+      layoutOopzStacks();
+    });
+  }
+
+  function clearOopzMemberTimer(node) {
+    if (node && node.timer) {
+      clearTimeout(node.timer);
+      node.timer = null;
+    }
+  }
+
+  function stopOopzEnterAnimation(node) {
+    if (!node || !node.el) return;
+    if (node.enterTimer) {
+      clearTimeout(node.enterTimer);
+      node.enterTimer = null;
+    }
+    if (node.enterCleanup) {
+      node.el.removeEventListener("animationend", node.enterCleanup);
+      node.enterCleanup = null;
+    }
+    node.el.classList.remove("is-entering");
+  }
+
+  function startOopzEnterAnimation(node) {
+    if (!node || !node.el) return;
+    stopOopzEnterAnimation(node);
+    node.el.classList.remove("is-leaving");
+    node.el.classList.add("is-entering");
+    var cleanup = function (event) {
+      if (
+        event &&
+        event.animationName &&
+        event.animationName !== "widget-toast-in"
+      ) {
+        return;
+      }
+      node.el.classList.remove("is-entering");
+      if (node.enterCleanup === cleanup) {
+        node.el.removeEventListener("animationend", cleanup);
+        node.enterCleanup = null;
+      }
+      if (node.enterTimer) {
+        clearTimeout(node.enterTimer);
+        node.enterTimer = null;
+      }
+    };
+    node.enterCleanup = cleanup;
+    node.el.addEventListener("animationend", cleanup);
+    node.enterTimer = setTimeout(cleanup, OP_ENTER_CLEANUP_MS);
+  }
+
+  function removeOopzPanelNode(key) {
+    var node = op.panel.nodes[key];
+    if (!node) return;
+    stopOopzEnterAnimation(node);
+    clearOopzMemberTimer(node);
+    if (node.el.parentNode) node.el.parentNode.removeChild(node.el);
+    delete op.panel.nodes[key];
+    op.panel.order = op.panel.order.filter(function (id) {
+      return id !== key;
+    });
+    if (els.oopz && op.panel.order.length === 0) {
+      els.oopz.hidden = true;
+      els.oopz.style.width = "";
+      els.oopz.style.height = "";
+      if (els.opPanel) {
+        els.opPanel.style.width = "";
+        els.opPanel.style.height = "";
+      }
+    } else {
+      layoutOopzPanel();
+    }
+  }
+
+  function closeOopzPanelNode(key, immediate) {
+    var node = op.panel.nodes[key];
+    if (!node || node.closing) return;
+    node.closing = true;
+    stopOopzEnterAnimation(node);
+    clearOopzMemberTimer(node);
+    if (immediate || prefersReducedMotion()) {
+      removeOopzPanelNode(key);
+      return;
+    }
+    node.el.classList.add("is-leaving");
+    node.timer = setTimeout(function () {
+      node.timer = null;
+      if (node.closing && op.panel.nodes[key] === node) {
+        removeOopzPanelNode(key);
+      }
+    }, OP_EXIT_DELAY_MS);
+  }
+
+  function clearOopzPanel() {
+    Object.keys(op.panel.nodes).forEach(function (key) {
+      var node = op.panel.nodes[key];
+      stopOopzEnterAnimation(node);
+      clearOopzMemberTimer(node);
+    });
+    op.panel.nodes = {};
+    op.panel.order = [];
+    op.panel.initialized = false;
+    if (els.opPanel) {
+      clearElement(els.opPanel);
+      els.opPanel.style.width = "";
+      els.opPanel.style.height = "";
+    }
+    if (els.oopz) {
+      els.oopz.hidden = true;
+      els.oopz.style.width = "";
+      els.oopz.style.height = "";
+    }
+  }
+
+  function renderOopzPanel() {
+    if (!els.oopz || !els.opPanel) return;
+    var config = op.config;
+    applyWidgetPlacement(els.oopz, config);
+    if (
+      !config.enabled ||
+      !op.state ||
+      !op.state.connected ||
+      !op.state.voice
+    ) {
+      clearOopzPanel();
+      return;
+    }
+
+    var now = Date.now();
+    var desired = [];
+    op.state.members.forEach(function (member) {
+      if (member.muted) return;
+      var active = member.talking === true;
+      if (config.inactiveMode === "hide") {
+        if (active) desired.push({ member: member, active: true });
+        return;
+      }
+      if (!active && config.idleHide) {
+        var last =
+          typeof op.lastSpokeAt[member.key] === "number"
+            ? op.lastSpokeAt[member.key]
+            : now;
+        if (now - last >= config.idleTimeout * 1000) return;
+      }
+      desired.push({ member: member, active: active });
+    });
+
+    var desiredKeys = {};
+    desired.forEach(function (item) {
+      desiredKeys[item.member.key] = true;
+    });
+    Object.keys(op.panel.nodes).forEach(function (key) {
+      if (!desiredKeys[key]) closeOopzPanelNode(key, false);
+    });
+
+    var initial = !op.panel.initialized;
+    var newNodes = [];
+    var reopenNodes = [];
+    desired.forEach(function (item) {
+      var key = item.member.key;
+      var node = op.panel.nodes[key];
+      if (!node) {
+        node = createOopzCardNode(null);
+        node.el.style.transition = "none";
+        op.panel.nodes[key] = node;
+        newNodes.push(node);
+      } else if (node.closing) {
+        clearOopzMemberTimer(node);
+        node.closing = false;
+        node.el.classList.remove("is-leaving");
+        reopenNodes.push(node);
+      }
+      updateOopzCardDisplay(node, item.member, config, null);
+      node.el.classList.toggle("is-speaking", item.active);
+      node.el.classList.toggle("is-inactive", !item.active);
+    });
+
+    var desiredOrder = desired.map(function (item) {
+      return item.member.key;
+    });
+    var previousOrder = op.panel.order.slice();
+    var nextOrder = desiredOrder.slice();
+    previousOrder.forEach(function (key, index) {
+      var node = op.panel.nodes[key];
+      if (node && node.closing && !desiredKeys[key]) {
+        nextOrder.splice(Math.min(index, nextOrder.length), 0, key);
+      }
+    });
+
+    var cursor = els.opPanel.firstChild;
+    nextOrder.forEach(function (key) {
+      var node = op.panel.nodes[key];
+      if (!node) return;
+      if (node.el === cursor) {
+        cursor = cursor.nextSibling;
+      } else {
+        els.opPanel.insertBefore(node.el, cursor);
+      }
+    });
+    op.panel.order = nextOrder;
+    els.oopz.hidden = nextOrder.length === 0;
+    op.panel.initialized = true;
+    layoutOopzPanel();
+
+    if (newNodes.length > 0 || reopenNodes.length > 0) {
+      void els.opPanel.offsetWidth;
+      newNodes.forEach(function (node) {
+        node.el.style.transition = "";
+      });
+      if (!initial) {
+        newNodes.forEach(function (node) {
+          if (node.el.parentNode && !node.closing) {
+            startOopzEnterAnimation(node);
+          }
+        });
+      }
+      reopenNodes.forEach(function (node) {
+        if (node.el.parentNode && !node.closing) {
+          startOopzEnterAnimation(node);
+        }
+      });
+    }
+  }
+
+  function updateOopzIdleTimer() {
+    var need =
+      op.config.enabled &&
+      op.state &&
+      op.state.connected &&
+      op.state.voice &&
+      op.config.inactiveMode === "dim" &&
+      op.config.idleHide &&
+      op.state.members.length > 0;
+    if (need && !op.idleTimer) {
+      op.idleTimer = setInterval(function () {
+        renderOopzPanel();
+      }, 1000);
+    } else if (!need && op.idleTimer) {
+      clearInterval(op.idleTimer);
+      op.idleTimer = null;
+    }
+  }
+
+  function applyOopzToastPlacement() {
+    if (!els.oopzToasts) return;
+    applyWidgetPlacement(els.oopzToasts, {
+      anchor: op.config.toastAnchor,
+      marginX: op.config.marginX,
+      marginY: op.config.marginY,
+      scale: op.config.scale,
+      backgroundOpacity: op.config.toastOpacity,
+    });
+  }
+
+  function removeOopzToast(node) {
+    if (!node) return;
+    stopOopzEnterAnimation(node);
+    clearOopzMemberTimer(node);
+    if (node.el.parentNode) node.el.parentNode.removeChild(node.el);
+    op.toasts = op.toasts.filter(function (entry) {
+      return entry !== node;
+    });
+    if (els.oopzToasts && op.toasts.length === 0) {
+      els.oopzToasts.hidden = true;
+      els.oopzToasts.style.width = "";
+      els.oopzToasts.style.height = "";
+      if (els.opToastList) {
+        els.opToastList.style.width = "";
+        els.opToastList.style.height = "";
+      }
+    } else {
+      layoutOopzToasts();
+    }
+  }
+
+  function closeOopzToast(node) {
+    if (!node || node.closing) return;
+    node.closing = true;
+    stopOopzEnterAnimation(node);
+    clearOopzMemberTimer(node);
+    if (prefersReducedMotion()) {
+      removeOopzToast(node);
+      return;
+    }
+    node.el.classList.add("is-leaving");
+    node.timer = setTimeout(function () {
+      node.timer = null;
+      if (node.closing) removeOopzToast(node);
+    }, OP_EXIT_DELAY_MS);
+  }
+
+  function clearOopzToasts() {
+    op.toasts.slice().forEach(function (node) {
+      stopOopzEnterAnimation(node);
+      clearOopzMemberTimer(node);
+      if (node.el.parentNode) node.el.parentNode.removeChild(node.el);
+    });
+    op.toasts = [];
+    if (els.oopzToasts) {
+      els.oopzToasts.hidden = true;
+      els.oopzToasts.style.width = "";
+      els.oopzToasts.style.height = "";
+    }
+    if (els.opToastList) {
+      els.opToastList.style.width = "";
+      els.opToastList.style.height = "";
+    }
+  }
+
+  function handleOopzToast(payload) {
+    ensureDom();
+    if (!op.config.enabled) return;
+    if (!payload || typeof payload !== "object") return;
+    var action = payload.action;
+    if (action !== "join" && action !== "leave") return;
+    if (action === "join" && !op.config.joinToastEnabled) return;
+    if (action === "leave" && !op.config.leaveToastEnabled) return;
+    var rawMember =
+      payload.member && typeof payload.member === "object"
+        ? payload.member
+        : null;
+    if (!rawMember) return;
+    var name =
+      typeof rawMember.name === "string"
+        ? rawMember.name.trim().slice(0, 80)
+        : "";
+    if (!name) return;
+    var avatarUrl =
+      typeof rawMember.avatarUrl === "string" &&
+      /^\/api\/widgets\/oopz\/avatar\/[a-f0-9]{40}$/i.test(
+        rawMember.avatarUrl,
+      )
+        ? rawMember.avatarUrl
+        : "";
+    var member = {
+      key:
+        typeof rawMember.key === "string" && rawMember.key
+          ? rawMember.key
+          : name,
+      name: name,
+      avatarUrl: avatarUrl,
+      talking: false,
+      muted: false,
+    };
+
+    while (op.toasts.length >= op.config.toastMaxVisible) {
+      removeOopzToast(op.toasts[0]);
+    }
+
+    var node = createOopzCardNode(action);
+    node.member = member;
+    updateOopzCardDisplay(node, member, op.config, action);
+    node.el.style.transition = "none";
+    if (els.opToastList) els.opToastList.appendChild(node.el);
+    op.toasts.push(node);
+    applyOopzToastPlacement();
+    if (els.oopzToasts) els.oopzToasts.hidden = false;
+    layoutOopzToasts();
+    void node.el.offsetWidth;
+    node.el.style.transition = "";
+    startOopzEnterAnimation(node);
+
+    node.timer = setTimeout(
+      function () {
+        node.timer = null;
+        closeOopzToast(node);
+      },
+      op.config.toastDuration * 1000,
+    );
+  }
+
+  function renderOopz() {
+    if (!els.oopz) return;
+    applyWidgetPlacement(els.oopz, op.config);
+    applyOopzToastPlacement();
+    if (!op.config.enabled) {
+      clearOopzPanel();
+      clearOopzToasts();
+      updateOopzIdleTimer();
+      return;
+    }
+    renderOopzPanel();
+    updateOopzIdleTimer();
+    op.toasts.forEach(function (node) {
+      updateOopzCardDisplay(node, node.member, op.config, node.action);
+    });
+    if (els.oopzToasts) els.oopzToasts.hidden = op.toasts.length === 0;
+    layoutOopzToasts();
+  }
+
   /* ---------------- 配置入口 ---------------- */
 
   function setConfig(widgets) {
@@ -1917,12 +2665,15 @@
     var previousNpSignature = nowPlayingSignature;
     var previousTodoSignature = todoSignature;
     var previousStatusCardsSignature = statusCardsSignature;
+    var previousOopzSignature = oopzSignature;
     var previousNpConfig = np.config;
 
     widgetConfig = utils.normalizeWidgets(widgets);
     todoSignature = JSON.stringify(widgetConfig.todo);
     nowPlayingSignature = JSON.stringify(widgetConfig.nowPlaying);
     statusCardsSignature = JSON.stringify(widgetConfig.statusCards);
+    oopzSignature = JSON.stringify(widgetConfig.oopz);
+    op.config = widgetConfig.oopz;
     np.config = widgetConfig.nowPlaying;
 
     if (todoSignature !== previousTodoSignature) {
@@ -1931,8 +2682,18 @@
       renderTodo({ reason: "config" });
     }
 
-    if (statusCardsSignature !== previousStatusCardsSignature) {
+    var oopzChanged = oopzSignature !== previousOopzSignature;
+    if (oopzChanged) updateOopzSelfMuted();
+
+    if (
+      statusCardsSignature !== previousStatusCardsSignature ||
+      oopzChanged
+    ) {
       renderStatusCards(widgetConfig.statusCards);
+    }
+
+    if (oopzChanged) {
+      renderOopz();
     }
 
     var nowPlayingChanged = nowPlayingSignature !== previousNpSignature;
@@ -1962,6 +2723,15 @@
       clearTodoConfettiDelay();
       stopTodoConfetti();
       clearStatusCardTimers();
+      if (op.idleTimer) {
+        clearInterval(op.idleTimer);
+        op.idleTimer = null;
+      }
+      clearOopzToasts();
+      Object.keys(op.panel.nodes).forEach(function (key) {
+        stopOopzEnterAnimation(op.panel.nodes[key]);
+        clearOopzMemberTimer(op.panel.nodes[key]);
+      });
     });
     global.addEventListener("message", function (event) {
       if (event.origin !== global.location.origin) return;
@@ -1971,6 +2741,7 @@
         handleDemoTrack();
       }
     });
+    global.addEventListener("resize", scheduleOopzLayout);
   }
 
   var api = {
@@ -1978,6 +2749,12 @@
     setConfig: setConfig,
     handleNowPlayingState: function (state) {
       handleLiveNowPlaying(state);
+    },
+    handleOopzState: function (state) {
+      handleOopzState(state);
+    },
+    handleOopzToast: function (payload) {
+      handleOopzToast(payload);
     },
     setEventStreamConnected: function (connected) {
       var wasConnected = np.streamConnected;

@@ -2100,6 +2100,40 @@ html.nav-init-pinned .config-nav .nav-section-text {
   flex-shrink: 0;
 }
 
+.widget-status-row.is-linked {
+  border-color: var(--w10-color-accent, #006eca);
+}
+
+.widget-status-row.is-linked .widget-todo-handle {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.widget-status-linked-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 3px 8px;
+  background-color: var(--w10-color-accent, #006eca);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.oopz-member-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.oopz-member-picker .is-selected {
+  background-color: var(--w10-color-accent, #006eca);
+  border-color: var(--w10-color-accent, #006eca);
+  color: #ffffff;
+}
+
 @media (max-width: 1360px) {
   .widget-status-visible-label {
     display: none;

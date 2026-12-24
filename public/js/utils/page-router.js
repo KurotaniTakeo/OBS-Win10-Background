@@ -43,6 +43,12 @@ class PageRouter {
         title: "Blivechat 评论栏",
       },
       {
+        key: "widget-oopz",
+        pageId: "page-widget-oopz",
+        path: "/config/widgets/oopz",
+        title: "Oopz 语音",
+      },
+      {
         key: "widget-status-cards",
         pageId: "page-widget-status-cards",
         path: "/config/widgets/status-cards",

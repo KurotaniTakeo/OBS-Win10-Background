@@ -78,6 +78,16 @@ function broadcastDanmakuHistory(payload) {
   broadcast("danmaku-history", payload);
 }
 
+function broadcastOopzState(state) {
+  if (!state) return;
+  broadcast("oopz-state", state);
+}
+
+function broadcastOopzToast(payload) {
+  if (!payload) return;
+  broadcast("oopz-toast", payload);
+}
+
 function broadcastConfigUpdated(payload) {
   broadcast("config-updated", payload || {});
 }
@@ -88,5 +98,7 @@ module.exports = {
   broadcastDanmaku,
   broadcastDanmakuStatus,
   broadcastDanmakuHistory,
+  broadcastOopzState,
+  broadcastOopzToast,
   broadcastConfigUpdated,
 };

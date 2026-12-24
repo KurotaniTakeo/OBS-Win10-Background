@@ -13,7 +13,7 @@ function sendJson(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function createWidgetRoutes(providerManager, danmakuHistory) {
+function createWidgetRoutes(providerManager, danmakuHistory, oopzVoice) {
   providerManager.setHandlers({
     onNowPlaying: (state) => widgetEvents.broadcastNowPlaying(state),
     onDanmaku: (message) => {
@@ -22,6 +22,11 @@ function createWidgetRoutes(providerManager, danmakuHistory) {
     },
     onDanmakuStatus: (status) => widgetEvents.broadcastDanmakuStatus(status),
   });
+
+  if (oopzVoice) {
+    oopzVoice.onChange = (state) => widgetEvents.broadcastOopzState(state);
+    oopzVoice.onToast = (payload) => widgetEvents.broadcastOopzToast(payload);
+  }
 
   function handleNowPlayingState(req, res) {
     providerManager.startNowPlaying();
@@ -68,11 +73,50 @@ function createWidgetRoutes(providerManager, danmakuHistory) {
     sendJson(res, 200, { success: true, cleared: cleared });
   }
 
+  function handleOopzState(req, res) {
+    if (oopzVoice) oopzVoice.start();
+    sendJson(
+      res,
+      200,
+      oopzVoice
+        ? oopzVoice.getState()
+        : { source: "oopz-local", state: "stopped", connected: false, voice: false, members: [], updatedAt: Date.now(), lastError: "" },
+    );
+  }
+
+  function handleOopzRecheck(req, res) {
+    if (!oopzVoice) {
+      sendJson(res, 200, { source: "oopz-local", state: "stopped", connected: false, voice: false, members: [], updatedAt: Date.now(), lastError: "" });
+      return;
+    }
+    sendJson(res, 200, oopzVoice.recheck());
+  }
+
+  function handleOopzAvatar(req, res, avatarId) {
+    const avatar = oopzVoice ? oopzVoice.getAvatar(avatarId) : null;
+    if (!avatar) {
+      sendJson(res, 404, { success: false, message: "头像不存在" });
+      return;
+    }
+    res.writeHead(200, {
+      "Content-Type": avatar.mime,
+      "Content-Length": avatar.buffer.length,
+      "Cache-Control": "public, max-age=86400, immutable",
+    });
+    res.end(avatar.buffer);
+  }
+
   function handleWidgetEvents(req, res) {
     providerManager.startNowPlaying();
     const initialEvents = [
       { event: "now-playing", data: providerManager.nowPlaying.getState() },
       { event: "danmaku-status", data: providerManager.getDanmakuStatus() },
+      {
+        event: "oopz-state",
+        data: oopzVoice
+          ? oopzVoice.getState()
+          : { source: "oopz-local", state: "stopped", connected: false, voice: false, members: [], updatedAt: Date.now(), lastError: "" },
+      },
     ];
     if (danmakuHistory) {
       initialEvents.push({
@@ -91,6 +135,9 @@ function createWidgetRoutes(providerManager, danmakuHistory) {
     handleDanmakuStatus,
     handleDanmakuRecheck,
     handleDanmakuHistoryClear,
+    handleOopzState,
+    handleOopzRecheck,
+    handleOopzAvatar,
     handleWidgetEvents,
   };
 }

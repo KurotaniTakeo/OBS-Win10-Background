@@ -825,7 +825,11 @@
   function markEntering(card) {
     card.classList.add("is-entering");
     var cleanup = function (event) {
-      if (event && event.animationName && event.animationName !== "dm-toast-in") {
+      if (
+        event &&
+        event.animationName &&
+        event.animationName !== "widget-toast-in"
+      ) {
         return;
       }
       card.classList.remove("is-entering");

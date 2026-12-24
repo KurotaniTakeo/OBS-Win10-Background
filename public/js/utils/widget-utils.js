@@ -22,16 +22,22 @@
     "center-left": "正左侧",
     "center-right": "正右侧",
   };
-  var WIDGET_IDS = ["todo", "nowPlaying", "danmaku", "statusCards"];
+  var WIDGET_IDS = ["todo", "nowPlaying", "danmaku", "statusCards", "oopz"];
   var WIDGET_LABELS = {
     todo: "Todolist",
     nowPlaying: "Now Playing",
     danmaku: "Blivechat 评论栏",
     statusCards: "直播状态卡片",
+    oopz: "Oopz 语音",
   };
   var STATUS_CARD_MAX_CARDS = 8;
   var STATUS_CARD_TEXT_MAX_LENGTH = 16;
   var STATUS_CARD_DEFAULT_ICON = "&#xE946;";
+  var STATUS_CARD_OOPZ_MUTE_ICON = "&#xF781;";
+  var STATUS_CARD_OOPZ_MUTE_TEXT = "闭麦中";
+  var OOPZ_NAME_MODES = ["full", "mask", "hidden"];
+  var OOPZ_INACTIVE_MODES = ["dim", "hide"];
+  var OOPZ_NAME_MASK = "***";
   var STATUS_CARD_PRESETS = [
     {
       id: "mute",
@@ -221,7 +227,104 @@
       marginY: 20,
       scale: 1,
       backgroundOpacity: 90,
+      oopzMuteLink: false,
+      oopzMuteLinkIcon: STATUS_CARD_OOPZ_MUTE_ICON,
+      oopzMuteLinkText: STATUS_CARD_OOPZ_MUTE_TEXT,
       cards: [],
+    };
+  }
+
+  function createDefaultOopzWidget() {
+    return {
+      enabled: false,
+      selfName: "",
+      showAvatar: true,
+      nameMode: "full",
+      inactiveMode: "dim",
+      idleHide: true,
+      idleTimeout: 60,
+      joinToastEnabled: true,
+      leaveToastEnabled: true,
+      anchor: "top-left",
+      toastAnchor: "top-center",
+      marginX: 20,
+      marginY: 20,
+      scale: 1,
+      backgroundOpacity: 85,
+      toastOpacity: 90,
+      toastDuration: 4,
+      toastMaxVisible: 3,
+    };
+  }
+
+  function normalizeOopzWidget(raw) {
+    var source = raw && typeof raw === "object" ? raw : {};
+    var defaults = createDefaultOopzWidget();
+    return {
+      enabled: normalizeBoolean(source.enabled, defaults.enabled),
+      selfName:
+        typeof source.selfName === "string"
+          ? source.selfName.trim().slice(0, 80)
+          : defaults.selfName,
+      showAvatar: normalizeBoolean(source.showAvatar, defaults.showAvatar),
+      nameMode:
+        OOPZ_NAME_MODES.indexOf(source.nameMode) >= 0
+          ? source.nameMode
+          : defaults.nameMode,
+      inactiveMode:
+        OOPZ_INACTIVE_MODES.indexOf(source.inactiveMode) >= 0
+          ? source.inactiveMode
+          : defaults.inactiveMode,
+      idleHide: normalizeBoolean(source.idleHide, defaults.idleHide),
+      idleTimeout: Math.round(
+        clampNumber(source.idleTimeout, defaults.idleTimeout, 5, 3600),
+      ),
+      joinToastEnabled: normalizeBoolean(
+        source.joinToastEnabled,
+        defaults.joinToastEnabled,
+      ),
+      leaveToastEnabled: normalizeBoolean(
+        source.leaveToastEnabled,
+        defaults.leaveToastEnabled,
+      ),
+      anchor: normalizeAnchor(source.anchor, defaults.anchor),
+      toastAnchor: normalizeDanmakuAnchor(
+        source.toastAnchor,
+        defaults.toastAnchor,
+      ),
+      marginX: Math.round(
+        clampNumber(source.marginX, defaults.marginX, 0, 240),
+      ),
+      marginY: Math.round(
+        clampNumber(source.marginY, defaults.marginY, 0, 240),
+      ),
+      scale:
+        Math.round(clampNumber(source.scale, defaults.scale, 0.5, 2) * 100) /
+        100,
+      backgroundOpacity: Math.round(
+        clampNumber(
+          source.backgroundOpacity,
+          defaults.backgroundOpacity,
+          0,
+          100,
+        ),
+      ),
+      toastOpacity: Math.round(
+        clampNumber(
+          source.toastOpacity !== undefined
+            ? source.toastOpacity
+            : defaults.toastOpacity,
+          defaults.toastOpacity,
+          0,
+          100,
+        ),
+      ),
+      toastDuration: Math.round(
+        clampNumber(source.toastDuration, defaults.toastDuration, 2, 15),
+      ),
+      toastMaxVisible: Math.round(
+        clampNumber(source.toastMaxVisible, defaults.toastMaxVisible, 1, 6),
+      ),
     };
   }
 
@@ -274,6 +377,18 @@
           100,
         ),
       ),
+      oopzMuteLink: normalizeBoolean(
+        source.oopzMuteLink,
+        defaults.oopzMuteLink,
+      ),
+      oopzMuteLinkIcon: normalizeStatusCardIcon(
+        source.oopzMuteLinkIcon,
+        STATUS_CARD_OOPZ_MUTE_ICON,
+      ),
+      oopzMuteLinkText:
+        typeof source.oopzMuteLinkText === "string"
+          ? source.oopzMuteLinkText.trim().slice(0, STATUS_CARD_TEXT_MAX_LENGTH)
+          : STATUS_CARD_OOPZ_MUTE_TEXT,
       cards: cards,
     };
   }
@@ -533,6 +648,7 @@
       nowPlaying: createDefaultNowPlayingWidget(),
       danmaku: createDefaultDanmakuWidget(),
       statusCards: createDefaultStatusCardsWidget(),
+      oopz: createDefaultOopzWidget(),
     };
   }
 
@@ -543,14 +659,18 @@
       nowPlaying: normalizeNowPlayingWidget(source.nowPlaying),
       danmaku: normalizeDanmakuWidget(source.danmaku),
       statusCards: normalizeStatusCardsWidget(source.statusCards),
+      oopz: normalizeOopzWidget(source.oopz),
     };
   }
 
   function isWidgetActive(widgets, id) {
     if (id === "statusCards") {
-      return widgets.statusCards.cards.some(function (card) {
-        return card.enabled;
-      });
+      return (
+        widgets.statusCards.oopzMuteLink === true ||
+        widgets.statusCards.cards.some(function (card) {
+          return card.enabled;
+        })
+      );
     }
     return !!(widgets[id] && widgets[id].enabled);
   }
@@ -589,7 +709,12 @@
     STATUS_CARD_MAX_CARDS: STATUS_CARD_MAX_CARDS,
     STATUS_CARD_TEXT_MAX_LENGTH: STATUS_CARD_TEXT_MAX_LENGTH,
     STATUS_CARD_DEFAULT_ICON: STATUS_CARD_DEFAULT_ICON,
+    STATUS_CARD_OOPZ_MUTE_ICON: STATUS_CARD_OOPZ_MUTE_ICON,
+    STATUS_CARD_OOPZ_MUTE_TEXT: STATUS_CARD_OOPZ_MUTE_TEXT,
     STATUS_CARD_PRESETS: STATUS_CARD_PRESETS,
+    OOPZ_NAME_MODES: OOPZ_NAME_MODES,
+    OOPZ_INACTIVE_MODES: OOPZ_INACTIVE_MODES,
+    OOPZ_NAME_MASK: OOPZ_NAME_MASK,
     normalizeStatusCardIcon: normalizeStatusCardIcon,
     getStatusCardIconCode: getStatusCardIconCode,
     getOverlapConflicts: getOverlapConflicts,
@@ -606,11 +731,13 @@
     createDefaultDanmakuWidget: createDefaultDanmakuWidget,
     createDefaultStatusCard: createDefaultStatusCard,
     createDefaultStatusCardsWidget: createDefaultStatusCardsWidget,
+    createDefaultOopzWidget: createDefaultOopzWidget,
     normalizeWidgets: normalizeWidgets,
     normalizeTodoWidget: normalizeTodoWidget,
     normalizeNowPlayingWidget: normalizeNowPlayingWidget,
     normalizeDanmakuWidget: normalizeDanmakuWidget,
     normalizeStatusCardsWidget: normalizeStatusCardsWidget,
+    normalizeOopzWidget: normalizeOopzWidget,
   };
 
   global.WidgetUtils = api;

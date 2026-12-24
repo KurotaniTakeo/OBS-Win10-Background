@@ -86,7 +86,30 @@
       "marginY": 20,
       "scale": 1,
       "backgroundOpacity": 90,
+      "oopzMuteLink": false,
+      "oopzMuteLinkIcon": "&#xF781;",
+      "oopzMuteLinkText": "闭麦中",
       "cards": []
+    },
+    "oopz": {
+      "enabled": false,
+      "selfName": "",
+      "showAvatar": true,
+      "nameMode": "full",
+      "inactiveMode": "dim",
+      "idleHide": true,
+      "idleTimeout": 60,
+      "joinToastEnabled": true,
+      "leaveToastEnabled": true,
+      "anchor": "top-left",
+      "toastAnchor": "top-center",
+      "marginX": 20,
+      "marginY": 20,
+      "scale": 1,
+      "backgroundOpacity": 85,
+      "toastOpacity": 90,
+      "toastDuration": 4,
+      "toastMaxVisible": 3
     }
   },
   "_comment": "默认配置文件。用于恢复默认配置。"

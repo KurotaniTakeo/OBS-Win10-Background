@@ -32,6 +32,7 @@ const { NowPlayingProvider } = require("./providers/now-playing-provider");
 const { BlivechatProvider } = require("./providers/blivechat-provider");
 const { ProviderManager } = require("./providers/manager");
 const { DanmakuHistory } = require("./widgets/danmaku-history");
+const { OopzVoiceService } = require("./widgets/oopz-voice");
 const widgetEvents = require("./widgets/events");
 const { createWidgetRoutes } = require("./routes/widgets");
 const {
@@ -145,16 +146,23 @@ const danmakuHistory = new DanmakuHistory({
   filePath: path.join(getConfigDir(), "danmaku-history.json"),
   getProfileId: getCurrentProfileId,
 });
-const widgetRoutes = createWidgetRoutes(providerManager, danmakuHistory);
+const oopzVoice = new OopzVoiceService();
+const widgetRoutes = createWidgetRoutes(
+  providerManager,
+  danmakuHistory,
+  oopzVoice,
+);
 setConfigChangeListener((config) => {
   providerManager.syncConfig(config);
   danmakuHistory.syncConfig(config);
+  oopzVoice.setConfig(config);
   widgetEvents.broadcastDanmakuHistory(danmakuHistory.getSnapshot());
 });
 try {
   const initialConfig = getCurrentConfig();
   providerManager.syncConfig(initialConfig);
   danmakuHistory.syncConfig(initialConfig);
+  oopzVoice.setConfig(initialConfig);
 } catch (error) {
   log.warn("启动时同步数据源配置失败", error.message);
 }
@@ -323,6 +331,24 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (pathname === "/api/widgets/oopz/state" && req.method === "GET") {
+    widgetRoutes.handleOopzState(req, res);
+    return;
+  }
+
+  if (pathname === "/api/widgets/oopz/recheck" && req.method === "POST") {
+    widgetRoutes.handleOopzRecheck(req, res);
+    return;
+  }
+
+  const oopzAvatarMatch = pathname.match(
+    /^\/api\/widgets\/oopz\/avatar\/([a-f0-9]{40})$/i,
+  );
+  if (oopzAvatarMatch && req.method === "GET") {
+    widgetRoutes.handleOopzAvatar(req, res, oopzAvatarMatch[1]);
+    return;
+  }
+
   if (pathname === "/config/") {
     res.writeHead(302, { Location: "/config" });
     res.end();
@@ -433,10 +459,12 @@ function startServer(port, attempt = 0) {
 
 server.on("close", () => {
   providerManager.stop();
+  oopzVoice.stop();
 });
 
 function stopWidgetServices() {
   providerManager.stop();
+  oopzVoice.stop();
 }
 
 process.on("exit", stopWidgetServices);

@@ -82,6 +82,10 @@ class WidgetsConfigUI {
     this.dmStatusRequestId = 0;
     this.dmRechecking = false;
     this.dmClearingHistory = false;
+    this.oopzStatusTimer = null;
+    this.oopzStatusRequestId = 0;
+    this.oopzState = null;
+    this.oopzRechecking = false;
   }
 
   init() {
@@ -91,9 +95,11 @@ class WidgetsConfigUI {
     this.bindStatusCardsControls();
     this.bindNowPlayingControls();
     this.bindDanmakuControls();
+    this.bindOopzControls();
     this.syncFromConfig();
     this.initNowPlayingStatus();
     this.initDanmakuStatus();
+    this.initOopzStatus();
   }
 
   get widgets() {
@@ -117,6 +123,7 @@ class WidgetsConfigUI {
       nowPlaying: "widget-overlap-now-playing",
       danmaku: "widget-overlap-danmaku",
       statusCards: "widget-overlap-status-cards",
+      oopz: "widget-overlap-oopz",
     };
     Object.keys(pageIds).forEach((id) => {
       const notice = document.getElementById(pageIds[id]);
@@ -761,6 +768,109 @@ class WidgetsConfigUI {
     this.renderStatusCards();
   }
 
+  renderOopzMuteLockedStatusRow(container) {
+    const status = this.widgets.statusCards;
+    const iconPicker = this.configManager.iconPicker;
+    const row = document.createElement("div");
+    row.className = "widget-list-row widget-status-row is-linked";
+    row.dataset.id = "oopz-mute-link";
+
+    const handle = document.createElement("span");
+    handle.className = "widget-todo-handle";
+    handle.title = "由 Oopz 闭麦联动自动管理";
+    handle.setAttribute("aria-hidden", "true");
+    handle.innerHTML = "&#xE72E;";
+
+    const iconButton = document.createElement("button");
+    iconButton.type = "button";
+    iconButton.className =
+      "widget-status-icon-btn icon-picker-trigger w10-button w10-button--standard w10-button--medium w10-button--motion";
+    iconButton.title = "选择图标";
+    iconButton.setAttribute("aria-label", "选择闭麦卡片图标");
+    iconButton.setAttribute("aria-haspopup", "dialog");
+    iconButton.setAttribute("aria-expanded", "false");
+    const glyph = document.createElement("span");
+    glyph.className = "widget-status-glyph";
+    glyph.setAttribute("aria-hidden", "true");
+    glyph.textContent = String.fromCodePoint(
+      parseInt(
+        WidgetUtils.getStatusCardIconCode(status.oopzMuteLinkIcon),
+        16,
+      ),
+    );
+    iconButton.appendChild(glyph);
+    iconButton.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (!iconPicker || typeof iconPicker.openIconPicker !== "function") {
+        return;
+      }
+      iconPicker.openIconPicker(iconButton, {
+        selectedCode: WidgetUtils.getStatusCardIconCode(
+          status.oopzMuteLinkIcon,
+        ),
+        onSelect: (entity) => {
+          const nextIcon = WidgetUtils.normalizeStatusCardIcon(
+            entity,
+            status.oopzMuteLinkIcon,
+          );
+          status.oopzMuteLinkIcon = nextIcon;
+          glyph.textContent = String.fromCodePoint(
+            parseInt(WidgetUtils.getStatusCardIconCode(nextIcon), 16),
+          );
+          this.syncOopzMuteLinkControls();
+          this.commit();
+        },
+      });
+    });
+
+    const textInput = document.createElement("input");
+    textInput.type = "text";
+    textInput.className =
+      "config-input w10-input w10-input--medium w10-input--motion widget-todo-text widget-status-text";
+    textInput.maxLength = WidgetUtils.STATUS_CARD_TEXT_MAX_LENGTH;
+    textInput.placeholder = "例如：闭麦中";
+    textInput.value = status.oopzMuteLinkText;
+    textInput.setAttribute("aria-label", "闭麦卡片文本");
+    textInput.addEventListener("input", () => {
+      status.oopzMuteLinkText = textInput.value.slice(
+        0,
+        WidgetUtils.STATUS_CARD_TEXT_MAX_LENGTH,
+      );
+      this.syncOopzMuteLinkControls();
+      this.commit();
+    });
+    textInput.addEventListener("blur", () => {
+      const trimmed = textInput.value.trim();
+      if (trimmed !== textInput.value) {
+        textInput.value = trimmed;
+      }
+      status.oopzMuteLinkText = trimmed;
+      this.syncOopzMuteLinkControls();
+      this.commit();
+    });
+
+    const visible = document.createElement("div");
+    visible.className = "widget-status-visible";
+    const visibleLabel = document.createElement("span");
+    visibleLabel.className = "widget-status-visible-label";
+    visibleLabel.textContent = "自动显示";
+    visible.appendChild(visibleLabel);
+
+    const actions = document.createElement("div");
+    actions.className = "widget-todo-row-actions";
+    const badge = document.createElement("span");
+    badge.className = "widget-status-linked-badge";
+    badge.textContent = "Oopz 联动";
+    actions.appendChild(badge);
+
+    row.appendChild(handle);
+    row.appendChild(iconButton);
+    row.appendChild(textInput);
+    row.appendChild(visible);
+    row.appendChild(actions);
+    container.appendChild(row);
+  }
+
   renderStatusCards() {
     const container = document.getElementById("widget-status-cards");
     if (!container) return;
@@ -773,7 +883,11 @@ class WidgetsConfigUI {
     }
     container.innerHTML = "";
 
-    if (cards.length === 0) {
+    if (this.widgets.statusCards.oopzMuteLink) {
+      this.renderOopzMuteLockedStatusRow(container);
+    }
+
+    if (cards.length === 0 && !this.widgets.statusCards.oopzMuteLink) {
       const empty = document.createElement("div");
       empty.className = "widget-list-empty";
       empty.textContent = "还没有状态卡片，点击右上方“添加卡片”开始创建。";
@@ -1976,6 +2090,521 @@ class WidgetsConfigUI {
     );
   }
 
+  /* ---------------- Oopz 语音 ---------------- */
+
+  applyOopzPatch(patch) {
+    const normalized = WidgetUtils.normalizeOopzWidget({
+      ...this.widgets.oopz,
+      ...patch,
+    });
+    this.widgets.oopz = normalized;
+    return normalized;
+  }
+
+  bindOopzNumberField(inputId, field) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.addEventListener("change", () => {
+      const normalized = this.applyOopzPatch({ [field]: input.value });
+      input.value = String(normalized[field]);
+      this.syncOopzIdleControls();
+      this.commit();
+    });
+  }
+
+  syncOopzIdleControls() {
+    const oopz = this.widgets.oopz;
+    const hideMode = oopz.inactiveMode === "hide";
+    const idleToggle = document.getElementById("toggle-widget-oopz-idle-hide");
+    const timeout = document.getElementById("widget-oopz-idle-timeout");
+    if (idleToggle) {
+      idleToggle.disabled = hideMode;
+      idleToggle.title = hideMode ? "仅“变灰变透明”模式可配置" : "";
+    }
+    if (timeout) {
+      timeout.disabled = hideMode || !oopz.idleHide;
+      timeout.title = hideMode
+        ? "仅“变灰变透明”模式可配置"
+        : !oopz.idleHide
+          ? "开启“长时间未说话视为闭麦”后可配置"
+          : "";
+    }
+  }
+
+  syncOopzMuteLinkControls() {
+    const status = this.widgets.statusCards;
+    const glyph = document.getElementById("oopz-mute-icon-glyph");
+    if (glyph) {
+      glyph.textContent = String.fromCodePoint(
+        parseInt(
+          WidgetUtils.getStatusCardIconCode(status.oopzMuteLinkIcon),
+          16,
+        ),
+      );
+    }
+    const text = document.getElementById("widget-oopz-mute-text");
+    if (text && document.activeElement !== text) {
+      text.value = status.oopzMuteLinkText || "";
+    }
+  }
+
+  bindOopzControls() {
+    const oopz = () => this.widgets.oopz;
+    const status = () => this.widgets.statusCards;
+
+    const toggle = document.getElementById("toggle-widget-oopz");
+    if (toggle) {
+      toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        const normalized = this.applyOopzPatch({ enabled: !oopz().enabled });
+        this.setToggle("toggle-widget-oopz", normalized.enabled);
+        this.commit();
+        if (normalized.enabled) this.refreshOopzStatus();
+        this.syncOopzIdleControls();
+        this.renderOopzMemberPicker();
+      });
+    }
+
+    const avatarToggle = document.getElementById("toggle-widget-oopz-avatar");
+    if (avatarToggle) {
+      avatarToggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        const normalized = this.applyOopzPatch({
+          showAvatar: !oopz().showAvatar,
+        });
+        this.setToggle("toggle-widget-oopz-avatar", normalized.showAvatar);
+        this.commit();
+      });
+    }
+
+    const nameMode = document.getElementById("widget-oopz-name-mode");
+    if (nameMode) {
+      nameMode.addEventListener("change", () => {
+        const normalized = this.applyOopzPatch({
+          nameMode: nameMode.value,
+        });
+        nameMode.value = normalized.nameMode;
+        this.commit();
+      });
+    }
+
+    const inactiveMode = document.getElementById(
+      "widget-oopz-inactive-mode",
+    );
+    if (inactiveMode) {
+      inactiveMode.addEventListener("change", () => {
+        const normalized = this.applyOopzPatch({
+          inactiveMode: inactiveMode.value,
+        });
+        inactiveMode.value = normalized.inactiveMode;
+        this.syncOopzIdleControls();
+        this.commit();
+      });
+    }
+
+    const idleToggle = document.getElementById("toggle-widget-oopz-idle-hide");
+    if (idleToggle) {
+      idleToggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (oopz().inactiveMode === "hide") return;
+        const normalized = this.applyOopzPatch({
+          idleHide: !oopz().idleHide,
+        });
+        this.setToggle("toggle-widget-oopz-idle-hide", normalized.idleHide);
+        this.syncOopzIdleControls();
+        this.commit();
+      });
+    }
+
+    const toastJoin = document.getElementById("toggle-widget-oopz-toast-join");
+    if (toastJoin) {
+      toastJoin.addEventListener("click", (event) => {
+        event.preventDefault();
+        const normalized = this.applyOopzPatch({
+          joinToastEnabled: !oopz().joinToastEnabled,
+        });
+        this.setToggle(
+          "toggle-widget-oopz-toast-join",
+          normalized.joinToastEnabled,
+        );
+        this.commit();
+      });
+    }
+
+    const toastLeave = document.getElementById(
+      "toggle-widget-oopz-toast-leave",
+    );
+    if (toastLeave) {
+      toastLeave.addEventListener("click", (event) => {
+        event.preventDefault();
+        const normalized = this.applyOopzPatch({
+          leaveToastEnabled: !oopz().leaveToastEnabled,
+        });
+        this.setToggle(
+          "toggle-widget-oopz-toast-leave",
+          normalized.leaveToastEnabled,
+        );
+        this.commit();
+      });
+    }
+
+    const toastAnchor = document.getElementById("widget-oopz-toast-anchor");
+    if (toastAnchor) {
+      toastAnchor.addEventListener("change", () => {
+        const normalized = this.applyOopzPatch({
+          toastAnchor: toastAnchor.value,
+        });
+        toastAnchor.value = normalized.toastAnchor;
+        this.commit();
+      });
+    }
+
+    const panelAnchor = document.getElementById("widget-oopz-anchor");
+    if (panelAnchor) {
+      panelAnchor.addEventListener("change", () => {
+        const normalized = this.applyOopzPatch({
+          anchor: panelAnchor.value,
+        });
+        panelAnchor.value = normalized.anchor;
+        this.commit();
+      });
+    }
+
+    const selfName = document.getElementById("widget-oopz-self-name");
+    if (selfName) {
+      selfName.addEventListener("input", () => {
+        oopz().selfName = selfName.value.slice(0, 80);
+        this.commit();
+        this.renderOopzMemberPicker();
+      });
+      selfName.addEventListener("blur", () => {
+        const normalized = this.applyOopzPatch({ selfName: selfName.value });
+        selfName.value = normalized.selfName;
+        this.commit();
+        this.renderOopzMemberPicker();
+      });
+    }
+
+    this.bindOopzNumberField("widget-oopz-idle-timeout", "idleTimeout");
+    this.bindOopzNumberField("widget-oopz-toast-duration", "toastDuration");
+    this.bindOopzNumberField("widget-oopz-toast-max", "toastMaxVisible");
+    this.bindOopzNumberField("widget-oopz-toast-opacity", "toastOpacity");
+    this.bindOopzNumberField("widget-oopz-opacity", "backgroundOpacity");
+    this.bindOopzNumberField("widget-oopz-scale", "scale");
+    this.bindOopzNumberField("widget-oopz-margin-x", "marginX");
+    this.bindOopzNumberField("widget-oopz-margin-y", "marginY");
+
+    const linkToggle = document.getElementById("toggle-oopz-mute-link");
+    if (linkToggle) {
+      linkToggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        const next = !status().oopzMuteLink;
+        this.widgets.statusCards = WidgetUtils.normalizeStatusCardsWidget({
+          ...status(),
+          oopzMuteLink: next,
+        });
+        this.setToggle("toggle-oopz-mute-link", next);
+        this.syncOopzMuteLinkControls();
+        this.commit();
+        this.renderStatusCards();
+        this.refreshOopzStatus();
+      });
+    }
+
+    const muteIconButton = document.getElementById("btn-oopz-mute-icon");
+    if (muteIconButton) {
+      muteIconButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const iconPicker = this.configManager.iconPicker;
+        if (!iconPicker || typeof iconPicker.openIconPicker !== "function") {
+          return;
+        }
+        iconPicker.openIconPicker(muteIconButton, {
+          selectedCode: WidgetUtils.getStatusCardIconCode(
+            status().oopzMuteLinkIcon,
+          ),
+          onSelect: (entity) => {
+            const nextIcon = WidgetUtils.normalizeStatusCardIcon(
+              entity,
+              status().oopzMuteLinkIcon,
+            );
+            this.widgets.statusCards = WidgetUtils.normalizeStatusCardsWidget({
+              ...status(),
+              oopzMuteLinkIcon: nextIcon,
+            });
+            this.syncOopzMuteLinkControls();
+            this.commit();
+            this.renderStatusCards();
+          },
+        });
+      });
+    }
+
+    const muteText = document.getElementById("widget-oopz-mute-text");
+    if (muteText) {
+      muteText.addEventListener("input", () => {
+        this.widgets.statusCards = WidgetUtils.normalizeStatusCardsWidget({
+          ...status(),
+          oopzMuteLinkText: muteText.value.slice(
+            0,
+            WidgetUtils.STATUS_CARD_TEXT_MAX_LENGTH,
+          ),
+        });
+        this.commit();
+        this.renderStatusCards();
+      });
+      muteText.addEventListener("blur", () => {
+        const trimmed = muteText.value.trim();
+        if (trimmed !== muteText.value) {
+          muteText.value = trimmed;
+        }
+        this.widgets.statusCards = WidgetUtils.normalizeStatusCardsWidget({
+          ...status(),
+          oopzMuteLinkText: trimmed,
+        });
+        this.syncOopzMuteLinkControls();
+        this.commit();
+        this.renderStatusCards();
+      });
+    }
+  }
+
+  renderOopzMemberPicker() {
+    const picker = document.getElementById("oopz-member-picker");
+    if (!picker) return;
+    const state = this.oopzState || null;
+    const members =
+      state && state.connected && state.voice && Array.isArray(state.members)
+        ? state.members
+        : [];
+    picker.innerHTML = "";
+    if (members.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "widget-list-empty";
+      empty.textContent = state && state.connected
+        ? "当前未加入语音频道"
+        : "尚未读取到频道成员";
+      picker.appendChild(empty);
+      return;
+    }
+    const counts = {};
+    members.forEach((member) => {
+      counts[member.name] = (counts[member.name] || 0) + 1;
+    });
+    const selfName = String(this.widgets.oopz.selfName || "").trim();
+    members.forEach((member) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className =
+        "profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" +
+        (member.name === selfName ? " is-selected" : "");
+      let label = member.name;
+      if (counts[member.name] > 1) label += "（同名）";
+      if (member.muted) label += " · 闭麦";
+      button.textContent = label;
+      button.title = "设为我的 Oopz 昵称";
+      button.addEventListener("click", () => {
+        const normalized = this.applyOopzPatch({ selfName: member.name });
+        const input = document.getElementById("widget-oopz-self-name");
+        if (input) input.value = normalized.selfName;
+        this.commit();
+        this.renderOopzMemberPicker();
+      });
+      picker.appendChild(button);
+    });
+  }
+
+  initOopzStatus() {
+    const runtime = document.getElementById("widget-oopz-runtime");
+    if (!runtime) return;
+    const recheck = document.getElementById("btn-widget-oopz-recheck");
+    if (recheck) {
+      recheck.addEventListener("click", () => this.recheckOopz());
+    }
+    this.refreshOopzStatus();
+    if (!this.oopzStatusTimer) {
+      this.oopzStatusTimer = setInterval(() => {
+        if (document.hidden) return;
+        this.refreshOopzStatus();
+      }, 3000);
+    }
+  }
+
+  async refreshOopzStatus() {
+    if (!this.configManager.apiService) return null;
+    const requestId = ++this.oopzStatusRequestId;
+    try {
+      const status = await this.configManager.apiService.getOopzState();
+      if (requestId !== this.oopzStatusRequestId) return null;
+      this.oopzState = status;
+      this.renderOopzStatus(status);
+      this.renderOopzMemberPicker();
+      return status;
+    } catch (error) {
+      if (requestId === this.oopzStatusRequestId) {
+        this.oopzState = {
+          source: "oopz-local",
+          state: "error",
+          connected: false,
+          voice: false,
+          members: [],
+          lastError: "无法读取 Oopz 状态，请确认配置服务正在运行。",
+          updatedAt: Date.now(),
+        };
+        this.renderOopzStatus(this.oopzState);
+        this.renderOopzMemberPicker();
+      }
+      return null;
+    }
+  }
+
+  async recheckOopz() {
+    const api = this.configManager.apiService;
+    const button = document.getElementById("btn-widget-oopz-recheck");
+    if (!api || this.oopzRechecking) return;
+    const originalText = button ? button.textContent : "";
+    this.oopzRechecking = true;
+    if (button) {
+      button.disabled = true;
+      button.textContent = "连接中…";
+    }
+    const requestId = ++this.oopzStatusRequestId;
+    try {
+      const status = await api.recheckOopz();
+      if (requestId === this.oopzStatusRequestId) {
+        this.oopzState = status;
+        this.renderOopzStatus(status);
+        this.renderOopzMemberPicker();
+      }
+    } catch (error) {
+      if (requestId === this.oopzStatusRequestId) {
+        this.oopzState = {
+          source: "oopz-local",
+          state: "error",
+          connected: false,
+          voice: false,
+          members: [],
+          lastError: "重新连接失败，请确认配置服务正在运行。",
+          updatedAt: Date.now(),
+        };
+        this.renderOopzStatus(this.oopzState);
+        this.renderOopzMemberPicker();
+      }
+    } finally {
+      this.oopzRechecking = false;
+      if (button) {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+  }
+
+  renderOopzStatus(status) {
+    const runtime = document.getElementById("widget-oopz-runtime");
+    if (!runtime) return;
+    const startHeight = runtime.hidden
+      ? 0
+      : runtime.getBoundingClientRect().height;
+    try {
+      this.applyOopzStatus(runtime, status);
+    } finally {
+      animateRuntimeHeight(runtime, startHeight);
+    }
+  }
+
+  applyOopzStatus(runtime, status) {
+    const data = status && typeof status === "object" ? status : {};
+    const state = data.state || "stopped";
+    const connected = data.connected === true || state === "connected";
+    const voice = connected && data.voice === true;
+    const members =
+      voice && Array.isArray(data.members) ? data.members : [];
+    const enabled = !!(this.widgets.oopz && this.widgets.oopz.enabled);
+    const linked = !!(
+      this.widgets.statusCards && this.widgets.statusCards.oopzMuteLink
+    );
+    const shouldShow = enabled || linked;
+    const icon = document.getElementById("widget-oopz-runtime-icon");
+    const text = document.getElementById("widget-oopz-runtime-text");
+    const detail = document.getElementById("widget-oopz-runtime-detail");
+    const retry = document.getElementById("btn-widget-oopz-recheck");
+    const guide = document.getElementById("widget-oopz-runtime-guide");
+    const desc = document.getElementById("widget-oopz-runtime-desc");
+
+    const setStatus = (className, glyph, heading, detailText) => {
+      runtime.classList.remove("is-ok", "is-warning", "is-info");
+      if (className) runtime.classList.add(className);
+      if (icon) icon.textContent = glyph;
+      if (text) text.textContent = heading;
+      if (detail) {
+        detail.textContent = detailText || "";
+        detail.hidden = !detailText;
+      }
+    };
+
+    runtime.hidden = !shouldShow;
+    if (!shouldShow) return;
+
+    if (connected && voice) {
+      const names = members
+        .slice(0, 6)
+        .map((member) => member.name + (member.muted ? "（闭麦）" : ""))
+        .join("、");
+      setStatus(
+        "is-ok",
+        "\uE73E",
+        `已连接 Oopz · 语音频道 ${members.length} 人`,
+        names
+          ? `当前成员：${names}${members.length > 6 ? " 等" : ""}`
+          : "当前语音频道暂无成员",
+      );
+      if (guide) guide.hidden = true;
+      if (retry) retry.hidden = true;
+      return;
+    }
+
+    if (connected) {
+      setStatus(
+        "is-info",
+        "\uE946",
+        "已连接 Oopz，等待语音频道数据",
+        "请加入语音频道，并在 Oopz 中开启“屏幕覆盖”功能。",
+      );
+      if (guide) guide.hidden = false;
+      if (desc) {
+        desc.textContent =
+          "必须开启 Oopz 的“屏幕覆盖”功能，并让本机 Oopz 账号加入语音频道，才会读取当前频道成员列表；开启后加入频道即可自动显示。";
+      }
+      if (retry) retry.hidden = true;
+      return;
+    }
+
+    if (state === "connecting" || state === "stopped") {
+      setStatus(
+        "is-info",
+        "\uE895",
+        "正在连接 Oopz",
+        "正在检测本机 127.0.0.1:10274 浮层通道。",
+      );
+      if (guide) guide.hidden = true;
+      if (retry) retry.hidden = true;
+      return;
+    }
+
+    setStatus(
+      "is-warning",
+      "\uE7BA",
+      "未检测到 Oopz 本地通道",
+      data.lastError || "请确认 Windows 版 Oopz 客户端正在运行。",
+    );
+    if (guide) guide.hidden = false;
+    if (desc) {
+      desc.textContent =
+        "需要保持 Windows 版 Oopz 客户端运行，在 Oopz 设置中开启“屏幕覆盖”功能，并加入语音频道；本功能不会读取账号凭据。";
+    }
+    if (retry) retry.hidden = false;
+  }
+
   /* ---------------- 同步 ---------------- */
 
   syncFromConfig() {
@@ -2010,7 +2639,31 @@ class WidgetsConfigUI {
     setValue("widget-status-scale", statusCards.scale);
     setValue("widget-status-margin-x", statusCards.marginX);
     setValue("widget-status-margin-y", statusCards.marginY);
+    this.setToggle("toggle-oopz-mute-link", statusCards.oopzMuteLink);
+    this.syncOopzMuteLinkControls();
     this.renderStatusCards();
+
+    const oopz = widgets.oopz;
+    this.setToggle("toggle-widget-oopz", oopz.enabled);
+    setValue("widget-oopz-self-name", oopz.selfName || "");
+    this.setToggle("toggle-widget-oopz-avatar", oopz.showAvatar);
+    setValue("widget-oopz-name-mode", oopz.nameMode);
+    setValue("widget-oopz-inactive-mode", oopz.inactiveMode);
+    this.setToggle("toggle-widget-oopz-idle-hide", oopz.idleHide);
+    setValue("widget-oopz-idle-timeout", oopz.idleTimeout);
+    this.setToggle("toggle-widget-oopz-toast-join", oopz.joinToastEnabled);
+    this.setToggle("toggle-widget-oopz-toast-leave", oopz.leaveToastEnabled);
+    setValue("widget-oopz-toast-anchor", oopz.toastAnchor);
+    setValue("widget-oopz-toast-duration", oopz.toastDuration);
+    setValue("widget-oopz-toast-max", oopz.toastMaxVisible);
+    setValue("widget-oopz-toast-opacity", oopz.toastOpacity);
+    setValue("widget-oopz-opacity", oopz.backgroundOpacity);
+    setValue("widget-oopz-anchor", oopz.anchor);
+    setValue("widget-oopz-scale", oopz.scale);
+    setValue("widget-oopz-margin-x", oopz.marginX);
+    setValue("widget-oopz-margin-y", oopz.marginY);
+    this.syncOopzIdleControls();
+    this.renderOopzMemberPicker();
 
     this.setToggle("toggle-widget-now-playing", np.enabled);
     setValue("widget-np-mode", np.mode);

@@ -306,6 +306,39 @@ class ApiService {
   }
 
   /**
+   * 获取 Oopz 本地语音状态
+   * @returns {Promise<Object>}
+   */
+  async getOopzState() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/oopz/state?t=${Date.now()}`,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * 重新连接 Oopz 本地语音通道
+   * @returns {Promise<Object>}
+   */
+  async recheckOopz() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/oopz/recheck`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
    * 清除当前配置档案与房间的弹幕持久化记录
    * @returns {Promise<{success: boolean, cleared: number}>}
    */
