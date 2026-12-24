@@ -423,6 +423,111 @@
   align-items: flex-end;
 }
 
+/* 弹出后收起：暂停隐藏/出现复用浮出组件的裁剪容器、内容滑入与阴影淡入，而不是淡入淡出。 */
+.np-shell.is-mode-popup {
+  --np-popup-mini-width: calc(440px * var(--scene-scale));
+  --np-popup-mini-height: calc(64px * var(--scene-scale));
+  --np-popup-expanded-width: calc(720px * var(--scene-scale));
+  --np-popup-expanded-height: calc(220px * var(--scene-scale));
+  --np-popup-open-width: var(--np-popup-mini-width);
+  --np-popup-open-height: var(--np-popup-mini-height);
+  --np-popup-micro: calc(8px * var(--scene-scale));
+  --np-popup-duration: 420ms;
+  --np-popup-shadow-y: calc(8px * var(--scene-scale));
+  --np-popup-shadow-blur: calc(22px * var(--scene-scale));
+  --np-popup-shadow-opacity: var(
+    --np-shadow-opacity-mini,
+    var(--widget-shadow-opacity, 0.45)
+  );
+  position: relative;
+  overflow: hidden;
+  width: var(--np-popup-open-width);
+  height: var(--np-popup-open-height);
+  box-shadow: 0 var(--np-popup-shadow-y) var(--np-popup-shadow-blur)
+    rgba(0, 0, 0, var(--np-popup-shadow-opacity));
+  transition:
+    width 460ms cubic-bezier(0.16, 0.84, 0.22, 1),
+    height 460ms cubic-bezier(0.16, 0.84, 0.22, 1),
+    box-shadow 460ms cubic-bezier(0.16, 0.84, 0.22, 1);
+}
+
+.np-shell.is-mode-popup.is-expanded {
+  --np-popup-open-width: var(--np-popup-expanded-width);
+  --np-popup-open-height: var(--np-popup-expanded-height);
+  --np-popup-shadow-y: calc(10px * var(--scene-scale));
+  --np-popup-shadow-blur: calc(26px * var(--scene-scale));
+  --np-popup-shadow-opacity: var(--np-shadow-opacity-expanded, 0.45);
+}
+
+.np-widget[data-flyout-direction="vertical"][data-anchor^="top"]
+  .np-shell.is-mode-popup {
+  --np-popup-shift-y: calc(-1 * var(--np-popup-micro));
+}
+
+.np-widget[data-flyout-direction="vertical"][data-anchor^="bottom"]
+  .np-shell.is-mode-popup {
+  --np-popup-shift-y: var(--np-popup-micro);
+}
+
+.np-widget[data-flyout-direction="horizontal"][data-anchor$="left"]
+  .np-shell.is-mode-popup {
+  --np-popup-shift-x: calc(-1 * var(--np-popup-micro));
+}
+
+.np-widget[data-flyout-direction="horizontal"][data-anchor$="right"]
+  .np-shell.is-mode-popup {
+  --np-popup-shift-x: var(--np-popup-micro);
+}
+
+.np-shell.is-mode-popup.is-pause-hidden {
+  --np-popup-shadow-opacity: 0;
+  opacity: 1;
+  visibility: hidden;
+  height: 0;
+  transition:
+    width var(--np-popup-duration) cubic-bezier(0.16, 0.84, 0.22, 1),
+    height var(--np-popup-duration) cubic-bezier(0.16, 0.84, 0.22, 1),
+    box-shadow var(--np-popup-duration) cubic-bezier(0.16, 0.84, 0.22, 1),
+    visibility 0s linear var(--np-popup-duration);
+}
+
+.np-widget[data-flyout-direction="horizontal"]
+  .np-shell.is-mode-popup.is-pause-hidden {
+  width: 0;
+  height: var(--np-popup-open-height);
+}
+
+.np-shell.is-mode-popup.is-popup-unfolding {
+  transition:
+    width var(--np-popup-duration) cubic-bezier(0.16, 0.84, 0.22, 1),
+    height var(--np-popup-duration) cubic-bezier(0.16, 0.84, 0.22, 1),
+    box-shadow var(--np-popup-duration) cubic-bezier(0.16, 0.84, 0.22, 1);
+}
+
+.np-shell.is-mode-popup .np-surface {
+  position: absolute;
+  box-shadow: none;
+  transition:
+    width 460ms cubic-bezier(0.16, 0.84, 0.22, 1),
+    height 460ms cubic-bezier(0.16, 0.84, 0.22, 1),
+    background-color 460ms cubic-bezier(0.16, 0.84, 0.22, 1),
+    transform var(--np-popup-duration) cubic-bezier(0.16, 0.84, 0.22, 1);
+}
+
+.np-shell.is-mode-popup.is-pause-hidden .np-surface {
+  transform: translate3d(
+    var(--np-popup-shift-x, 0px),
+    var(--np-popup-shift-y, 0px),
+    0
+  );
+}
+
+/* 隐藏状态下先切换为展开尺寸，再解除裁剪，避免直接弹出时先出现迷你条。 */
+.np-shell.is-mode-popup.is-popup-preparing,
+.np-shell.is-mode-popup.is-popup-preparing * {
+  transition: none;
+}
+
 /* 仅弹窗（浮出）：参考 W10 浮出控件，裁剪容器沿角落内侧方向展开，内容滑入后原路撤回。 */
 .np-shell.is-mode-flyout {
   --np-flyout-width: calc(720px * var(--scene-scale));
@@ -537,6 +642,9 @@
 
 .np-widget[data-anchor="top-left"]
   .np-shell.is-mode-flyout
+  .np-surface,
+.np-widget[data-anchor="top-left"]
+  .np-shell.is-mode-popup
   .np-surface {
   top: 0;
   left: 0;
@@ -544,6 +652,9 @@
 
 .np-widget[data-anchor="top-right"]
   .np-shell.is-mode-flyout
+  .np-surface,
+.np-widget[data-anchor="top-right"]
+  .np-shell.is-mode-popup
   .np-surface {
   top: 0;
   right: 0;
@@ -551,6 +662,9 @@
 
 .np-widget[data-anchor="bottom-left"]
   .np-shell.is-mode-flyout
+  .np-surface,
+.np-widget[data-anchor="bottom-left"]
+  .np-shell.is-mode-popup
   .np-surface {
   bottom: 0;
   left: 0;
@@ -558,6 +672,9 @@
 
 .np-widget[data-anchor="bottom-right"]
   .np-shell.is-mode-flyout
+  .np-surface,
+.np-widget[data-anchor="bottom-right"]
+  .np-shell.is-mode-popup
   .np-surface {
   right: 0;
   bottom: 0;
@@ -903,6 +1020,10 @@
 
   .np-shell,
   .np-shell.is-pause-hidden,
+  .np-shell.is-mode-popup,
+  .np-shell.is-mode-popup.is-pause-hidden,
+  .np-shell.is-mode-popup.is-popup-unfolding,
+  .np-shell.is-mode-popup .np-surface,
   .np-shell.is-mode-flyout,
   .np-shell.is-mode-flyout .np-surface,
   .np-shell.is-mode-flyout.is-expanded .np-surface,

@@ -27,7 +27,9 @@
   var NP_MORPH_DURATION_MS = 460;
   var NP_FLYOUT_ANIMATION_MS = 420;
   var NP_FLYOUT_SETTLE_MS = 80;
+  var NP_POPUP_REVEAL_MS = NP_FLYOUT_ANIMATION_MS + NP_FLYOUT_SETTLE_MS;
   var NP_TITLE_RETURN_MS = 520;
+  var NP_SCROLL_START_HOLD_MS = 800;
   var NP_SCROLL_PRESETS = {
     calm: {
       speed: 36,
@@ -86,11 +88,13 @@
     pauseTimer: null,
     pauseStartedAt: 0,
     flyoutRetreatTimer: null,
+    popupUnfoldTimer: null,
     marqueeVersion: 0,
     marqueeMode: null,
     demoExpireTimer: null,
     lastState: null,
     liveState: null,
+    pendingState: null,
     activeTrackId: null,
     activeArtworkUrl: null,
     initialized: false,
@@ -797,6 +801,10 @@
       clearTimeout(np.flyoutRetreatTimer);
       np.flyoutRetreatTimer = null;
     }
+    if (np.popupUnfoldTimer) {
+      clearTimeout(np.popupUnfoldTimer);
+      np.popupUnfoldTimer = null;
+    }
   }
 
   function clearPauseHideTimer() {
@@ -826,7 +834,12 @@
     np.flyoutPhase = "hidden";
     np.pauseHidden = false;
     if (els.npShell) {
-      els.npShell.classList.remove("is-flyout-open", "is-pause-hidden");
+      els.npShell.classList.remove(
+        "is-flyout-open",
+        "is-pause-hidden",
+        "is-popup-preparing",
+        "is-popup-unfolding",
+      );
     }
   }
 
@@ -930,36 +943,31 @@
     var version = np.marqueeVersion;
     var wantsExpanded = mode === "once";
 
-    if (np.expanded !== wantsExpanded) {
-      if (typeof onMeasured === "function") onMeasured(0);
-      return;
-    }
-    if (mode === "once" && np.config.mode === "strip") {
-      if (typeof onMeasured === "function") onMeasured(0);
-      return;
-    }
-    if (mode === "loop" && np.config.mode === "always") return;
-
-    // 等待形态切换过渡、布局与字体稳定后再测量
-    np.marqueeTimer = setTimeout(function () {
-      np.marqueeTimer = null;
-      if (version !== np.marqueeVersion) return;
-      if (els.np.hidden) return;
+    function canStart() {
+      if (version !== np.marqueeVersion) return false;
+      if (els.np.hidden) return false;
       if (np.expanded !== wantsExpanded) {
         if (typeof onMeasured === "function") onMeasured(0);
-        return;
+        return false;
       }
       if (mode === "once" && np.config.mode === "strip") {
         if (typeof onMeasured === "function") onMeasured(0);
-        return;
+        return false;
       }
-      if (mode === "loop" && np.config.mode === "always") return;
+      if (mode === "loop" && np.config.mode === "always") return false;
+      return true;
+    }
 
+    function measureOverflow() {
       var viewportWidth = els.npTitleTrack.parentElement
         ? els.npTitleTrack.parentElement.clientWidth
         : 0;
-      var contentWidth = els.npTitle.scrollWidth;
-      var overflow = contentWidth - viewportWidth;
+      return els.npTitle.scrollWidth - viewportWidth;
+    }
+
+    function startScroll() {
+      if (!canStart()) return;
+      var overflow = measureOverflow();
       if (overflow <= 4) {
         if (typeof onMeasured === "function") onMeasured(0);
         return;
@@ -1008,6 +1016,27 @@
           onMeasured(np.lastMarqueeDuration);
         }
       }
+    }
+
+    if (!canStart()) return;
+
+    // 等待形态切换过渡、布局与字体稳定后再测量
+    np.marqueeTimer = setTimeout(function () {
+      np.marqueeTimer = null;
+      if (!canStart()) return;
+      if (measureOverflow() <= 4) {
+        if (typeof onMeasured === "function") onMeasured(0);
+        return;
+      }
+      if (NP_SCROLL_START_HOLD_MS <= 0) {
+        startScroll();
+        return;
+      }
+      // 长歌名开始滚动前额外停留，短标题不受影响
+      np.marqueeTimer = setTimeout(function () {
+        np.marqueeTimer = null;
+        startScroll();
+      }, NP_SCROLL_START_HOLD_MS);
     }, waitMs);
   }
 
@@ -1042,20 +1071,14 @@
     }, NP_MORPH_DURATION_MS + 80);
   }
 
-  function returnTitleToStart() {
+  function startTitleReturn() {
     var track = els.npTitleTrack;
-    if (!track || prefersReducedMotion()) {
-      startMiniMarquee(60);
-      return;
-    }
+    if (!track || prefersReducedMotion()) return false;
     var isScrolling = track.classList.contains("is-scrolling");
     var distance = parseFloat(
       track.style.getPropertyValue("--np-marquee-distance"),
     );
-    if (!isScrolling || !isFinite(distance) || distance <= 0) {
-      startMiniMarquee(60);
-      return;
-    }
+    if (!isScrolling || !isFinite(distance) || distance <= 0) return false;
 
     var version = np.marqueeVersion;
     track.classList.remove("is-scrolling");
@@ -1079,7 +1102,13 @@
       }
       stopMarquee();
       startMiniMarquee(60);
-    }, NP_TITLE_RETURN_MS + 50);
+    }, Math.max(NP_TITLE_RETURN_MS + 50, NP_MORPH_DURATION_MS + 80));
+    return true;
+  }
+
+  function returnTitleToStart() {
+    if (startTitleReturn()) return;
+    startMiniMarquee(60);
   }
 
   function updatePlaybackState(state) {
@@ -1227,14 +1256,34 @@
       }
       if (np.config.mode !== "popup") return;
       applyExpanded(false, { preserveMarquee: true });
-      scheduleMiniMarqueeAfterCollapse();
+      if (!startTitleReturn()) {
+        scheduleMiniMarqueeAfterCollapse();
+      }
     }, requiredMs);
   }
 
-  function showPopupForTrack(alreadyExpanded) {
+  function showPopupForTrack(alreadyExpanded, fromPauseHidden) {
     if (np.collapseTimer) {
       clearTimeout(np.collapseTimer);
       np.collapseTimer = null;
+    }
+    if (fromPauseHidden) {
+      els.npShell.classList.add("is-popup-preparing");
+      applyExpanded(true);
+      void els.npShell.offsetWidth;
+      els.npShell.classList.remove("is-popup-preparing");
+      els.npShell.classList.add("is-popup-unfolding");
+      if (np.popupUnfoldTimer) clearTimeout(np.popupUnfoldTimer);
+      np.popupUnfoldTimer = setTimeout(function () {
+        np.popupUnfoldTimer = null;
+        els.npShell.classList.remove("is-popup-unfolding");
+      }, NP_POPUP_REVEAL_MS);
+      setPauseHidden(false);
+      startMarquee(function (marqueeDuration) {
+        if (!np.expanded || np.config.mode !== "popup") return;
+        scheduleCollapse(marqueeDuration || 0);
+      }, NP_POPUP_REVEAL_MS);
+      return;
     }
     applyExpanded(true);
     var delay = alreadyExpanded ? 60 : NP_MORPH_DURATION_MS + 80;
@@ -1260,6 +1309,8 @@
         "is-mode-strip",
         "is-flyout-open",
         "is-pause-hidden",
+        "is-popup-preparing",
+        "is-popup-unfolding",
       );
       np.pauseHidden = false;
       applyExpanded(false);
@@ -1292,6 +1343,12 @@
 
     np.flyoutPhase = "hidden";
     els.npShell.classList.remove("is-flyout-open");
+    if (mode === "popup") {
+      els.np.dataset.flyoutDirection =
+        np.config.flyoutDirection === "horizontal"
+          ? "horizontal"
+          : "vertical";
+    }
     els.np.hidden = false;
     els.npShell.classList.toggle("is-pause-hidden", np.pauseHidden);
     if (mode === "always") {
@@ -1365,6 +1422,13 @@
     var isNewTrack = nextState.trackId !== previousTrackId;
     var wasInitialized = np.initialized;
     var playing = nextState.playbackStatus === "Playing";
+    var wasWidgetHidden = !!els.np.hidden || np.pauseHidden;
+    var resumeFromPauseHidden = false;
+    var shouldPopupFromHidden =
+      np.config.mode === "popup" &&
+      playing &&
+      !wasPlaying &&
+      wasWidgetHidden;
     np.lastState = nextState;
     np.initialized = true;
 
@@ -1400,7 +1464,13 @@
       if (playing) {
         clearPauseHideTimer();
         np.pauseStartedAt = 0;
-        if (np.pauseHidden) setPauseHidden(false);
+        if (np.pauseHidden) {
+          if (np.config.mode === "popup") {
+            resumeFromPauseHidden = true;
+          } else {
+            setPauseHidden(false);
+          }
+        }
       } else if (!np.pauseHidden) {
         schedulePauseHide(isNewTrack || wasPlaying || !np.pauseTimer);
       } else {
@@ -1408,9 +1478,12 @@
         np.pauseStartedAt = 0;
       }
     }
-    if (!isNewTrack) return;
+    if (!isNewTrack && !shouldPopupFromHidden) {
+      if (resumeFromPauseHidden) setPauseHidden(false);
+      return;
+    }
 
-    if (np.pauseHidden) {
+    if (np.pauseHidden && !resumeFromPauseHidden) {
       applyExpanded(np.config.mode === "always");
       return;
     }
@@ -1429,16 +1502,21 @@
 
     // popup 模式：首次进入页面只显示收起条，之后换歌才弹出
     if (opts.initial === true || !wasInitialized) {
+      if (resumeFromPauseHidden) setPauseHidden(false);
       applyExpanded(false);
       if (opts.allowMarquee !== false) startMiniMarquee(60);
       return;
     }
 
-    showPopupForTrack(np.expanded);
+    showPopupForTrack(np.expanded, resumeFromPauseHidden);
   }
 
   function handleLiveNowPlaying(state) {
     np.liveState = state;
+    if (!els.np) {
+      np.pendingState = state;
+      return;
+    }
     if (np.demoActive) return;
     applyNowPlayingState(state, { initial: !np.initialized });
   }
@@ -1660,6 +1738,12 @@
       if (np.config.enabled) {
         ensureNowPlayingUpdates();
       }
+    }
+
+    if (np.pendingState) {
+      var pendingState = np.pendingState;
+      np.pendingState = null;
+      handleLiveNowPlaying(pendingState);
     }
   }
 
