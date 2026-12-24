@@ -107,6 +107,7 @@
   function createDefaultTodoWidget() {
     return {
       enabled: false,
+      useGlobal: false,
       title: "今日计划",
       items: [],
       showCompleted: "keep",
@@ -126,6 +127,7 @@
   function createDefaultNowPlayingWidget() {
     return {
       enabled: false,
+      useGlobal: false,
       provider: "system",
       mode: "popup",
       popupDuration: 8,
@@ -153,6 +155,7 @@
   function createDefaultDanmakuWidget() {
     return {
       enabled: false,
+      useGlobal: false,
       provider: "blivechat",
       blivechatUrl: DANMAKU_DEFAULT_URL,
       roomId: "",
@@ -223,6 +226,7 @@
 
   function createDefaultStatusCardsWidget() {
     return {
+      useGlobal: false,
       anchor: "top-right",
       marginX: 20,
       marginY: 20,
@@ -238,6 +242,7 @@
   function createDefaultOopzWidget() {
     return {
       enabled: false,
+      useGlobal: false,
       provider: "oopz",
       selfName: "",
       showAvatar: true,
@@ -264,6 +269,7 @@
     var defaults = createDefaultOopzWidget();
     return {
       enabled: normalizeBoolean(source.enabled, defaults.enabled),
+      useGlobal: normalizeBoolean(source.useGlobal, false),
       provider:
         OOPZ_PROVIDERS.indexOf(source.provider) >= 0
           ? source.provider
@@ -365,6 +371,7 @@
     });
 
     return {
+      useGlobal: normalizeBoolean(source.useGlobal, false),
       anchor: normalizeAnchor(source.anchor, defaults.anchor),
       marginX: Math.round(
         clampNumber(source.marginX, defaults.marginX, 0, 240),
@@ -435,6 +442,7 @@
 
     return {
       enabled: normalizeBoolean(source.enabled, defaults.enabled),
+      useGlobal: normalizeBoolean(source.useGlobal, false),
       title:
         typeof source.title === "string"
           ? source.title.slice(0, 60)
@@ -507,6 +515,7 @@
 
     return {
       enabled: normalizeBoolean(source.enabled, defaults.enabled),
+      useGlobal: normalizeBoolean(source.useGlobal, false),
       provider:
         NOW_PLAYING_PROVIDERS.indexOf(source.provider) >= 0
           ? source.provider
@@ -577,6 +586,7 @@
 
     return {
       enabled: normalizeBoolean(source.enabled, defaults.enabled),
+      useGlobal: normalizeBoolean(source.useGlobal, false),
       provider:
         DANMAKU_PROVIDERS.indexOf(source.provider) >= 0
           ? source.provider
@@ -669,6 +679,88 @@
     };
   }
 
+  function normalizeWidgetById(id, raw) {
+    switch (id) {
+      case "todo":
+        return normalizeTodoWidget(raw);
+      case "nowPlaying":
+        return normalizeNowPlayingWidget(raw);
+      case "danmaku":
+        return normalizeDanmakuWidget(raw);
+      case "statusCards":
+        return normalizeStatusCardsWidget(raw);
+      case "oopz":
+        return normalizeOopzWidget(raw);
+      default:
+        return raw && typeof raw === "object" ? raw : {};
+    }
+  }
+
+  /**
+   * 提取可写入全局设置的组件字段：去掉 useGlobal；带启用开关的组件去掉 enabled。
+   */
+  function stripWidgetForGlobal(id, widget) {
+    var normalized = normalizeWidgetById(id, widget || {});
+    var copy = JSON.parse(JSON.stringify(normalized));
+    delete copy.useGlobal;
+    if (id !== "statusCards") delete copy.enabled;
+    return copy;
+  }
+
+  /**
+   * 归一化全局组件设置：只保留全局层字段，缺失组件使用内置默认值。
+   */
+  function normalizeGlobalWidgets(raw) {
+    var source = raw && typeof raw === "object" ? raw : {};
+    var defaults = createDefaultWidgets();
+    return {
+      todo: stripWidgetForGlobal("todo", source.todo || defaults.todo),
+      nowPlaying: stripWidgetForGlobal(
+        "nowPlaying",
+        source.nowPlaying || defaults.nowPlaying,
+      ),
+      danmaku: stripWidgetForGlobal("danmaku", source.danmaku || defaults.danmaku),
+      statusCards: stripWidgetForGlobal(
+        "statusCards",
+        source.statusCards || defaults.statusCards,
+      ),
+      oopz: stripWidgetForGlobal("oopz", source.oopz || defaults.oopz),
+    };
+  }
+
+  /**
+   * 解析单个组件的生效设置：开启 useGlobal 时使用全局层，并保留档案的启用状态。
+   */
+  function resolveWidget(id, profileWidget, globalWidget) {
+    var profile = normalizeWidgetById(id, profileWidget);
+    if (profile.useGlobal !== true) return profile;
+    var globalPart = normalizeWidgetById(id, globalWidget || {});
+    var merged = JSON.parse(JSON.stringify(globalPart));
+    merged.useGlobal = true;
+    if (id !== "statusCards") merged.enabled = profile.enabled === true;
+    return normalizeWidgetById(id, merged);
+  }
+
+  function resolveWidgets(rawWidgets, rawGlobalWidgets) {
+    var source = rawWidgets && typeof rawWidgets === "object" ? rawWidgets : {};
+    var globalWidgets = normalizeGlobalWidgets(rawGlobalWidgets);
+    return {
+      todo: resolveWidget("todo", source.todo, globalWidgets.todo),
+      nowPlaying: resolveWidget(
+        "nowPlaying",
+        source.nowPlaying,
+        globalWidgets.nowPlaying,
+      ),
+      danmaku: resolveWidget("danmaku", source.danmaku, globalWidgets.danmaku),
+      statusCards: resolveWidget(
+        "statusCards",
+        source.statusCards,
+        globalWidgets.statusCards,
+      ),
+      oopz: resolveWidget("oopz", source.oopz, globalWidgets.oopz),
+    };
+  }
+
   function isWidgetActive(widgets, id) {
     if (id === "statusCards") {
       return (
@@ -740,6 +832,11 @@
     createDefaultStatusCardsWidget: createDefaultStatusCardsWidget,
     createDefaultOopzWidget: createDefaultOopzWidget,
     normalizeWidgets: normalizeWidgets,
+    normalizeWidgetById: normalizeWidgetById,
+    normalizeGlobalWidgets: normalizeGlobalWidgets,
+    resolveWidget: resolveWidget,
+    resolveWidgets: resolveWidgets,
+    stripWidgetForGlobal: stripWidgetForGlobal,
     normalizeTodoWidget: normalizeTodoWidget,
     normalizeNowPlayingWidget: normalizeNowPlayingWidget,
     normalizeDanmakuWidget: normalizeDanmakuWidget,

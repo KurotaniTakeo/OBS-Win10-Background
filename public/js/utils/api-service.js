@@ -33,6 +33,13 @@ class ApiService {
       typeof profileId === "string" && profileId
         ? { profileId, config }
         : config;
+    if (
+      typeof profileId === "string" &&
+      profileId &&
+      options.globalWidgets !== undefined
+    ) {
+      payload.globalWidgets = options.globalWidgets;
+    }
     const response = await fetch(`${this.apiBaseUrl}/config`, {
       method: "POST",
       headers: {

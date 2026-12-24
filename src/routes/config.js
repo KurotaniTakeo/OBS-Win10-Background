@@ -6,6 +6,7 @@
 const widgetEvents = require("../widgets/events");
 const {
   getCurrentConfig,
+  getEffectiveConfig,
   getCurrentProfileId,
   saveCurrentConfig,
   saveProfileConfig,
@@ -32,7 +33,7 @@ function notifyConfigUpdated(payload) {
   widgetEvents.broadcastConfigUpdated(payload);
   if (!configChangeListener) return;
   try {
-    configChangeListener(getCurrentConfig(), payload || {});
+    configChangeListener(getEffectiveConfig(), payload || {});
   } catch (error) {
     log.error("同步数据源配置失败", error);
   }
@@ -148,7 +149,11 @@ async function handleSaveConfig(req, res) {
       typeof payload.config === "object" &&
       !Array.isArray(payload.config)
     ) {
-      saveProfileConfig(payload.profileId, payload.config);
+      saveProfileConfig(
+        payload.profileId,
+        payload.config,
+        payload.globalWidgets,
+      );
       savedProfileId = payload.profileId;
     } else {
       saveCurrentConfig(payload);

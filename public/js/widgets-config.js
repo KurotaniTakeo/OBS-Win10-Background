@@ -2,6 +2,13 @@
  * 配置页：小组件（Todolist / Now Playing）
  */
 const RUNTIME_HEIGHT_FALLBACK_MS = 400;
+const WIDGET_GLOBAL_CONTROLS = [
+  { id: "todo", key: "todo", label: "待办清单" },
+  { id: "nowPlaying", key: "now-playing", label: "正在播放" },
+  { id: "danmaku", key: "danmaku", label: "直播弹幕" },
+  { id: "oopz", key: "oopz", label: "语音面板" },
+  { id: "statusCards", key: "status-cards", label: "状态卡片" },
+];
 
 function prefersReducedMotionForHeight() {
   try {
@@ -91,6 +98,7 @@ class WidgetsConfigUI {
   init() {
     if (this.bound) return;
     this.bound = true;
+    this.bindWidgetGlobalControls();
     this.bindTodoControls();
     this.bindStatusCardsControls();
     this.bindNowPlayingControls();
@@ -160,6 +168,69 @@ class WidgetsConfigUI {
     input.checked = !!checked;
     const label = input.closest(".w10-checkbox");
     if (label) label.classList.toggle("w10-checkbox--checked", !!checked);
+  }
+
+  /* ---------------- 全局设置共用控制 ---------------- */
+
+  bindWidgetGlobalControls() {
+    WIDGET_GLOBAL_CONTROLS.forEach(({ id, key, label }) => {
+      const toggle = document.getElementById(
+        `toggle-widget-${key}-use-global`,
+      );
+      if (toggle) {
+        toggle.addEventListener("click", (event) => {
+          event.preventDefault();
+          const next = !this.configManager.getWidgetUseGlobal(id);
+          this.configManager.setWidgetUseGlobal(id, next);
+          this.syncFromConfig();
+          this.commit();
+        });
+      }
+
+      const toGlobal = document.getElementById(`btn-widget-${key}-to-global`);
+      if (toGlobal) {
+        toGlobal.addEventListener("click", async () => {
+          if (this.configManager.getWidgetUseGlobal(id)) return;
+          const confirmed = await DialogManager.showConfirmDialog({
+            anchor: toGlobal,
+            title: "作用为全局配置",
+            message: `确定将当前配置的「${label}」设置作用为全局配置吗？`,
+            detail:
+              "将覆盖全局设置；开启“使用全局设置”的其他配置会同步应用该设置。",
+            confirmText: "确认作用",
+            cancelText: "取消",
+            themeColor: this.configManager.config.themeColor,
+          });
+          if (!confirmed) return;
+          this.configManager.applyCurrentWidgetToGlobal(id);
+          this.syncFromConfig();
+          this.commit();
+        });
+      }
+
+      const fromGlobal = document.getElementById(
+        `btn-widget-${key}-from-global`,
+      );
+      if (fromGlobal) {
+        fromGlobal.addEventListener("click", async () => {
+          if (!this.configManager.getWidgetUseGlobal(id)) return;
+          const confirmed = await DialogManager.showConfirmDialog({
+            anchor: fromGlobal,
+            title: "保存为当前配置的独立配置",
+            message: `确定将全局的「${label}」设置保存为当前配置的独立配置吗？`,
+            detail:
+              "将覆盖当前配置中该组件原本保存的独立配置；全局设置和“使用全局设置”开关保持不变。",
+            confirmText: "确认保存",
+            cancelText: "取消",
+            themeColor: this.configManager.config.themeColor,
+          });
+          if (!confirmed) return;
+          this.configManager.applyGlobalWidgetToProfile(id);
+          this.syncFromConfig();
+          this.commit();
+        });
+      }
+    });
   }
 
   /* ---------------- Todolist ---------------- */
@@ -2658,6 +2729,20 @@ class WidgetsConfigUI {
     setValue("widget-dm-margin-x", danmaku.marginX);
     setValue("widget-dm-margin-y", danmaku.marginY);
     this.syncClearHistoryButton();
+    this.syncWidgetGlobalControls(widgets);
     this.renderOverlapNotices();
+  }
+
+  syncWidgetGlobalControls(widgets) {
+    WIDGET_GLOBAL_CONTROLS.forEach(({ id, key }) => {
+      const useGlobal = !!(widgets[id] && widgets[id].useGlobal === true);
+      this.setToggle(`toggle-widget-${key}-use-global`, useGlobal);
+      const toGlobal = document.getElementById(`btn-widget-${key}-to-global`);
+      if (toGlobal) toGlobal.disabled = useGlobal;
+      const fromGlobal = document.getElementById(
+        `btn-widget-${key}-from-global`,
+      );
+      if (fromGlobal) fromGlobal.disabled = !useGlobal;
+    });
   }
 }

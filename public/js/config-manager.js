@@ -60,6 +60,10 @@ class ConfigManager {
       },
       widgets: WidgetUtils.createDefaultWidgets(),
     };
+    this.profileWidgets = WidgetUtils.normalizeWidgets(
+      this.defaultConfig.widgets,
+    );
+    this.globalWidgets = WidgetUtils.normalizeGlobalWidgets(undefined);
     this.init();
   }
 
@@ -137,7 +141,13 @@ class ConfigManager {
   }
 
   normalizeConfig(loadedConfig) {
-    const config = { ...this.defaultConfig, ...(loadedConfig || {}) };
+    const loaded =
+      loadedConfig && typeof loadedConfig === "object"
+        ? { ...loadedConfig }
+        : {};
+    const rawGlobalWidgets = loaded.globalWidgets;
+    delete loaded.globalWidgets;
+    const config = { ...this.defaultConfig, ...loaded };
     const visibilitySource =
       loadedConfig && loadedConfig.titleBarButtonVisibility
         ? loadedConfig
@@ -166,8 +176,105 @@ class ConfigManager {
       navActive >= 0
         ? navActive
         : -1;
-    config.widgets = WidgetUtils.normalizeWidgets(config.widgets);
+    const rawProfileWidgets =
+      loadedConfig &&
+      Object.prototype.hasOwnProperty.call(loadedConfig, "widgets")
+        ? loadedConfig.widgets
+        : this.defaultConfig.widgets;
+    this.profileWidgets = WidgetUtils.normalizeWidgets(rawProfileWidgets);
+    this.globalWidgets = WidgetUtils.normalizeGlobalWidgets(rawGlobalWidgets);
+    config.widgets = WidgetUtils.resolveWidgets(
+      this.profileWidgets,
+      this.globalWidgets,
+    );
     return config;
+  }
+
+  /**
+   * 将当前生效的组件设置按 useGlobal 拆分回档案私有层与全局层。
+   * 开启全局的组件：编辑只更新全局层，档案原有私有设置保持不变（仅同步启用开关）。
+   */
+  syncWidgetLayersFromEffective() {
+    const effective = WidgetUtils.normalizeWidgets(
+      this.config && this.config.widgets,
+    );
+    this.config.widgets = effective;
+    const profile = WidgetUtils.normalizeWidgets(this.profileWidgets || {});
+    const global = WidgetUtils.normalizeGlobalWidgets(this.globalWidgets);
+
+    WidgetUtils.WIDGET_IDS.forEach((id) => {
+      const eff = effective[id];
+      if (eff.useGlobal === true) {
+        global[id] = WidgetUtils.stripWidgetForGlobal(id, eff);
+        const stored = profile[id];
+        stored.useGlobal = true;
+        if (id !== "statusCards") stored.enabled = eff.enabled === true;
+        profile[id] = stored;
+      } else {
+        profile[id] = WidgetUtils.normalizeWidgetById(id, {
+          ...eff,
+          useGlobal: false,
+        });
+      }
+    });
+
+    this.profileWidgets = profile;
+    this.globalWidgets = WidgetUtils.normalizeGlobalWidgets(global);
+  }
+
+  getWidgetUseGlobal(id) {
+    return !!(
+      this.config &&
+      this.config.widgets &&
+      this.config.widgets[id] &&
+      this.config.widgets[id].useGlobal
+    );
+  }
+
+  setWidgetUseGlobal(id, useGlobal) {
+    if (WidgetUtils.WIDGET_IDS.indexOf(id) < 0) return;
+    this.syncWidgetLayersFromEffective();
+    const next = !!useGlobal;
+    const profileWidget = this.profileWidgets[id];
+    profileWidget.useGlobal = next;
+    this.profileWidgets[id] = profileWidget;
+    if (next) {
+      this.config.widgets[id] = WidgetUtils.resolveWidget(
+        id,
+        profileWidget,
+        this.globalWidgets[id],
+      );
+    } else {
+      this.config.widgets[id] = WidgetUtils.normalizeWidgetById(id, {
+        ...profileWidget,
+        useGlobal: false,
+      });
+    }
+  }
+
+  applyCurrentWidgetToGlobal(id) {
+    if (WidgetUtils.WIDGET_IDS.indexOf(id) < 0) return;
+    this.syncWidgetLayersFromEffective();
+    const effective = this.config.widgets[id];
+    this.globalWidgets[id] = WidgetUtils.stripWidgetForGlobal(id, effective);
+  }
+
+  applyGlobalWidgetToProfile(id) {
+    if (WidgetUtils.WIDGET_IDS.indexOf(id) < 0) return;
+    this.syncWidgetLayersFromEffective();
+    const effective = this.config.widgets[id];
+    this.profileWidgets[id] = WidgetUtils.normalizeWidgetById(id, {
+      ...effective,
+      useGlobal: true,
+    });
+  }
+
+  buildConfigSavePayload() {
+    this.syncWidgetLayersFromEffective();
+    const config = JSON.parse(JSON.stringify(this.config || {}));
+    config.widgets = JSON.parse(JSON.stringify(this.profileWidgets));
+    const globalWidgets = JSON.parse(JSON.stringify(this.globalWidgets));
+    return { config, globalWidgets };
   }
 
   async loadConfig() {
@@ -195,14 +302,17 @@ class ConfigManager {
 
     const revision = this.editRevision;
     const profileId = this.currentProfileId || "default";
-    const configToSave = JSON.parse(JSON.stringify(this.config || {}));
+    const { config: configToSave, globalWidgets } =
+      this.buildConfigSavePayload();
     const { showNotification = true } = options;
 
     this.saveStatus = "saving";
 
     const run = async () => {
       try {
-        await this.apiService.saveConfig(configToSave, profileId);
+        await this.apiService.saveConfig(configToSave, profileId, {
+          globalWidgets,
+        });
         this.lastSavedAt = new Date();
         if (revision === this.editRevision) {
           this.savedRevision = revision;
@@ -285,9 +395,11 @@ class ConfigManager {
     clearTimeout(this.pendingSaveTimer);
     this.pendingSaveTimer = null;
     try {
-      const configToSave = JSON.parse(JSON.stringify(this.config || {}));
+      const { config: configToSave, globalWidgets } =
+        this.buildConfigSavePayload();
       this.apiService
         .saveConfig(configToSave, this.currentProfileId || "default", {
+          globalWidgets,
           keepalive: true,
         })
         .catch(() => {});

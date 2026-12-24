@@ -338,6 +338,19 @@
                         </div>
                         <div class="config-hint">手动维护的计划清单。</div>
                     </div>
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>使用全局设置</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-todo-use-global" aria-pressed="false" aria-label="使用全局设置"></button>
+                            </div>
+                        </div>
+                        <div class="profile-actions">
+                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-todo-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
+                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-todo-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
+                        </div>
+                        <div class="config-hint">开启后，除启用开关外的设置由全局设置提供，修改会作用于全局；关闭后恢复当前配置自己的设置。</div>
+                    </div>
                 </div>
 
                 <div class="config-section-group" data-collapse-key="todo-content">
@@ -491,6 +504,19 @@
                                 <div class="config-hint">安装后会自动检测并恢复。</div>
                             </div>
                         </div>
+                    </div>
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>使用全局设置</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-now-playing-use-global" aria-pressed="false" aria-label="使用全局设置"></button>
+                            </div>
+                        </div>
+                        <div class="profile-actions">
+                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-now-playing-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
+                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-now-playing-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
+                        </div>
+                        <div class="config-hint">开启后，除启用开关外的设置由全局设置提供，修改会作用于全局；关闭后恢复当前配置自己的设置。</div>
                     </div>
                 </div>
 
@@ -661,6 +687,19 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>使用全局设置</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-danmaku-use-global" aria-pressed="false" aria-label="使用全局设置"></button>
+                            </div>
+                        </div>
+                        <div class="profile-actions">
+                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-danmaku-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
+                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-danmaku-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
+                        </div>
+                        <div class="config-hint">开启后，除启用开关外的设置由全局设置提供，修改会作用于全局；关闭后恢复当前配置自己的设置。</div>
                     </div>
                 </div>
 
@@ -879,6 +918,19 @@
                                 <p class="np-runtime-desc" id="widget-oopz-runtime-desc"></p>
                             </div>
                         </div>
+                    </div>
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>使用全局设置</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-oopz-use-global" aria-pressed="false" aria-label="使用全局设置"></button>
+                            </div>
+                        </div>
+                        <div class="profile-actions">
+                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-oopz-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
+                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-oopz-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
+                        </div>
+                        <div class="config-hint">开启后，除启用开关外的设置由全局设置提供，修改会作用于全局；关闭后恢复当前配置自己的设置。</div>
                     </div>
                 </div>
 
@@ -1104,6 +1156,22 @@
             <div class="config-page" id="page-widget-status-cards">
                 <h2 class="config-page-title">状态卡片</h2>
                 <div class="widget-overlap-notice" id="widget-overlap-status-cards" role="status" hidden></div>
+
+                <div class="config-section-group">
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>使用全局设置</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-status-cards-use-global" aria-pressed="false" aria-label="使用全局设置"></button>
+                            </div>
+                        </div>
+                        <div class="profile-actions">
+                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-status-cards-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
+                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-status-cards-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
+                        </div>
+                        <div class="config-hint">开启后，状态卡片的全部设置由全局设置提供，修改会作用于全局；关闭后恢复当前配置自己的设置。</div>
+                    </div>
+                </div>
 
                 <div class="config-section-group" data-collapse-key="status-cards-content">
                     <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-status-cards-content">

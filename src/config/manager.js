@@ -6,6 +6,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const WidgetUtils = require("../../public/js/utils/widget-utils");
 const { createLogger } = require("../utils/logger");
 
 const log = createLogger("config");
@@ -189,6 +190,19 @@ function readDefaultConfig() {
   };
 }
 
+function buildDefaultGlobalWidgets() {
+  const defaultConfig = readDefaultConfig();
+  return WidgetUtils.normalizeGlobalWidgets(defaultConfig.widgets);
+}
+
+function attachGlobalWidgets(data, config) {
+  const globalWidgets = WidgetUtils.normalizeGlobalWidgets(
+    data && data.globalWidgets,
+  );
+  const result = { ...config, globalWidgets };
+  return result;
+}
+
 /**
  * 读取用户配置
  * @returns {Object} 用户配置对象（包含currentProfile和profiles）
@@ -240,6 +254,7 @@ function readConfig() {
             config: profileConfig,
           },
         },
+        globalWidgets: buildDefaultGlobalWidgets(),
         _comment: "配置文件支持多个配置切换。默认配置不可删除和修改名称。",
       };
       saveConfig(newData);
@@ -249,6 +264,11 @@ function readConfig() {
     // 确保存在全局 isFirstLaunch
     if (data.isFirstLaunch === undefined) {
       data.isFirstLaunch = true;
+    }
+
+    // 兼容旧配置：补齐顶层全局小组件设置
+    if (!isPlainObject(data.globalWidgets)) {
+      data.globalWidgets = buildDefaultGlobalWidgets();
     }
 
     return data;
@@ -265,6 +285,7 @@ function readConfig() {
         config: defaultConfigData,
       },
     },
+    globalWidgets: buildDefaultGlobalWidgets(),
     _comment: "配置文件支持多个配置切换。默认配置不可删除和修改名称。",
   };
   return newData;
@@ -342,14 +363,27 @@ function getCurrentConfig() {
   config.isFirstLaunch =
     data.isFirstLaunch !== undefined ? data.isFirstLaunch : true;
 
+  return attachGlobalWidgets(data, config);
+}
+
+/**
+ * 获取当前档案解析后的生效配置（小组件已按 useGlobal 合并全局设置）
+ * @returns {Object}
+ */
+function getEffectiveConfig() {
+  const config = getCurrentConfig();
+  const globalWidgets = config.globalWidgets;
+  config.widgets = WidgetUtils.resolveWidgets(config.widgets, globalWidgets);
+  delete config.globalWidgets;
   return config;
 }
 
 /**
  * 保存当前激活配置的更改
  * @param {Object} newConfig - 新的配置对象
+ * @param {Object} [globalWidgets] - 顶层全局小组件设置
  */
-function saveProfileConfig(profileId, newConfig) {
+function saveProfileConfig(profileId, newConfig, globalWidgets) {
   if (typeof profileId !== "string" || !profileId) {
     throw new Error("缺少配置 ID");
   }
@@ -362,12 +396,29 @@ function saveProfileConfig(profileId, newConfig) {
     throw new Error(`配置 "${profileId}" 不存在`);
   }
 
-  // 提取全局配置项
-  const { isFirstLaunch, ...profileConfig } = newConfig;
+  // 提取全局配置项，避免写入单个档案的 config
+  const {
+    isFirstLaunch,
+    globalWidgets: embeddedGlobalWidgets,
+    ...profileConfig
+  } = newConfig;
+  const incomingGlobalWidgets =
+    globalWidgets !== undefined ? globalWidgets : embeddedGlobalWidgets;
 
   // 保存全局配置
   if (isFirstLaunch !== undefined) {
     data.isFirstLaunch = isFirstLaunch;
+  }
+  if (incomingGlobalWidgets !== undefined) {
+    if (!isPlainObject(incomingGlobalWidgets)) {
+      throw new Error("全局小组件设置格式不正确");
+    }
+    data.globalWidgets = WidgetUtils.normalizeGlobalWidgets(
+      incomingGlobalWidgets,
+    );
+  }
+  if (!isPlainObject(data.globalWidgets)) {
+    data.globalWidgets = buildDefaultGlobalWidgets();
   }
 
   // 保存配置项（不包含全局配置）
@@ -423,7 +474,7 @@ function switchProfile(profileId) {
   const config = { ...data.profiles[profileId].config };
   config.isFirstLaunch =
     data.isFirstLaunch !== undefined ? data.isFirstLaunch : true;
-  return config;
+  return attachGlobalWidgets(data, config);
 }
 
 /**
@@ -440,7 +491,7 @@ function createProfile(name) {
 
   // 使用默认配置作为新配置的模板（不包含全局配置项）
   const defaultConfigData = readDefaultConfig();
-  const { isFirstLaunch, ...profileConfig } = defaultConfigData;
+  const { isFirstLaunch, globalWidgets, ...profileConfig } = defaultConfigData;
 
   data.profiles = data.profiles || {};
   data.profiles[id] = {
@@ -508,7 +559,11 @@ function duplicateProfile(profileId) {
   const newName = `${baseName}${suffix}`;
 
   // 复制配置时不包含全局配置项（如果存在）
-  const { isFirstLaunch, ...profileConfig } = sourceProfile.config;
+  const {
+    isFirstLaunch,
+    globalWidgets,
+    ...profileConfig
+  } = sourceProfile.config;
 
   data.profiles[newId] = {
     name: newName,
@@ -555,7 +610,7 @@ function deleteProfile(profileId) {
  */
 function resetConfig() {
   const defaultConfig = readDefaultConfig();
-  const { isFirstLaunch, ...profileConfig } = defaultConfig;
+  const { isFirstLaunch, globalWidgets, ...profileConfig } = defaultConfig;
 
   const data = {
     isFirstLaunch: isFirstLaunch !== undefined ? isFirstLaunch : true,
@@ -567,10 +622,11 @@ function resetConfig() {
         config: profileConfig,
       },
     },
+    globalWidgets: buildDefaultGlobalWidgets(),
     _comment: "配置文件支持多个配置切换。默认配置不可删除和修改名称。",
   };
   saveConfig(data);
-  return defaultConfig;
+  return attachGlobalWidgets(data, defaultConfig);
 }
 
 /**
@@ -595,6 +651,7 @@ module.exports = {
   readConfig,
   saveConfig,
   getCurrentConfig,
+  getEffectiveConfig,
   getCurrentProfileId,
   saveCurrentConfig,
   saveProfileConfig,

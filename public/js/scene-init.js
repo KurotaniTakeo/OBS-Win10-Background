@@ -62,7 +62,19 @@
       navActive >= 0
         ? navActive
         : -1;
-    merged.widgets = WidgetUtils.normalizeWidgets(merged.widgets);
+    if (
+      loaded &&
+      loaded.globalWidgets &&
+      typeof loaded.globalWidgets === "object"
+    ) {
+      merged.widgets = WidgetUtils.resolveWidgets(
+        loaded.widgets,
+        loaded.globalWidgets,
+      );
+      delete merged.globalWidgets;
+    } else {
+      merged.widgets = WidgetUtils.normalizeWidgets(merged.widgets);
+    }
     return merged;
   }
 

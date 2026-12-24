@@ -11,7 +11,7 @@ const { spawn } = require("child_process");
 const {
   ensureConfigDir,
   getConfigDir,
-  getCurrentConfig,
+  getEffectiveConfig,
   getCurrentProfileId,
 } = require("./config/manager");
 const { handleVersionRequest } = require("./routes/version");
@@ -159,7 +159,7 @@ setConfigChangeListener((config) => {
   widgetEvents.broadcastDanmakuHistory(danmakuHistory.getSnapshot());
 });
 try {
-  const initialConfig = getCurrentConfig();
+  const initialConfig = getEffectiveConfig();
   providerManager.syncConfig(initialConfig);
   danmakuHistory.syncConfig(initialConfig);
   oopzVoice.setConfig(initialConfig);
