@@ -16,7 +16,9 @@
 
 ## 关于项目
 
-一个为 OBS Studio 设计的直播间背景模板，复刻 Windows 10 时期的 Fluent Design 风格 UI，通过内置的配置页面支持外观自定义。
+一个为 OBS Studio 设计的直播间背景模板，仿制 Windows 10 时期的 Fluent Design 风格 UI，通过内置的配置页面支持外观自定义。
+
+> **非官方声明：** 本项目是独立的非官方项目，与 Microsoft Corporation 及其关联公司、OBS Project 均无关联，未获其认可、赞助或支持。“Windows”“Microsoft”“WinUI”“Segoe”“OBS”等名称、标识与品牌归各自权利人所有。界面风格为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产。
 
 > **注：** 本项目的绝大部分内容由 AI 协助开发
 
@@ -142,6 +144,17 @@ A: 用户配置保存在 `configs/config.json`，默认配置在 `configs/config
 **Q: 如何恢复默认配置？**
 
 A: 在配置页面的「关于」标签页中点击「恢复默认配置」。
+
+## 致谢与许可
+
+感谢所有让本项目得以实现的开放源代码项目、工具与服务。配置页的「关于 → 致谢与许可」中提供了摘要与完整许可弹窗，完整说明见 [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md)。
+
+- 随应用分发：`adm-zip`（MIT）、`ws`（MIT）、Node.js 运行环境（MIT，Windows 便携版随附 `node.exe` 与许可文件）
+- 可选外部工具与服务：`nowplaying-cli`（GPL-3.0，macOS 独立命令行工具）、`blivechat`（MIT，可选外部弹幕服务），均未随本项目分发
+- Windows / Microsoft：本项目为独立非官方项目，与 Microsoft Corporation 及 Windows 品牌无关联，未获其认可或支持；界面为独立仿制，不包含其源代码或字体文件
+- Oopz：非官方集成，与 Oopz 官方无关联，未获官方认可或支持
+- OBS Studio：独立的开源运行宿主（GPL-2.0），与 OBS Project 无关联，不包含在本项目中
+- Segoe MDL2 Assets：Microsoft 提供的 Windows 内置字体，本项目不随附或再分发
 
 ## 联系方式
 

@@ -523,6 +523,13 @@ class EventBinder {
       });
     }
 
+    const noticesBtn = document.getElementById("btn-third-party-notices");
+    if (noticesBtn) {
+      noticesBtn.addEventListener("click", () => {
+        DialogManager.showThirdPartyNoticesModal();
+      });
+    }
+
     const checkUpdateBtn = document.getElementById("btn-check-update");
     if (checkUpdateBtn) {
       checkUpdateBtn.addEventListener("click", () => {

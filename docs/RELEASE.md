@@ -43,7 +43,7 @@ npm run check:version
 
    - 校验 Tag 必须位于 `main` 历史中；
    - 运行版本一致性检查；
-   - 构建 Windows 便携包 `OBS-Win10-Background-vX.Y.Z-win-x64.zip`；
+   - 构建 Windows 便携包 `OBS-Win10-Background-vX.Y.Z-win-x64.zip`，其中包含 `docs/THIRD_PARTY_NOTICES.md` 与 `licenses/Node.js-LICENSE.txt`；
    - 生成 `SHA256SUMS.txt` 并创建 GitHub Release。
 
 6. 发布完成后把 `main` 同步回 `dev`，避免开发分支继续显示旧版本：

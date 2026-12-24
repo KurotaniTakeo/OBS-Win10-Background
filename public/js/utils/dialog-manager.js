@@ -245,7 +245,7 @@ class DialogManager {
       "- **侧栏设置**：侧栏背景色、侧栏光晕、顶部 Logo、导航栏图标、底部图标",
       "- **标题栏设置**：显示/隐藏、窗口标题、独立字体与字号、标题栏按钮开关",
       "- **实时预览**：右侧预览卡片可切换透明/黑色/绿幕/浅色背景，也可放大预览",
-      "- **关于**：版本信息、使用说明、更新说明、检测更新、恢复默认配置",
+      "- **关于**：版本信息、致谢与第三方许可、使用说明、更新说明、检测更新、恢复默认配置",
       "",
       "## 配置管理",
       "",
@@ -323,6 +323,32 @@ class DialogManager {
     ].join("\n");
   }
 
+  static getDefaultThirdPartyNoticesContent() {
+    return [
+      "# 第三方软件与许可",
+      "",
+      "未读取到完整的第三方许可文件，以下为摘要；完整内容请查看仓库中的 `docs/THIRD_PARTY_NOTICES.md`。",
+      "",
+      "## 随应用分发",
+      "",
+      "- `adm-zip`：MIT，用于解压应用更新包",
+      "- `ws`：MIT，用于连接本机 Oopz 浮层与 blivechat 弹幕服务",
+      "- Node.js：MIT，配置服务运行环境；Windows 便携版随附 `node.exe`，其完整许可与第三方组件声明见包内 `licenses/Node.js-LICENSE.txt`",
+      "",
+      "## 可选外部工具与服务（未随本项目分发）",
+      "",
+      "- [nowplaying-cli](https://github.com/kirtan-shah/nowplaying-cli)：GPL-3.0，macOS 上通过命令行调用的独立工具",
+      "- [blivechat](https://github.com/xfgryujk/blivechat)：MIT，可选的外部弹幕服务",
+      "",
+      "## 第三方服务与商标",
+      "",
+      "- Windows / Microsoft：本项目是独立的非官方项目，与 Microsoft Corporation 及 Windows 品牌无关联，未获 Microsoft 认可或支持；Windows、WinUI、Segoe 等名称与标识归 Microsoft Corporation 或其关联公司所有。界面风格为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产。",
+      "- Oopz：语音面板由本项目自行实现，与 Oopz 官方无关联，未获官方认可或支持；Oopz 名称及相关标识归其权利人所有。",
+      "- OBS Studio：独立的开源运行宿主（GPL-2.0），本项目与 OBS Project 无关联，未获其认可或支持，也不包含其代码或二进制文件。",
+      "- Segoe MDL2 Assets：Windows 内置图标字体，由 Microsoft 提供并受其自身许可约束，本项目不随附或再分发字体文件。",
+    ].join("\n");
+  }
+
   static async loadDocContent(path, fallbackContent) {
     try {
       const response = await fetch(path);
@@ -387,6 +413,32 @@ class DialogManager {
       title: "更新说明",
       maxWidth: "700px",
       maxHeight: "70vh",
+    });
+
+    bodyDiv.innerHTML = htmlContent;
+
+    const closeBtn = document.createElement("button");
+    closeBtn.className =
+      "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+    closeBtn.textContent = "关闭";
+    closeBtn.addEventListener("click", () => {
+      DialogManager.closeModal(modal);
+    });
+
+    footerDiv.appendChild(closeBtn);
+  }
+
+  static async showThirdPartyNoticesModal() {
+    const noticesContent = await DialogManager.loadDocContent(
+      "/docs/THIRD_PARTY_NOTICES.md",
+      DialogManager.getDefaultThirdPartyNoticesContent(),
+    );
+    const htmlContent = DialogManager.markdownToHtml(noticesContent);
+
+    const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
+      title: "第三方软件与许可",
+      maxWidth: "760px",
+      maxHeight: "78vh",
     });
 
     bodyDiv.innerHTML = htmlContent;

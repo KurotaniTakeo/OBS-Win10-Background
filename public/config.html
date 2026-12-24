@@ -905,6 +905,7 @@
                             </div>
                         </div>
                         <div class="config-hint">读取当前语音频道成员；需在 Oopz 中开启“屏幕覆盖”。</div>
+                        <div class="config-hint">语音面板由本项目自行实现，与 Oopz 官方无关联，未获官方认可或支持；Oopz 名称及相关标识归其权利人所有。</div>
                         <div class="np-runtime" id="widget-oopz-runtime" hidden>
                             <div class="np-runtime-status">
                                 <span class="np-runtime-icon" id="widget-oopz-runtime-icon" aria-hidden="true">&#xE946;</span>
@@ -1245,7 +1246,7 @@
                                 <h3>OBS Windows 10 Background</h3>
                                 <span class="about-version-badge">v<span id="app-version">—</span></span>
                             </div>
-                            <p class="about-desc">复刻 Windows 10 时期 WinUI 风格的直播背景模板，可通过配置页调整主题色、侧栏、标题栏与图标等内容。</p>
+                            <p class="about-desc">仿制 Windows 10 时期 WinUI 风格的直播背景模板，可通过配置页调整主题色、侧栏、标题栏与图标等内容。本项目是独立的非官方项目，与 Microsoft Corporation 及 Windows 品牌无关联，未获 Microsoft 认可或支持。</p>
                             <div class="about-meta">
                                 <span class="about-meta-item"><span class="btn-icon" aria-hidden="true">&#xE7F8;</span>Windows 10 Fluent Design</span>
                                 <span class="about-meta-item"><span class="btn-icon" aria-hidden="true">&#xE774;</span>OBS 浏览器源</span>
@@ -1287,6 +1288,74 @@
                     </div>
 
                     <div class="config-section-group">
+                        <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE735;</span><span>致谢与许可</span></div>
+
+                        <div class="config-section">
+                            <p class="about-desc">感谢以下开源项目、工具与服务，以及所有参与测试和反馈的用户。正是这些帮助让本项目的播放信息、弹幕、语音面板与自动更新等功能得以实现。</p>
+                        </div>
+
+                        <div class="config-section">
+                            <h3 class="about-property-title">随应用分发</h3>
+                            <ul class="about-property-list">
+                                <li>
+                                    <span class="about-spec-label">adm-zip</span>
+                                    <span class="about-spec-value">MIT · 解压应用更新包 · <a href="https://github.com/cthackers/adm-zip" target="_blank" rel="noopener" class="about-link">项目地址</a></span>
+                                </li>
+                                <li>
+                                    <span class="about-spec-label">ws</span>
+                                    <span class="about-spec-value">MIT · 连接本机 Oopz 浮层与 blivechat 弹幕服务 · <a href="https://github.com/websockets/ws" target="_blank" rel="noopener" class="about-link">项目地址</a></span>
+                                </li>
+                                <li>
+                                    <span class="about-spec-label">Node.js</span>
+                                    <span class="about-spec-value">MIT · 配置服务运行环境（Windows 便携版随附） · <a href="https://github.com/nodejs/node" target="_blank" rel="noopener" class="about-link">项目地址</a></span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="config-section">
+                            <h3 class="about-property-title">可选外部工具与服务（未随本项目分发）</h3>
+                            <ul class="about-property-list">
+                                <li>
+                                    <span class="about-spec-label">nowplaying-cli</span>
+                                    <span class="about-spec-value">GPL-3.0 · macOS 正在播放外部工具，仅通过命令行调用 · <a href="https://github.com/kirtan-shah/nowplaying-cli" target="_blank" rel="noopener" class="about-link">项目地址</a></span>
+                                </li>
+                                <li>
+                                    <span class="about-spec-label">blivechat</span>
+                                    <span class="about-spec-value">MIT · 可选外部弹幕服务，通过本机 WebSocket 连接 · <a href="https://github.com/xfgryujk/blivechat" target="_blank" rel="noopener" class="about-link">项目地址</a></span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="config-section">
+                            <h3 class="about-property-title">第三方服务与商标</h3>
+                            <ul class="about-property-list">
+                                <li>
+                                    <span class="about-spec-label">Windows / Microsoft</span>
+                                    <span class="about-spec-value">本项目是独立的非官方项目，与 Microsoft Corporation 及 Windows 品牌无关联，未获 Microsoft 认可或支持；Windows、WinUI、Segoe 等名称与标识归 Microsoft Corporation 或其关联公司所有。界面风格为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产。</span>
+                                </li>
+                                <li>
+                                    <span class="about-spec-label">Oopz</span>
+                                    <span class="about-spec-value">语音面板由本项目自行实现，与 Oopz 官方无关联，未获官方认可或支持；Oopz 名称及相关标识归其权利人所有。仅通过本机浮层通道读取语音频道成员，不保存账号凭据，也不向 Oopz 发送控制指令。</span>
+                                </li>
+                                <li>
+                                    <span class="about-spec-label">OBS Studio</span>
+                                    <span class="about-spec-value">独立的开源运行宿主（GPL-2.0），本项目与 OBS Project 无关联，未获其认可或支持，也不包含其代码或二进制文件。</span>
+                                </li>
+                                <li>
+                                    <span class="about-spec-label">Segoe MDL2 Assets</span>
+                                    <span class="about-spec-value">Windows 内置图标字体，由 Microsoft 提供并受其自身许可约束，本项目不随附或再分发字体文件。</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="config-section">
+                            <div class="about-link-list">
+                                <button type="button" class="about-btn about-row w10-button w10-button--subtle w10-button--large w10-button--motion" id="btn-third-party-notices"><span class="btn-icon" aria-hidden="true">&#xE8A5;</span><span>查看完整第三方许可</span></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="config-section-group">
                         <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE713;</span><span>快速操作</span></div>
 
                         <div class="config-section about-action-group">
@@ -1315,7 +1384,7 @@
                     </div>
 
                     <div class="about-footer">
-                        <p>© 2026 OBS Windows 10 Background. All rights reserved.</p>
+                        <p>© 2026 OBS Windows 10 Background · 本项目源代码以 MIT 许可证发布</p>
                     </div>
                 </div>
             </div>

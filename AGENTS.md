@@ -4,7 +4,7 @@
 
 Windows 10 Fluent Design 风格的 OBS 直播间背景模板：原生 HTML/CSS/JS 前端 + Node.js 本地配置服务，无框架、无构建步骤。
 
-- Node.js 18.11+；唯一运行依赖 `adm-zip`（应用更新包）。
+- Node.js 18.11+；运行依赖 `adm-zip`（应用更新包）与 `ws`（本机 WebSocket 连接）。
 - 入口 `src/server.js`（原生 `http`）；路由在 `src/routes/`，静态服务在 `src/middleware/static.js`，配置管理在 `src/config/manager.js`。
 - `/` → `public/index.html`（场景页，供 OBS 浏览器源）；`/config` → `public/config.html`（配置页）。
 - `public/js/` 为全局脚本，无打包器，依赖 `index.html` / `config.html` 中的加载顺序；新增脚本必须插到依赖项之后。
@@ -30,7 +30,9 @@ node --check <file.js> # 单个 JS 语法检查
 - 服务只监听回环地址并校验 `Host`/`Origin`（防 DNS Rebinding 与跨站写入），不要放宽。
 - 配置页修改后约 0.25 秒防抖自动保存；实际快捷键只有 `Ctrl+S`/`Cmd+S`，README/旧文档提到的 `Ctrl+K` 等已失效。场景页始终通过 `/api/widgets/events` 的 SSE 接收配置更新，5 秒轮询仅作断线兜底。
 - 配置保存采用 `.tmp` 原子替换并保留 `.bak` 备份，损坏时自动恢复；保持该机制。
-- `docs/` 可通过 `/docs/<文件名>` 访问；配置页的「使用说明 / 更新说明」弹窗直接读取 `docs/README.md` 与 `docs/CHANGELOG.md`，改这两份文件会直接影响界面。
+- `docs/` 可通过 `/docs/<文件名>` 访问；配置页的「使用说明 / 更新说明 / 第三方许可」弹窗直接读取 `docs/README.md`、`docs/CHANGELOG.md` 与 `docs/THIRD_PARTY_NOTICES.md`，改这些文件会直接影响界面。新增、移除或更换依赖/外部工具时同步更新 `docs/THIRD_PARTY_NOTICES.md` 与关于页「致谢与许可」摘要，并保留 Windows 便携包的 `licenses/Node.js-LICENSE.txt`。
+- `nowplaying-cli` 是 GPL-3.0 的独立外部工具，`blivechat` 是 MIT 外部服务，两者均不得打包进本项目；Oopz 为非官方集成，关于页与语音面板页均须保留非官方与商标说明。
+- 界面仿制 Windows 10 Fluent Design，但本项目是独立非官方项目：关于页、使用说明与 `docs/THIRD_PARTY_NOTICES.md` 均须保留“与 Microsoft Corporation、Windows 品牌及 OBS Project 无关联，未获其认可或支持”的声明，并注明不包含 Microsoft 的源代码或字体文件。
 - 版本号以 `package.json` 为唯一来源；发版需同步 `package-lock.json`、在 `docs/CHANGELOG.md` 增加 `## vX.Y.Z`，且 `config.html` 的 `#app-version` 不能写死。流程见 `docs/RELEASE.md`（Tag 必须打在 `main` 历史上）。
 - 自动更新会替换程序文件但保留 `configs/config.json`，只更新 `configs/config.default.json`，失败自动回滚；改更新逻辑时勿破坏保护列表与回滚。
 - 发布/启动脚本名含中文（`启动服务器.bat`、`.command`、`.sh`），改脚本时注意编码与行尾。

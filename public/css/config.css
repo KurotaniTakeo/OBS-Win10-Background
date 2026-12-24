@@ -1228,6 +1228,10 @@ a.config-nav-item {
   overflow-wrap: anywhere;
 }
 
+.about-property-list .about-link {
+  white-space: nowrap;
+}
+
 .about-inline-links {
   display: flex;
   align-items: center;

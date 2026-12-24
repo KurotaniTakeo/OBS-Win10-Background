@@ -2,6 +2,8 @@
 
 OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent Design 风格直播间背景模板，通过内置配置页面即可完成外观自定义。
 
+**非官方声明：** 本项目是独立的非官方项目，与 Microsoft Corporation 及其关联公司、OBS Project 均无关联，未获其认可、赞助或支持。“Windows”“Microsoft”“WinUI”“Segoe”“OBS”等名称、标识与品牌归各自权利人所有。界面风格为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产。
+
 运行服务端需要 **Node.js 18.11+**（推荐最新 LTS 版本）。Windows / macOS / Linux 均可启动；图标完整显示依赖 Windows 内置的 Segoe MDL2 Assets 字体。
 
 ## 快速开始
@@ -83,7 +85,7 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 
 - 读取系统“正在播放”信息中的歌名、歌手与专辑封面：Windows 使用系统媒体控件（SMTC），macOS 通过 `nowplaying-cli` 读取
 - 配置服务需要运行在正在播放音乐的同一台电脑上
-- **macOS 需要先安装 [nowplaying-cli](https://github.com/kirtan-shah/nowplaying-cli) 2.0 或更高版本**：`brew install nowplaying-cli`。未安装时配置页会显示安装引导与重新检测按钮；安装后自动恢复
+- **macOS 需要先安装 [nowplaying-cli](https://github.com/kirtan-shah/nowplaying-cli) 2.0 或更高版本**：`brew install nowplaying-cli`。未安装时配置页会显示安装引导与重新检测按钮；安装后自动恢复。nowplaying-cli 是独立的 GPL-3.0 外部工具，未随本项目分发
 - 如果从精简环境中启动服务器，可用环境变量 `NOWPLAYING_CLI_PATH` 指定可执行文件路径
 - `nowplaying-cli` 依赖 macOS 私有 MediaRemote 框架，系统大版本更新后可能需要升级工具
 - 展示方式支持：
@@ -109,7 +111,7 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 **直播弹幕**
 
 - 在直播画面指定方位以纵向评论流显示 B 站弹幕、礼物、上舰与醒目留言，不包含滚动弹幕；复用现有场景页与小组件层，无需额外浏览器源
-- 协议接入由外部 [blivechat](https://github.com/xfgryujk/blivechat) 服务负责，本项目只读取其归一化后的消息；需要在本机启动 blivechat（默认 WebSocket 地址 `ws://127.0.0.1:12450/api/chat`），服务地址仅支持本机回环地址
+- 协议接入由外部 [blivechat](https://github.com/xfgryujk/blivechat)（MIT 许可，未随本项目分发）服务负责，本项目只读取其归一化后的消息；需要在本机启动 blivechat（默认 WebSocket 地址 `ws://127.0.0.1:12450/api/chat`），服务地址仅支持本机回环地址
 - 在配置页“直播弹幕”中启用、填写 blivechat 服务地址与直播间房间号（支持短号）；连接状态与失败原因会显示在数据源区域，可点击“重新连接”
 - 卡片统一使用 Toast 通知的侧向滑入 / 滑出与堆叠补位动画，并遵循系统“减弱动态效果”设置；上舰、礼物与醒目留言卡片底部显示剩余时间进度条，普通弹幕不显示倒计时。礼物、上舰与醒目留言卡片采用类似 Windows 10 系统通知的排版：顶部为头像、昵称 / 徽章及右上角装饰性菜单与关闭图标，下方为粗体标题与正文
 - 普通弹幕使用较窄的紧凑单行条：头像、昵称 / 标记与内容默认显示在同一行；单行放不下的长消息会先换行完整展示，仅在空间不足时优先折叠较早的展开消息，超长到超出评论栏可用高度的消息直接保持单行省略；“普通弹幕留存时长”设为 0 时不按时间自动移除，设为其他秒数后到期移除；超过最大显示条数时清除最早消息，可用高度不足时先折叠展开中的长消息，仍不足再移除最早消息
@@ -126,6 +128,7 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 **语音面板**
 
 - 读取本机 Oopz Windows 客户端当前所加入语音频道的成员列表，在画面角落以头像 + 昵称的成员卡片面板显示；只支持读取当前所在频道，不保存 Oopz 账号凭据，也不会登录账号或向 Oopz 发送控制指令
+- 语音面板由本项目自行实现，与 Oopz 官方无关联，未获官方认可或支持；Oopz 名称及相关标识归其权利人所有
 - 需要本机 Windows 版 Oopz 客户端保持运行、**在 Oopz 客户端中开启“屏幕覆盖”功能**并已加入语音频道；配置服务通过本机 `127.0.0.1:10274` 浮层通道读取成员快照，未检测到客户端、未开启屏幕覆盖或未收到频道数据时面板自动隐藏，配置页会显示连接状态与“重新连接”按钮
 - 成员卡片与加入/离开提示的进入和退出复用弹幕组件的 Toast 滑入 / 滑出动画：按面板或提示所在方位从对应方向滑入、退场时滑出后再移除；变灰变透明的未说话状态保持原地过渡；首次加载或断线重连时不播放进入动画，并遵循系统“减弱动态效果”设置
 - 成员面板和进出提示采用与弹幕礼物 Toast 一致的显式纵向堆叠补位：退场卡片在滑出动画期间保留占位，结束后移除并让其余卡片沿纵向平滑移动到新位置；正上 / 正下水平居中，正左 / 正右贴合边缘；Oopz 头像同时兼容当前 `%LOCALAPPDATA%\oopz_cache` 与旧版 `%TEMP%\oopz` 缓存目录，加载失败时回退通用图标
@@ -231,6 +234,17 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 - 「关于 → 手动检测更新」会访问 GitHub Releases 检查新版本，需要可用的网络连接
 - 更新会替换程序文件并保留 `configs/config.json`，完成后服务器会自动重启
 - 如果更新失败，程序会自动回滚到更新前状态，也可以前往 GitHub Releases 手动下载
+
+## 致谢与第三方许可
+
+感谢所有让本项目得以实现的开放源代码项目、工具与服务。完整许可与说明见 `docs/THIRD_PARTY_NOTICES.md`，也可以在配置页的「关于 → 致谢与许可」中查看摘要并打开完整说明。
+
+- **随应用分发**：`adm-zip`（MIT）、`ws`（MIT）、Node.js 运行环境（MIT，Windows 便携版随附 `node.exe` 与 `licenses/Node.js-LICENSE.txt`）
+- **可选外部工具与服务**：`nowplaying-cli`（GPL-3.0，macOS 独立命令行工具）、`blivechat`（MIT，可选外部弹幕服务），均未随本项目分发
+- **Windows / Microsoft**：本项目为独立的非官方项目，与 Microsoft Corporation 及 Windows 品牌无关联，未获其认可或支持；界面为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产
+- **Oopz**：非官方集成，与 Oopz 官方无关联，未获官方认可或支持；语音面板由本项目自行实现
+- **OBS Studio**：独立的开源运行宿主（GPL-2.0），与 OBS Project 无关联，不包含在本项目中
+- **Segoe MDL2 Assets**：Microsoft 提供的 Windows 内置字体，本项目不随附或再分发
 
 ## 更多帮助
 
