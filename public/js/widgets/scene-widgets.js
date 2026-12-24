@@ -30,6 +30,9 @@
   var NP_FLYOUT_SETTLE_MS = 80;
   var NP_POPUP_REVEAL_MS = NP_FLYOUT_ANIMATION_MS + NP_FLYOUT_SETTLE_MS;
   var NP_TITLE_RETURN_MS = 520;
+  var SC_ANIMATION_MS = 420;
+  var SC_SETTLE_MS = 80;
+  var SC_EXIT_DELAY_MS = SC_ANIMATION_MS + SC_SETTLE_MS;
   var NP_SCROLL_START_HOLD_MS = 800;
   var NP_SCROLL_PRESETS = {
     calm: {
@@ -66,6 +69,12 @@
       minDuration: 1800,
     },
   };
+  var sc = {
+    initialized: false,
+    order: [],
+    nodes: {},
+  };
+
   var todo = {
     pageIndex: 0,
     pageCount: 1,
@@ -1717,42 +1726,186 @@
 
   /* ---------------- 直播状态卡片 ---------------- */
 
+  function statusCardGlyph(icon) {
+    return String.fromCodePoint(
+      parseInt(utils.getStatusCardIconCode(icon), 16),
+    );
+  }
+
+  function updateStatusCardNode(node, card) {
+    node.icon.textContent = statusCardGlyph(card.icon);
+    if (card.text) {
+      if (!node.label) {
+        node.label = document.createElement("span");
+        node.label.className = "sc-label";
+        node.cardEl.appendChild(node.label);
+      }
+      node.label.textContent = card.text;
+    } else if (node.label) {
+      if (node.label.parentNode) {
+        node.label.parentNode.removeChild(node.label);
+      }
+      node.label = null;
+    }
+  }
+
+  function createStatusCardNode(card) {
+    var slot = document.createElement("div");
+    slot.className = "sc-slot";
+    var shell = document.createElement("div");
+    shell.className = "sc-shell";
+    var cardEl = document.createElement("div");
+    cardEl.className = "sc-card";
+
+    var icon = document.createElement("span");
+    icon.className = "sc-icon";
+    icon.setAttribute("aria-hidden", "true");
+    cardEl.appendChild(icon);
+    shell.appendChild(cardEl);
+    slot.appendChild(shell);
+
+    var node = {
+      id: card.id,
+      slot: slot,
+      shell: shell,
+      cardEl: cardEl,
+      icon: icon,
+      label: null,
+      timer: null,
+      closing: false,
+    };
+    updateStatusCardNode(node, card);
+    return node;
+  }
+
+  function clearStatusNodeTimer(node) {
+    if (node && node.timer) {
+      clearTimeout(node.timer);
+      node.timer = null;
+    }
+  }
+
+  function removeStatusCardNode(node) {
+    clearStatusNodeTimer(node);
+    if (node.slot.parentNode) {
+      node.slot.parentNode.removeChild(node.slot);
+    }
+    if (sc.nodes[node.id] === node) {
+      delete sc.nodes[node.id];
+    }
+    sc.order = sc.order.filter(function (id) {
+      return id !== node.id;
+    });
+    if (els.statusCards && sc.order.length === 0) {
+      els.statusCards.hidden = true;
+    }
+  }
+
+  function closeStatusCardNode(node, immediate) {
+    if (node.closing) return;
+    node.closing = true;
+    clearStatusNodeTimer(node);
+    node.slot.classList.remove("is-open");
+    if (immediate || prefersReducedMotion()) {
+      removeStatusCardNode(node);
+      return;
+    }
+    node.timer = setTimeout(function () {
+      node.timer = null;
+      if (node.closing && sc.nodes[node.id] === node) {
+        removeStatusCardNode(node);
+      }
+    }, SC_EXIT_DELAY_MS);
+  }
+
+  function clearStatusCardTimers() {
+    Object.keys(sc.nodes).forEach(function (id) {
+      clearStatusNodeTimer(sc.nodes[id]);
+    });
+  }
+
   function renderStatusCards(config) {
     if (!els.statusCards || !els.scRow) return;
     applyWidgetPlacement(els.statusCards, config);
-    clearElement(els.scRow);
 
-    var visibleCards = config.cards.filter(function (card) {
+    var initial = !sc.initialized;
+    var immediate = prefersReducedMotion();
+    var previousOrder = sc.order.slice();
+    var desiredCards = config.cards.filter(function (card) {
       return card.enabled;
     });
-    if (visibleCards.length === 0) {
-      els.statusCards.hidden = true;
-      return;
-    }
-
-    visibleCards.forEach(function (card) {
-      var node = document.createElement("div");
-      node.className = "sc-card";
-
-      var icon = document.createElement("span");
-      icon.className = "sc-icon";
-      icon.setAttribute("aria-hidden", "true");
-      icon.textContent = String.fromCodePoint(
-        parseInt(utils.getStatusCardIconCode(card.icon), 16),
-      );
-      node.appendChild(icon);
-
-      if (card.text) {
-        var label = document.createElement("span");
-        label.className = "sc-label";
-        label.textContent = card.text;
-        node.appendChild(label);
-      }
-
-      els.scRow.appendChild(node);
+    var desiredIds = {};
+    desiredCards.forEach(function (card) {
+      desiredIds[card.id] = true;
     });
 
-    els.statusCards.hidden = false;
+    previousOrder.forEach(function (id) {
+      var node = sc.nodes[id];
+      if (node && !desiredIds[id]) {
+        closeStatusCardNode(node, immediate);
+      }
+    });
+
+    var newNodes = [];
+    var reopenNodes = [];
+    desiredCards.forEach(function (card) {
+      var node = sc.nodes[card.id];
+      if (!node) {
+        node = createStatusCardNode(card);
+        sc.nodes[card.id] = node;
+        newNodes.push(node);
+        if (initial) {
+          node.slot.classList.add("is-open");
+        }
+        return;
+      }
+      updateStatusCardNode(node, card);
+      if (node.closing) {
+        clearStatusNodeTimer(node);
+        node.closing = false;
+        reopenNodes.push(node);
+      }
+    });
+
+    var nextOrder = desiredCards.map(function (card) {
+      return card.id;
+    });
+    previousOrder.forEach(function (id, index) {
+      var node = sc.nodes[id];
+      if (node && node.closing) {
+        nextOrder.splice(Math.min(index, nextOrder.length), 0, id);
+      }
+    });
+
+    var cursor = els.scRow.firstChild;
+    nextOrder.forEach(function (id) {
+      var node = sc.nodes[id];
+      if (!node) return;
+      if (node.slot === cursor) {
+        cursor = cursor.nextSibling;
+      } else {
+        els.scRow.insertBefore(node.slot, cursor);
+      }
+    });
+    sc.order = nextOrder;
+    els.statusCards.hidden = nextOrder.length === 0;
+
+    if (!initial) {
+      if (newNodes.length > 0) {
+        void els.scRow.offsetWidth;
+        newNodes.forEach(function (node) {
+          if (sc.nodes[node.id] === node && !node.closing) {
+            node.slot.classList.add("is-open");
+          }
+        });
+      }
+      reopenNodes.forEach(function (node) {
+        if (sc.nodes[node.id] === node && !node.closing) {
+          node.slot.classList.add("is-open");
+        }
+      });
+    }
+    sc.initialized = true;
   }
 
   /* ---------------- 配置入口 ---------------- */
@@ -1808,6 +1961,7 @@
       clearTodoHideTimers();
       clearTodoConfettiDelay();
       stopTodoConfetti();
+      clearStatusCardTimers();
     });
     global.addEventListener("message", function (event) {
       if (event.origin !== global.location.origin) return;
