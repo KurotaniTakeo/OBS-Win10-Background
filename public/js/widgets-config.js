@@ -321,7 +321,7 @@ class WidgetsConfigUI {
 
     if (items.length === 0) {
       const empty = document.createElement("div");
-      empty.className = "widget-todo-empty";
+      empty.className = "widget-list-empty";
       empty.textContent = "还没有计划条目，点击右上方“添加条目”。";
       container.appendChild(empty);
       return;
@@ -329,7 +329,7 @@ class WidgetsConfigUI {
 
     items.forEach((item, index) => {
       const row = document.createElement("div");
-      row.className = "widget-todo-row";
+      row.className = "widget-list-row widget-todo-row";
       row.dataset.id = item.id;
       row.draggable = true;
 
@@ -538,6 +538,8 @@ class WidgetsConfigUI {
         let textInput = null;
         let previewGlyph = null;
         const presetButtons = [];
+        const form = document.createElement("div");
+        form.className = "status-add-form";
 
         const glyphFor = (icon) =>
           String.fromCodePoint(
@@ -561,7 +563,7 @@ class WidgetsConfigUI {
         const presetField = document.createElement("div");
         presetField.className = "status-add-field";
         const presetLabel = document.createElement("div");
-        presetLabel.className = "config-label";
+        presetLabel.className = "status-add-label";
         presetLabel.textContent = "预设";
         const presetGroup = document.createElement("div");
         presetGroup.className = "status-add-presets";
@@ -571,8 +573,7 @@ class WidgetsConfigUI {
         presets.forEach((preset) => {
           const button = document.createElement("button");
           button.type = "button";
-          button.className =
-            "status-preset-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+          button.className = "status-preset-tile";
           button.setAttribute("aria-pressed", "false");
           button.title = "使用预设：" + preset.label;
 
@@ -601,12 +602,12 @@ class WidgetsConfigUI {
 
         presetField.appendChild(presetLabel);
         presetField.appendChild(presetGroup);
-        content.appendChild(presetField);
+        form.appendChild(presetField);
 
         const iconField = document.createElement("div");
         iconField.className = "status-add-field";
         const iconLabel = document.createElement("div");
-        iconLabel.className = "config-label";
+        iconLabel.className = "status-add-label";
         iconLabel.textContent = "图标";
         const iconRow = document.createElement("div");
         iconRow.className = "icon-field";
@@ -653,12 +654,12 @@ class WidgetsConfigUI {
         iconRow.appendChild(iconActions);
         iconField.appendChild(iconLabel);
         iconField.appendChild(iconRow);
-        content.appendChild(iconField);
+        form.appendChild(iconField);
 
         const textField = document.createElement("div");
         textField.className = "status-add-field";
         const textLabel = document.createElement("label");
-        textLabel.className = "config-label";
+        textLabel.className = "status-add-label";
         textLabel.textContent = "文本";
         textInput = document.createElement("input");
         textInput.type = "text";
@@ -677,9 +678,9 @@ class WidgetsConfigUI {
         textInput.setAttribute("spellcheck", "false");
         textInput.setAttribute("aria-label", "卡片文本");
         const textHint = document.createElement("div");
-        textHint.className = "config-hint";
+        textHint.className = "status-add-hint";
         textHint.textContent =
-          "最多 " + maxLength + " 个字，显示时最多两行；留空时只显示图标。";
+          "最多 " + maxLength + " 个字；留空时只显示图标。";
 
         const submit = () => {
           finish({
@@ -703,7 +704,8 @@ class WidgetsConfigUI {
         textField.appendChild(textLabel);
         textField.appendChild(textInput);
         textField.appendChild(textHint);
-        content.appendChild(textField);
+        form.appendChild(textField);
+        content.appendChild(form);
 
         const cancelBtn = document.createElement("button");
         cancelBtn.type = "button";
@@ -773,7 +775,7 @@ class WidgetsConfigUI {
 
     if (cards.length === 0) {
       const empty = document.createElement("div");
-      empty.className = "widget-todo-empty";
+      empty.className = "widget-list-empty";
       empty.textContent = "还没有状态卡片，点击右上方“添加卡片”开始创建。";
       container.appendChild(empty);
       return;
@@ -783,7 +785,9 @@ class WidgetsConfigUI {
 
     cards.forEach((card, index) => {
       const row = document.createElement("div");
-      row.className = "widget-status-row" + (card.enabled ? "" : " is-card-hidden");
+      row.className =
+        "widget-list-row widget-status-row" +
+        (card.enabled ? "" : " is-card-hidden");
       row.dataset.id = card.id;
       row.draggable = true;
 

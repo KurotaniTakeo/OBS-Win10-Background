@@ -1989,45 +1989,35 @@ html.nav-init-pinned .config-nav .nav-section-text {
   gap: 8px;
 }
 
-.widget-todo-items {
+.widget-todo-items,
+.widget-status-cards {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.widget-todo-empty {
-  padding: 18px 16px;
-  border: 1px dashed var(--w10-color-border-subtle, #4b4b4b);
-  color: var(--w10-color-text-secondary, #b0b0b0);
-  font-size: 13px;
-  line-height: 1.6;
-  text-align: center;
+.widget-list-empty {
+  display: block;
+  margin: 0;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
 }
 
-.widget-todo-row {
+.widget-list-row {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--w10-color-border-subtle, #4b4b4b);
-  background-color: rgba(255, 255, 255, 0.025);
-  transition:
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+  transition: opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
-.widget-todo-row:hover {
-  background-color: rgba(255, 255, 255, 0.045);
-}
-
-.widget-todo-row.is-dragging {
+.widget-list-row.is-dragging {
   opacity: 0.45;
 }
 
-.widget-todo-row.is-drag-over {
-  border-color: var(--w10-color-accent, #006eca);
+.widget-list-row.is-drag-over {
   box-shadow: inset 0 2px 0 var(--w10-color-accent, #006eca);
 }
 
@@ -2074,39 +2064,6 @@ html.nav-init-pinned .config-nav .nav-section-text {
   opacity: 0.35;
 }
 
-.widget-status-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.widget-status-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--w10-color-border-subtle, #4b4b4b);
-  background-color: rgba(255, 255, 255, 0.025);
-  transition:
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
-}
-
-.widget-status-row:hover {
-  background-color: rgba(255, 255, 255, 0.045);
-}
-
-.widget-status-row.is-dragging {
-  opacity: 0.45;
-}
-
-.widget-status-row.is-drag-over {
-  border-color: var(--w10-color-accent, #006eca);
-  box-shadow: inset 0 2px 0 var(--w10-color-accent, #006eca);
-}
-
 .widget-status-icon-btn {
   display: inline-flex;
   flex-shrink: 0;
@@ -2149,24 +2106,89 @@ html.nav-init-pinned .config-nav .nav-section-text {
   }
 }
 
-.status-add-field {
-  margin-bottom: 14px;
+.status-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
-.status-add-field:last-child {
-  margin-bottom: 0;
+.status-add-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.status-add-label {
+  display: block;
+  margin: 0;
+  color: var(--w10-color-text-primary, #ffffff);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.status-add-hint {
+  margin: 0;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  font-size: 14px;
+  line-height: 18px;
 }
 
 .status-add-presets {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
-.status-preset-btn {
-  display: inline-flex;
+.status-preset-tile {
+  box-sizing: border-box;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: var(--w10-stroke-width, 2px) solid
+    var(--w10-color-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
+  background-color: var(--w10-color-bg-card, #1f1f1f);
+  color: var(--w10-color-text-primary, #ffffff);
+  font-family: var(--w10-font-family);
+  font-size: var(--w10-font-size-body, 14px);
+  line-height: 1;
+  cursor: default;
+  transition:
+    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.status-preset-tile:hover {
+  border-color: var(--w10-color-control-border-hover, #666666);
+}
+
+.status-preset-tile:active {
+  border-color: var(--w10-color-accent, #006eca);
+}
+
+.status-preset-tile:focus {
+  outline: none;
+}
+
+.status-preset-tile:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 1px;
+}
+
+.status-preset-tile.is-selected {
+  border-color: var(--w10-color-accent, #006eca);
+}
+
+.status-preset-tile.is-selected .status-preset-glyph {
+  color: var(--w10-color-accent, #006eca);
 }
 
 .status-preset-glyph {
@@ -2174,23 +2196,6 @@ html.nav-init-pinned .config-nav .nav-section-text {
   font-size: 18px;
   line-height: 1;
   pointer-events: none;
-}
-
-.status-preset-btn.is-selected {
-  border-color: var(--w10-color-accent, #006eca);
-  background-color: rgba(255, 255, 255, 0.09);
-}
-
-.status-preset-btn.is-selected .status-preset-glyph {
-  color: var(--w10-color-accent, #006eca);
-}
-
-.status-add-field .icon-field-preview-glyph {
-  font-size: 24px;
-}
-
-.status-add-field .config-hint {
-  margin-top: 6px;
 }
 
 /* 下拉菜单统一由 W10Select 增强，使用 components.css 中的 .w10-select 样式 */
