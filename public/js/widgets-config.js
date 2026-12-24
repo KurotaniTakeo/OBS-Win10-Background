@@ -264,11 +264,23 @@ class WidgetsConfigUI {
     }
 
     if (addButton) {
-      addButton.addEventListener("click", () => {
+      addButton.addEventListener("click", async () => {
+        const text = await DialogManager.showInputDialog({
+          anchor: addButton,
+          title: "添加条目",
+          message: "请输入计划内容：",
+          placeholder: "输入计划内容",
+          confirmText: "添加",
+          showCancel: false,
+          maxLength: 200,
+          emptyMessage: "计划内容不能为空",
+          themeColor: this.configManager.config.themeColor,
+        });
+        if (!text) return;
         const items = todo().items;
         items.push({
           id: WidgetUtils.createWidgetId("task"),
-          text: "",
+          text,
           done: false,
         });
         this.commit();
@@ -277,10 +289,7 @@ class WidgetsConfigUI {
           "#widget-todo-items .widget-todo-row",
         );
         const lastRow = rows[rows.length - 1];
-        const input = lastRow
-          ? lastRow.querySelector(".widget-todo-text")
-          : null;
-        if (input) input.focus();
+        if (lastRow) lastRow.scrollIntoView({ block: "nearest" });
       });
     }
   }

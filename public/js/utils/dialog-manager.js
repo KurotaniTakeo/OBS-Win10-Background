@@ -456,6 +456,8 @@ class DialogManager {
     maxLength = 0,
     validator = null,
     themeColor = null,
+    emptyMessage = "名称不能为空",
+    showCancel = true,
   } = {}) {
     if (anchor) {
       return DialogManager.showInputFlyout({
@@ -469,6 +471,8 @@ class DialogManager {
         maxLength,
         validator,
         themeColor,
+        emptyMessage,
+        showCancel,
       });
     }
     return new Promise((resolve) => {
@@ -567,7 +571,7 @@ class DialogManager {
         const value = raw.trim();
         let error = "";
         if (!value) {
-          error = "名称不能为空";
+          error = emptyMessage;
         } else if (maxLength > 0 && raw.length > maxLength) {
           error = `名称不能超过 ${maxLength} 个字符`;
         } else if (typeof validator === "function") {
@@ -586,13 +590,6 @@ class DialogManager {
         finish(value);
       };
 
-      const cancelBtn = document.createElement("button");
-      cancelBtn.type = "button";
-      cancelBtn.className =
-        "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
-      cancelBtn.textContent = cancelText;
-      cancelBtn.addEventListener("click", () => finish(null));
-
       const confirmBtn = document.createElement("button");
       confirmBtn.type = "button";
       confirmBtn.className =
@@ -600,7 +597,15 @@ class DialogManager {
       confirmBtn.textContent = confirmText;
       confirmBtn.addEventListener("click", submit);
 
-      footerDiv.appendChild(cancelBtn);
+      if (showCancel) {
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className =
+          "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+        cancelBtn.textContent = cancelText;
+        cancelBtn.addEventListener("click", () => finish(null));
+        footerDiv.appendChild(cancelBtn);
+      }
       footerDiv.appendChild(confirmBtn);
 
       input.addEventListener("input", () => {
@@ -957,6 +962,8 @@ class DialogManager {
     maxLength = 0,
     validator = null,
     themeColor = null,
+    emptyMessage = "名称不能为空",
+    showCancel = true,
   } = {}) {
     return DialogManager._showFlyoutDialog({
       anchor,
@@ -1018,7 +1025,7 @@ class DialogManager {
           const value = raw.trim();
           let error = "";
           if (!value) {
-            error = "名称不能为空";
+            error = emptyMessage;
           } else if (maxLength > 0 && raw.length > maxLength) {
             error = `名称不能超过 ${maxLength} 个字符`;
           } else if (typeof validator === "function") {
@@ -1037,13 +1044,6 @@ class DialogManager {
           finish(value);
         };
 
-        const cancelBtn = document.createElement("button");
-        cancelBtn.type = "button";
-        cancelBtn.className =
-          "w10-button w10-button--standard w10-button--medium w10-button--motion";
-        cancelBtn.textContent = cancelText;
-        cancelBtn.addEventListener("click", () => finish(null));
-
         const confirmBtn = document.createElement("button");
         confirmBtn.type = "button";
         confirmBtn.className =
@@ -1051,7 +1051,15 @@ class DialogManager {
         confirmBtn.textContent = confirmText;
         confirmBtn.addEventListener("click", submit);
 
-        footer.appendChild(cancelBtn);
+        if (showCancel) {
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className =
+            "w10-button w10-button--standard w10-button--medium w10-button--motion";
+          cancelBtn.textContent = cancelText;
+          cancelBtn.addEventListener("click", () => finish(null));
+          footer.appendChild(cancelBtn);
+        }
         footer.appendChild(confirmBtn);
 
         input.addEventListener("input", () => {

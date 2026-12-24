@@ -741,6 +741,7 @@ class ConfigManager {
       defaultValue: "新配置",
       placeholder: "配置名称",
       confirmText: "创建",
+      showCancel: false,
       maxLength: 40,
       themeColor: this.config.themeColor,
       validator: (value) => {
@@ -819,6 +820,7 @@ class ConfigManager {
       defaultValue: currentName,
       placeholder: "配置名称",
       confirmText: "重命名",
+      showCancel: false,
       maxLength: 40,
       themeColor: this.config.themeColor,
       validator: (value) => {
