@@ -1710,7 +1710,6 @@ class IconPicker {
     const delBtn = document.createElement("button");
     delBtn.className = "icon-card-delete";
     delBtn.type = "button";
-    delBtn.title = "移除图标";
     delBtn.setAttribute("aria-label", "移除图标");
     delBtn.textContent = "\u00D7";
     delBtn.addEventListener("click", (e) => {

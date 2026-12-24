@@ -19,6 +19,19 @@ const RECONNECT_DELAYS_MS = [1000, 2000, 5000, 10000, 20000, 30000];
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 const MAX_CHAT_PER_SECOND = 25;
 const MAX_OTHER_PER_SECOND = 60;
+const RATE_BUCKET_LIMITS = {
+  chat: MAX_CHAT_PER_SECOND,
+  translation: MAX_CHAT_PER_SECOND,
+  gift: MAX_OTHER_PER_SECOND,
+  priority: MAX_OTHER_PER_SECOND,
+};
+const STABLE_CONNECTION_MS = 3000;
+
+let fallbackIdSeq = 0;
+function createFallbackId(prefix) {
+  fallbackIdSeq += 1;
+  return `${prefix}_${Date.now()}_${fallbackIdSeq}`;
+}
 
 const GUARD_NAMES = {
   1: "总督",
@@ -108,8 +121,8 @@ function normalizeRoomId(value) {
   const raw = typeof value === "string" || typeof value === "number"
     ? String(value)
     : "";
-  const trimmed = raw.trim();
-  return /^\d{1,12}$/.test(trimmed) ? trimmed : "";
+  const digits = raw.trim().replace(/\D/g, "").slice(0, 12);
+  return /^\d{1,12}$/.test(digits) ? digits : "";
 }
 
 function normalizeServiceUrl(value) {
@@ -154,10 +167,13 @@ class BlivechatProvider extends EventEmitter {
     this.pendingTimer = null;
     this.reconnectTimer = null;
     this.heartbeatTimer = null;
+    this.stableTimer = null;
     this.retryCount = 0;
     this.rateSecond = 0;
-    this.rateCount = 0;
+    this.rateBuckets = {};
     this.droppedCount = 0;
+    this.lastSocketError = null;
+    this.fatalMessage = "";
     this.status = this.createStatus("disabled", "未启用");
   }
 
@@ -171,6 +187,7 @@ class BlivechatProvider extends EventEmitter {
       message: message || "",
       roomId: this.target ? this.target.roomId : "",
       url: this.target ? this.target.url : "",
+      droppedCount: this.droppedCount,
       updatedAt: Date.now(),
       ...(extra || {}),
     };
@@ -263,6 +280,8 @@ class BlivechatProvider extends EventEmitter {
       return this.getStatus();
     }
     this.retryCount = 0;
+    this.fatalMessage = "";
+    this.lastSocketError = null;
     this.clearReconnectTimer();
     this.clearPendingTimer();
     this.connect();
@@ -303,16 +322,26 @@ class BlivechatProvider extends EventEmitter {
     }
   }
 
+  clearStableTimer() {
+    if (this.stableTimer) {
+      clearTimeout(this.stableTimer);
+      this.stableTimer = null;
+    }
+  }
+
   clearTimers() {
     this.clearPendingTimer();
     this.clearReconnectTimer();
     this.clearHeartbeatTimer();
+    this.clearStableTimer();
   }
 
   disconnectSocket() {
     const socket = this.ws;
     this.ws = null;
+    this.lastSocketError = null;
     this.clearHeartbeatTimer();
+    this.clearStableTimer();
     if (!socket) return;
     socket.removeAllListeners();
     socket.on("error", () => {});
@@ -336,6 +365,9 @@ class BlivechatProvider extends EventEmitter {
     const target = this.target;
     this.clearReconnectTimer();
     this.clearHeartbeatTimer();
+    this.clearStableTimer();
+    this.lastSocketError = null;
+    this.fatalMessage = "";
     this.disconnectSocket();
 
     this.setStatus("connecting", `正在连接 ${target.url}`);
@@ -354,7 +386,14 @@ class BlivechatProvider extends EventEmitter {
 
     socket.on("open", () => {
       if (generation !== this.generation) return;
-      this.retryCount = 0;
+      this.clearStableTimer();
+      this.stableTimer = setTimeout(() => {
+        this.stableTimer = null;
+        if (generation === this.generation) this.retryCount = 0;
+      }, STABLE_CONNECTION_MS);
+      if (typeof this.stableTimer.unref === "function") {
+        this.stableTimer.unref();
+      }
       this.ws = socket;
       this.sendJoinRoom(target.roomId);
       this.startHeartbeat();
@@ -375,6 +414,16 @@ class BlivechatProvider extends EventEmitter {
       if (generation !== this.generation) return;
       this.ws = null;
       this.clearHeartbeatTimer();
+      this.clearStableTimer();
+      const fatal = this.fatalMessage;
+      this.fatalMessage = "";
+      this.lastSocketError = null;
+      if (fatal) {
+        // 致命错误（如身份码无效、连接数超限）停止自动重连，等待手动“重新连接”
+        this.clearReconnectTimer();
+        this.setStatus("error", fatal);
+        return;
+      }
       const reason = reasonBuffer ? reasonBuffer.toString("utf8") : "";
       const detail = this.describeSocketError(
         this.lastSocketError,
@@ -387,11 +436,6 @@ class BlivechatProvider extends EventEmitter {
   }
 
   describeSocketError(error, code, reason) {
-    if (this.fatalMessage) {
-      const message = this.fatalMessage;
-      this.fatalMessage = "";
-      return message;
-    }
     if (error && error.code === "ECONNREFUSED") {
       return "无法连接 blivechat，请确认本机服务已启动且端口一致";
     }
@@ -545,7 +589,7 @@ class BlivechatProvider extends EventEmitter {
     const translation = normalizeText(data[12], "", 2000);
     const medalLevel = Math.max(0, Math.round(normalizeNumber(data[10], 0)));
     const medalName = medalLevel > 0 ? normalizeText(data[17], "", 40) : "";
-    const id = normalizeText(data[11], "", 120) || `chat_${Date.now()}`;
+    const id = normalizeText(data[11], "", 120) || createFallbackId("chat");
 
     return {
       kind: "chat",
@@ -577,7 +621,7 @@ class BlivechatProvider extends EventEmitter {
     const author = normalizeText(data.authorName, "匿名用户", 80);
     const giftName = normalizeText(data.giftName, "礼物", 60);
     const num = Math.max(1, Math.round(normalizeNumber(data.num, 1)));
-    const id = normalizeText(data.id, "", 120) || `gift_${Date.now()}`;
+    const id = normalizeText(data.id, "", 120) || createFallbackId("gift");
 
     return {
       kind: "gift",
@@ -611,7 +655,7 @@ class BlivechatProvider extends EventEmitter {
     const guardName = GUARD_NAMES[guardLevel] || "大航海";
     const months = Math.max(0, Math.round(normalizeNumber(data.num, 0)));
     const unit = normalizeText(data.unit, "月", 8);
-    const id = normalizeText(data.id, "", 120) || `guard_${Date.now()}`;
+    const id = normalizeText(data.id, "", 120) || createFallbackId("guard");
 
     return {
       kind: "guard",
@@ -645,7 +689,7 @@ class BlivechatProvider extends EventEmitter {
     const author = normalizeText(data.authorName, "匿名用户", 80);
     const content = normalizeText(data.content, "", 2000);
     const price = Math.max(0, normalizeNumber(data.price, 0));
-    const id = normalizeText(data.id, "", 120) || `sc_${Date.now()}`;
+    const id = normalizeText(data.id, "", 120) || createFallbackId("sc");
 
     return {
       kind: "superchat",
@@ -698,15 +742,19 @@ class BlivechatProvider extends EventEmitter {
     const second = Math.floor(Date.now() / 1000);
     if (second !== this.rateSecond) {
       this.rateSecond = second;
-      this.rateCount = 0;
+      this.rateBuckets = {};
     }
-    const alwaysAllow =
-      event.kind === "superchat" ||
-      event.kind === "superchat-delete" ||
-      event.kind === "guard";
-    this.rateCount += 1;
-    const limit = alwaysAllow ? MAX_OTHER_PER_SECOND * 2 : MAX_CHAT_PER_SECOND;
-    if (this.rateCount > limit) {
+    const bucket =
+      event.kind === "chat"
+        ? "chat"
+        : event.kind === "translation"
+          ? "translation"
+          : event.kind === "gift"
+            ? "gift"
+            : "priority";
+    const limit = RATE_BUCKET_LIMITS[bucket] || MAX_CHAT_PER_SECOND;
+    this.rateBuckets[bucket] = (this.rateBuckets[bucket] || 0) + 1;
+    if (this.rateBuckets[bucket] > limit) {
       this.droppedCount += 1;
       return;
     }

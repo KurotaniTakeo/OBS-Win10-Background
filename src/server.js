@@ -12,6 +12,7 @@ const {
   ensureConfigDir,
   getConfigDir,
   getCurrentConfig,
+  getCurrentProfileId,
 } = require("./config/manager");
 const { handleVersionRequest } = require("./routes/version");
 const {
@@ -30,6 +31,8 @@ const { handleStaticFile } = require("./middleware/static");
 const { NowPlayingProvider } = require("./providers/now-playing-provider");
 const { BlivechatProvider } = require("./providers/blivechat-provider");
 const { ProviderManager } = require("./providers/manager");
+const { DanmakuHistory } = require("./widgets/danmaku-history");
+const widgetEvents = require("./widgets/events");
 const { createWidgetRoutes } = require("./routes/widgets");
 const {
   handleCheckUpdate,
@@ -138,10 +141,20 @@ const providerManager = new ProviderManager({
   danmakuProviders: [new BlivechatProvider()],
   defaultDanmakuProviderId: "blivechat",
 });
-const widgetRoutes = createWidgetRoutes(providerManager);
-setConfigChangeListener((config) => providerManager.syncConfig(config));
+const danmakuHistory = new DanmakuHistory({
+  filePath: path.join(getConfigDir(), "danmaku-history.json"),
+  getProfileId: getCurrentProfileId,
+});
+const widgetRoutes = createWidgetRoutes(providerManager, danmakuHistory);
+setConfigChangeListener((config) => {
+  providerManager.syncConfig(config);
+  danmakuHistory.syncConfig(config);
+  widgetEvents.broadcastDanmakuHistory(danmakuHistory.getSnapshot());
+});
 try {
-  providerManager.syncConfig(getCurrentConfig());
+  const initialConfig = getCurrentConfig();
+  providerManager.syncConfig(initialConfig);
+  danmakuHistory.syncConfig(initialConfig);
 } catch (error) {
   log.warn("启动时同步数据源配置失败", error.message);
 }
@@ -299,6 +312,14 @@ const server = http.createServer((req, res) => {
 
   if (pathname === "/api/widgets/danmaku/recheck" && req.method === "POST") {
     widgetRoutes.handleDanmakuRecheck(req, res);
+    return;
+  }
+
+  if (
+    pathname === "/api/widgets/danmaku/history/clear" &&
+    req.method === "POST"
+  ) {
+    widgetRoutes.handleDanmakuHistoryClear(req, res);
     return;
   }
 

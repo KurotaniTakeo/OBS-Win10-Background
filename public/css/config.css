@@ -368,6 +368,33 @@ a.config-nav-item {
   padding-bottom: 0;
 }
 
+/* ========== 小组件重叠提醒 ========== */
+.widget-overlap-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 24px 0;
+  padding: 12px 14px;
+  border: 2px solid var(--theme-color, #006eca);
+  background-color: var(--w10-color-bg-card, #1f1f1f);
+  color: var(--w10-color-text-primary, #ffffff);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.widget-overlap-notice[hidden] {
+  display: none;
+}
+
+.widget-overlap-notice::before {
+  content: "\E7BA";
+  flex-shrink: 0;
+  color: var(--theme-color, #006eca);
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 18px;
+  line-height: 20px;
+}
+
 /* ========== 复制 URL 区域 ========== */
 .config-page .copy-url-section.config-section {
   margin-bottom: var(--config-group-gap);
@@ -1996,11 +2023,23 @@ html.nav-init-pinned .config-nav .nav-section-text {
 
 /* ========== Now Playing 运行状态与依赖引导 ========== */
 .np-runtime {
+  box-sizing: border-box;
   margin-top: 12px;
   overflow: hidden;
   border: var(--w10-stroke-width, 2px) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
   background-color: var(--w10-color-bg-card, #1f1f1f);
+}
+
+.np-runtime.is-height-animating {
+  transition: height var(--w10-motion-duration-normal, 250ms)
+    var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-runtime.is-height-animating {
+    transition: none;
+  }
 }
 
 .np-runtime[hidden],

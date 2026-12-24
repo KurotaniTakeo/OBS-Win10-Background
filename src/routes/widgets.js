@@ -13,10 +13,13 @@ function sendJson(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
-function createWidgetRoutes(providerManager) {
+function createWidgetRoutes(providerManager, danmakuHistory) {
   providerManager.setHandlers({
     onNowPlaying: (state) => widgetEvents.broadcastNowPlaying(state),
-    onDanmaku: (message) => widgetEvents.broadcastDanmaku(message),
+    onDanmaku: (message) => {
+      if (danmakuHistory) danmakuHistory.record(message);
+      widgetEvents.broadcastDanmaku(message);
+    },
     onDanmakuStatus: (status) => widgetEvents.broadcastDanmakuStatus(status),
   });
 
@@ -55,12 +58,29 @@ function createWidgetRoutes(providerManager) {
     sendJson(res, 200, providerManager.recheckDanmaku());
   }
 
+  function handleDanmakuHistoryClear(req, res) {
+    if (!danmakuHistory) {
+      sendJson(res, 503, { success: false, message: "弹幕历史存储不可用" });
+      return;
+    }
+    const cleared = danmakuHistory.clearActive();
+    widgetEvents.broadcastDanmakuHistory(danmakuHistory.getSnapshot());
+    sendJson(res, 200, { success: true, cleared: cleared });
+  }
+
   function handleWidgetEvents(req, res) {
     providerManager.startNowPlaying();
-    widgetEvents.subscribe(req, res, [
+    const initialEvents = [
       { event: "now-playing", data: providerManager.nowPlaying.getState() },
       { event: "danmaku-status", data: providerManager.getDanmakuStatus() },
-    ]);
+    ];
+    if (danmakuHistory) {
+      initialEvents.push({
+        event: "danmaku-history",
+        data: danmakuHistory.getSnapshot(),
+      });
+    }
+    widgetEvents.subscribe(req, res, initialEvents);
   }
 
   return {
@@ -70,6 +90,7 @@ function createWidgetRoutes(providerManager) {
     handleNowPlayingArtwork,
     handleDanmakuStatus,
     handleDanmakuRecheck,
+    handleDanmakuHistoryClear,
     handleWidgetEvents,
   };
 }

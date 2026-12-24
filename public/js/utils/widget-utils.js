@@ -6,6 +6,18 @@
   "use strict";
 
   var ANCHORS = ["top-left", "top-right", "bottom-left", "bottom-right"];
+  var ANCHOR_LABELS = {
+    "top-left": "左上角",
+    "top-right": "右上角",
+    "bottom-left": "左下角",
+    "bottom-right": "右下角",
+  };
+  var WIDGET_IDS = ["todo", "nowPlaying", "danmaku"];
+  var WIDGET_LABELS = {
+    todo: "Todolist",
+    nowPlaying: "Now Playing",
+    danmaku: "Blivechat 评论栏",
+  };
   var TODO_SHOW_MODES = ["keep", "hide"];
   var NOW_PLAYING_MODES = ["popup", "flyout", "always", "strip"];
   var NOW_PLAYING_FLYOUT_DIRECTIONS = ["vertical", "horizontal"];
@@ -109,7 +121,10 @@
       showGuards: true,
       mergeGifts: true,
       showAvatar: true,
+      hideUsername: true,
+      persistHistory: false,
       maxVisible: 8,
+      chatDuration: 0,
       guardDuration: 10,
       giftDuration: 15,
       fontSize: 16,
@@ -309,8 +324,19 @@
       showGuards: normalizeBoolean(source.showGuards, defaults.showGuards),
       mergeGifts: normalizeBoolean(source.mergeGifts, defaults.mergeGifts),
       showAvatar: normalizeBoolean(source.showAvatar, defaults.showAvatar),
+      hideUsername: normalizeBoolean(
+        source.hideUsername,
+        defaults.hideUsername,
+      ),
+      persistHistory: normalizeBoolean(
+        source.persistHistory,
+        defaults.persistHistory,
+      ),
       maxVisible: Math.round(
         clampNumber(source.maxVisible, defaults.maxVisible, 1, 20),
+      ),
+      chatDuration: Math.round(
+        clampNumber(source.chatDuration, defaults.chatDuration, 0, 3600),
       ),
       guardDuration: Math.round(
         clampNumber(
@@ -366,8 +392,35 @@
     };
   }
 
+  /**
+   * 返回每个小组件与哪些已启用小组件同处一个角落。
+   * 仅依据启用状态与 anchor，不计算实际像素碰撞。
+   */
+  function getOverlapConflicts(raw) {
+    var widgets = normalizeWidgets(raw);
+    var conflicts = {};
+    WIDGET_IDS.forEach(function (id) {
+      conflicts[id] = [];
+    });
+    for (var i = 0; i < WIDGET_IDS.length; i += 1) {
+      for (var j = i + 1; j < WIDGET_IDS.length; j += 1) {
+        var a = WIDGET_IDS[i];
+        var b = WIDGET_IDS[j];
+        if (!widgets[a].enabled || !widgets[b].enabled) continue;
+        if (widgets[a].anchor !== widgets[b].anchor) continue;
+        conflicts[a].push({ id: b, label: WIDGET_LABELS[b] });
+        conflicts[b].push({ id: a, label: WIDGET_LABELS[a] });
+      }
+    }
+    return conflicts;
+  }
+
   var api = {
     ANCHORS: ANCHORS,
+    ANCHOR_LABELS: ANCHOR_LABELS,
+    WIDGET_IDS: WIDGET_IDS,
+    WIDGET_LABELS: WIDGET_LABELS,
+    getOverlapConflicts: getOverlapConflicts,
     TODO_SHOW_MODES: TODO_SHOW_MODES,
     NOW_PLAYING_MODES: NOW_PLAYING_MODES,
     NOW_PLAYING_SCROLL_PRESETS: NOW_PLAYING_SCROLL_PRESETS,

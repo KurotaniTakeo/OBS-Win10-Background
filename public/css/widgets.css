@@ -51,6 +51,14 @@
   transform-origin: bottom right;
 }
 
+/* 仅配置页实时预览：同角重叠的小组件用主题色描边提示，真实场景不启用 */
+.scene-widget.is-preview-overlap .tw-card,
+.scene-widget.is-preview-overlap .np-shell,
+.scene-widget.is-preview-overlap .dm-card {
+  outline: calc(2px * var(--scene-scale)) solid var(--theme-color);
+  outline-offset: calc(2px * var(--scene-scale));
+}
+
 .scene-widget .w10-checkbox__box {
   width: calc(18px * var(--scene-scale));
   height: calc(18px * var(--scene-scale));
@@ -944,9 +952,10 @@
   align-items: flex-start;
   gap: calc(10px * var(--scene-scale));
   min-width: 0;
+  max-height: 100%;
   padding: calc(10px * var(--scene-scale)) calc(12px * var(--scene-scale));
   overflow: hidden;
-  border: calc(2px * var(--scene-scale)) solid var(--w10-gray-700);
+  border: 0;
   border-radius: var(--w10-radius-none);
   background-color: transparent;
   color: var(--w10-white);
@@ -960,6 +969,11 @@
     backwards;
 }
 
+.dm-card--gift,
+.dm-card--superchat {
+  border: calc(2px * var(--scene-scale)) solid var(--theme-color);
+}
+
 .dm-card::before {
   content: "";
   position: absolute;
@@ -968,41 +982,6 @@
   background-color: var(--w10-gray-800);
   opacity: var(--dm-bg-opacity, 0.9);
   pointer-events: none;
-}
-
-.dm-card--gift,
-.dm-card--guard,
-.dm-card--superchat {
-  border-width: calc(3px * var(--scene-scale));
-}
-
-.dm-card--guard,
-.dm-card--superchat {
-  border-color: var(--theme-color);
-}
-
-.dm-card--gift {
-  border-color: var(--theme-color);
-}
-
-.dm-card--gift[data-gift-tier="free"] {
-  border-color: var(--w10-gray-500);
-}
-
-.dm-card--gift[data-gift-tier="low"] {
-  border-color: var(--theme-color);
-}
-
-.dm-card--gift[data-gift-tier="mid"] {
-  border-color: var(--w10-accent-light2);
-}
-
-.dm-card--gift[data-gift-tier="high"] {
-  border-color: var(--w10-warning-light);
-}
-
-.dm-card--gift[data-gift-tier="top"] {
-  border-color: var(--w10-error-light);
 }
 
 .dm-avatar,
@@ -1235,6 +1214,7 @@
   background-color: var(--theme-color);
   transform-origin: right;
   animation: dm-progress-countdown var(--dm-duration, 10s) linear forwards;
+  animation-delay: var(--dm-delay, 0ms);
 }
 
 /* ---------------- Toast 滑入、滑出与礼物更新 ---------------- */

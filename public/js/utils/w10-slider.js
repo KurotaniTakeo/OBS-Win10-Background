@@ -161,7 +161,7 @@ class W10Slider {
     const valueButton = document.createElement("button");
     valueButton.type = "button";
     valueButton.className = "w10-slider__value-button";
-    valueButton.title = "点击输入数值";
+    valueButton.setAttribute("aria-label", "输入数值");
     const valueNumber = document.createElement("span");
     valueNumber.className = "w10-slider__value-number";
     valueButton.appendChild(valueNumber);

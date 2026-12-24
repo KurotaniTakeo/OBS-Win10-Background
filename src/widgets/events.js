@@ -73,6 +73,11 @@ function broadcastDanmakuStatus(status) {
   broadcast("danmaku-status", status);
 }
 
+function broadcastDanmakuHistory(payload) {
+  if (!payload) return;
+  broadcast("danmaku-history", payload);
+}
+
 function broadcastConfigUpdated(payload) {
   broadcast("config-updated", payload || {});
 }
@@ -82,5 +87,6 @@ module.exports = {
   broadcastNowPlaying,
   broadcastDanmaku,
   broadcastDanmakuStatus,
+  broadcastDanmakuHistory,
   broadcastConfigUpdated,
 };

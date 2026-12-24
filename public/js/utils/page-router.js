@@ -40,7 +40,7 @@ class PageRouter {
         key: "widget-danmaku",
         pageId: "page-widget-danmaku",
         path: "/config/widgets/danmaku",
-        title: "Bilibili 评论栏",
+        title: "Blivechat 评论栏",
       },
       {
         key: "about",

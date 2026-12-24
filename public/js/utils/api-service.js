@@ -304,4 +304,23 @@ class ApiService {
     }
     return await response.json();
   }
+
+  /**
+   * 清除当前配置档案与房间的弹幕持久化记录
+   * @returns {Promise<{success: boolean, cleared: number}>}
+   */
+  async clearDanmakuHistory() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/danmaku/history/clear`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
 }

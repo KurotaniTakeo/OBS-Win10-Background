@@ -22,6 +22,7 @@
   var DEMO_EXIT_STAGGER_MS = 140;
   var DEMO_SUPER_CHAT_DURATION_SEC = 12;
   var DEFAULT_SUPER_CHAT_DURATION_SEC = 60;
+  var HIDDEN_USERNAME = "***";
 
   var config = utils.createDefaultDanmakuWidget();
   var els = {};
@@ -36,6 +37,11 @@
   var demoSeq = 0;
   var messageSeq = 0;
   var stackHeight = 0;
+  var pendingHistory = null;
+  var replaying = false;
+  var currentProfileId = "";
+  var layoutFrame = null;
+  var stackResizeObserver = null;
 
   function now() {
     return Date.now();
@@ -75,6 +81,17 @@
     els.layer = layer;
     els.root = root;
     els.stack = document.getElementById("dm-stack");
+    if (!stackResizeObserver && typeof global.ResizeObserver === "function") {
+      stackResizeObserver = new global.ResizeObserver(function () {
+        if (!els.root || !els.layer) return;
+        updateStackMetrics();
+        if (!els.root.hidden) {
+          layoutStack();
+          trimChatOverflow();
+        }
+      });
+      stackResizeObserver.observe(layer);
+    }
   }
 
   function applyPlacement() {
@@ -108,6 +125,122 @@
 
   function getAllEntries() {
     return pinnedEntries.concat(featuredEntries, streamEntries);
+  }
+
+  function splitUsernameChars(name) {
+    var text = String(name || "");
+    try {
+      if (
+        typeof Intl !== "undefined" &&
+        typeof Intl.Segmenter === "function"
+      ) {
+        var segmenter = new Intl.Segmenter(undefined, {
+          granularity: "grapheme",
+        });
+        return Array.from(segmenter.segment(text), function (item) {
+          return item.segment;
+        });
+      }
+    } catch (error) {
+      // 回退到按码点拆分
+    }
+    return Array.from(text);
+  }
+
+  function formatUsername(name) {
+    if (!config.hideUsername) return name;
+    var chars = splitUsernameChars(name);
+    if (!chars.length) return HIDDEN_USERNAME;
+    if (chars.length === 1) return chars[0] + "***";
+    return chars[0] + "***" + chars[chars.length - 1];
+  }
+
+  function applyNameDisplay() {
+    getAllEntries().forEach(function (entry) {
+      if (!entry.el || !entry.data || !entry.data.user) return;
+      var nameEl = entry.el.querySelector(".dm-name");
+      if (nameEl) nameEl.textContent = formatUsername(entry.data.user.name);
+    });
+  }
+
+  function applyAvatarDisplay() {
+    getAllEntries().forEach(function (entry) {
+      if (!entry.el || !entry.data || !entry.data.user) return;
+      var existing = entry.el.querySelector(".dm-avatar");
+      if (!config.showAvatar) {
+        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+        return;
+      }
+      if (!existing && entry.data.user.avatarUrl) {
+        var avatar = createAvatar(entry.data.user, isChatEntry(entry));
+        if (avatar) entry.el.insertBefore(avatar, entry.el.firstChild);
+      }
+    });
+  }
+
+  function removeEntriesByKind(kind) {
+    getAllEntries()
+      .filter(function (entry) {
+        return (
+          entry &&
+          !entry.leaving &&
+          entry.data &&
+          entry.data.kind === kind
+        );
+      })
+      .forEach(function (entry) {
+        removeEntry(entry, false);
+      });
+  }
+
+  function updateDurationForKind(kind, durationSec) {
+    var durationMs = durationSec * 1000;
+    var current = now();
+    getAllEntries().forEach(function (entry) {
+      if (
+        !entry ||
+        entry.leaving ||
+        !entry.el ||
+        !entry.data ||
+        entry.data.kind !== kind ||
+        typeof entry.expiresAt !== "number"
+      ) {
+        return;
+      }
+      var base = entry.durationBaseAt || entry.createdAt || current;
+      entry.expiresAt = base + durationMs;
+      if (entry.expiresAt <= current) {
+        removeEntry(entry, false);
+        return;
+      }
+      resetProgress(entry.el, durationMs, Math.max(0, current - base));
+    });
+  }
+
+  function scheduleLayout() {
+    if (!els.root || els.root.hidden) return;
+    if (layoutFrame) return;
+    var schedule =
+      typeof global.requestAnimationFrame === "function"
+        ? global.requestAnimationFrame.bind(global)
+        : function (fn) {
+            return setTimeout(fn, 16);
+          };
+    layoutFrame = schedule(function () {
+      layoutFrame = null;
+      if (!els.root || els.root.hidden || !els.stack) return;
+      layoutStack();
+      trimChatOverflow();
+    });
+  }
+
+  function sortEntriesByTime() {
+    var lists = [pinnedEntries, featuredEntries, streamEntries];
+    lists.forEach(function (list) {
+      list.sort(function (a, b) {
+        return (a.createdAt || 0) - (b.createdAt || 0);
+      });
+    });
   }
 
   function clearAll() {
@@ -254,14 +387,15 @@
   }
 
   function trimChatOverflow() {
-    if (!els.stack || stackHeight <= 0) return;
+    if (!els.stack) return;
     var activeChats = streamEntries.filter(function (entry) {
       return !entry.leaving;
     });
     while (activeChats.length > config.maxVisible) {
       var victim = activeChats.shift();
-      if (victim) removeEntry(victim, false);
+      if (victim) removeEntry(victim, replaying);
     }
+    if (stackHeight <= 0) return;
     var guard = 0;
     while (guard < 100) {
       guard += 1;
@@ -274,7 +408,7 @@
         }
       }
       if (!oldest) break;
-      removeEntry(oldest, false);
+      removeEntry(oldest, replaying);
     }
   }
 
@@ -375,21 +509,6 @@
     }
   }
 
-  /**
-   * 礼物边框档位：按单件价值（1000 金瓜子 = 1 元）分档，避免连击数量影响档位。
-   */
-  function getGiftTier(gift) {
-    var totalCoin = Math.max(0, normalizeNumber(gift.totalCoin, 0));
-    var totalFreeCoin = Math.max(0, normalizeNumber(gift.totalFreeCoin, 0));
-    var num = Math.max(1, Math.round(normalizeNumber(gift.num, 1)));
-    if (totalFreeCoin > 0 || totalCoin <= 0) return "free";
-    var unitYuan = totalCoin / num / 1000;
-    if (unitYuan < 10) return "low";
-    if (unitYuan < 50) return "mid";
-    if (unitYuan < 500) return "high";
-    return "top";
-  }
-
   function normalizeEvent(raw) {
     if (!raw || typeof raw !== "object") return null;
     var kind = raw.kind;
@@ -439,6 +558,7 @@
       translation: normalizeText(contentSource.translation, "", 2000),
       emoteUrl: safeImageUrl(contentSource.emoteUrl || ""),
     };
+    var receivedAt = Number(raw.receivedAt);
     var event = {
       kind: kind,
       id: id,
@@ -446,6 +566,8 @@
       user: user,
       content: content,
       isDemo: raw.isDemo === true,
+      receivedAt:
+        Number.isFinite(receivedAt) && receivedAt > 0 ? receivedAt : 0,
     };
     if (kind === "gift") {
       var giftSource =
@@ -457,7 +579,6 @@
         totalCoin: Math.max(0, normalizeNumber(giftSource.totalCoin, 0)),
         totalFreeCoin: Math.max(0, normalizeNumber(giftSource.totalFreeCoin, 0)),
       };
-      event.gift.tier = getGiftTier(event.gift);
       if (!event.content.text) {
         event.content.text = "赠送 " + event.gift.name + " ×" + event.gift.num;
       }
@@ -537,10 +658,12 @@
     img.alt = "";
     img.referrerPolicy = "no-referrer";
     img.loading = "lazy";
-    img.src = user.avatarUrl;
+    img.addEventListener("load", scheduleLayout);
     img.addEventListener("error", function () {
       if (img.parentNode) img.parentNode.removeChild(img);
+      scheduleLayout();
     });
+    img.src = user.avatarUrl;
     return img;
   }
 
@@ -550,6 +673,7 @@
     img.alt = altText || "表情";
     img.referrerPolicy = "no-referrer";
     img.loading = "lazy";
+    img.addEventListener("load", scheduleLayout);
     img.src = url;
     return img;
   }
@@ -562,6 +686,7 @@
         var fallback = document.createElement("span");
         fallback.textContent = content.text || "[表情]";
         img.parentNode.replaceChild(fallback, img);
+        scheduleLayout();
       });
       container.appendChild(img);
       if (content.text && content.text !== img.alt) {
@@ -595,6 +720,7 @@
         fallback.className = "dm-text";
         fallback.textContent = content.text || "[表情]";
         img.parentNode.replaceChild(fallback, img);
+        scheduleLayout();
       });
       container.appendChild(img);
       if (content.text && content.text !== img.alt) {
@@ -618,22 +744,32 @@
     return container;
   }
 
-  function createProgress(durationMs) {
+  function applyProgressTiming(bar, durationMs, elapsedMs) {
+    if (!bar) return;
+    bar.style.setProperty("--dm-duration", Math.max(0, durationMs) + "ms");
+    var elapsed = Math.max(0, Number(elapsedMs) || 0);
+    bar.style.setProperty(
+      "--dm-delay",
+      elapsed > 0 ? "-" + Math.round(elapsed) + "ms" : "0ms",
+    );
+  }
+
+  function createProgress(durationMs, elapsedMs) {
     var track = document.createElement("div");
     track.className = "dm-progress";
     var bar = document.createElement("span");
     bar.className = "dm-progress-bar";
-    bar.style.setProperty("--dm-duration", Math.max(0, durationMs) + "ms");
+    applyProgressTiming(bar, durationMs, elapsedMs);
     track.appendChild(bar);
     return track;
   }
 
-  function resetProgress(card, durationMs) {
+  function resetProgress(card, durationMs, elapsedMs) {
     if (!card) return;
     var bar = card.querySelector(".dm-progress-bar");
     if (!bar) return;
-    bar.style.setProperty("--dm-duration", Math.max(0, durationMs) + "ms");
     bar.style.animation = "none";
+    applyProgressTiming(bar, durationMs, elapsedMs);
     void bar.offsetWidth;
     bar.style.animation = "";
   }
@@ -656,11 +792,11 @@
     setTimeout(cleanup, 320);
   }
 
-  function buildChatRow(event) {
+  function buildChatRow(event, replay) {
     var card = document.createElement("article");
     card.className = "dm-card dm-chat dm-card--chat";
     card.dataset.messageId = event.id;
-    markEntering(card);
+    if (!replay) markEntering(card);
 
     var avatar = createAvatar(event.user, true);
     if (avatar) card.appendChild(avatar);
@@ -672,7 +808,7 @@
     meta.className = "dm-chat-meta";
     var name = document.createElement("span");
     name.className = "dm-name";
-    name.textContent = event.user.name;
+    name.textContent = formatUsername(event.user.name);
     meta.appendChild(name);
     appendUserBadges(meta, event.user);
     body.appendChild(meta);
@@ -682,14 +818,12 @@
     return card;
   }
 
-  function buildToastCard(event, durationMs) {
+  function buildToastCard(event, durationMs, options) {
+    var opts = options || {};
     var card = document.createElement("article");
     card.className = "dm-card dm-card--" + event.kind;
     card.dataset.messageId = event.id;
-    if (event.kind === "gift") {
-      card.dataset.giftTier = event.gift.tier || "free";
-    }
-    markEntering(card);
+    if (!opts.replay) markEntering(card);
 
     var avatar = createAvatar(event.user, false);
     if (avatar) card.appendChild(avatar);
@@ -701,7 +835,7 @@
     meta.className = "dm-meta";
     var name = document.createElement("span");
     name.className = "dm-name";
-    name.textContent = event.user.name;
+    name.textContent = formatUsername(event.user.name);
     meta.appendChild(name);
 
     var extraBadges = [];
@@ -729,19 +863,27 @@
     }
     body.appendChild(content);
     card.appendChild(body);
-    card.appendChild(createProgress(durationMs));
+    card.appendChild(createProgress(durationMs, opts.elapsedMs || 0));
     return card;
   }
 
   /* ---------------- 消息入列与容量限制 ---------------- */
 
-  function addChat(event) {
-    var card = buildChatRow(event);
+  function addChat(event, createdAt, replay) {
+    var at = createdAt || now();
+    if (
+      replay &&
+      config.chatDuration > 0 &&
+      at + config.chatDuration * 1000 <= now()
+    ) {
+      return;
+    }
+    var card = buildChatRow(event, replay);
     appendEntry(
       {
         data: event,
         el: card,
-        createdAt: now(),
+        createdAt: at,
         isDemo: event.isDemo === true,
       },
       streamEntries,
@@ -749,8 +891,11 @@
     trimChatOverflow();
   }
 
-  function addGift(event) {
+  function addGift(event, createdAt, replay) {
+    var at = createdAt || now();
     var durationMs = config.giftDuration * 1000;
+    var expiresAt = at + durationMs;
+    if (expiresAt <= now()) return;
     var key = [event.user.uid || event.user.name, event.gift.name].join("|");
     if (config.mergeGifts) {
       for (var i = featuredEntries.length - 1; i >= 0; i -= 1) {
@@ -760,7 +905,8 @@
           existing.giftKey === key &&
           !existing.leaving &&
           existing.el &&
-          existing.el.parentNode
+          existing.el.parentNode &&
+          existing.expiresAt > at
         ) {
           existing.data.gift.num += event.gift.num;
           var textContent =
@@ -768,8 +914,13 @@
           existing.data.content.text = textContent;
           var text = existing.el.querySelector(".dm-content .dm-text");
           if (text) text.textContent = textContent;
-          existing.expiresAt = now() + durationMs;
-          resetProgress(existing.el, durationMs);
+          existing.expiresAt = expiresAt;
+          existing.durationBaseAt = at;
+          resetProgress(
+            existing.el,
+            durationMs,
+            Math.max(0, now() - at),
+          );
           existing.el.classList.remove("is-bumped");
           void existing.el.offsetWidth;
           existing.el.classList.add("is-bumped");
@@ -778,13 +929,18 @@
         }
       }
     }
-    var card = buildToastCard(event, durationMs);
+    var elapsedMs = Math.max(0, now() - at);
+    var card = buildToastCard(event, durationMs, {
+      replay: replay,
+      elapsedMs: elapsedMs,
+    });
     appendEntry(
       {
         data: event,
         el: card,
-        createdAt: now(),
-        expiresAt: now() + durationMs,
+        createdAt: at,
+        expiresAt: expiresAt,
+        durationBaseAt: at,
         giftKey: key,
         isDemo: event.isDemo === true,
       },
@@ -793,15 +949,22 @@
     trimChatOverflow();
   }
 
-  function addGuard(event) {
+  function addGuard(event, createdAt, replay) {
+    var at = createdAt || now();
     var durationMs = config.guardDuration * 1000;
-    var card = buildToastCard(event, durationMs);
+    var expiresAt = at + durationMs;
+    if (expiresAt <= now()) return;
+    var card = buildToastCard(event, durationMs, {
+      replay: replay,
+      elapsedMs: Math.max(0, now() - at),
+    });
     appendEntry(
       {
         data: event,
         el: card,
-        createdAt: now(),
-        expiresAt: now() + durationMs,
+        createdAt: at,
+        expiresAt: expiresAt,
+        durationBaseAt: at,
         isDemo: event.isDemo === true,
       },
       featuredEntries,
@@ -809,15 +972,21 @@
     trimChatOverflow();
   }
 
-  function addPinnedSuperChat(event) {
+  function addPinnedSuperChat(event, createdAt, replay) {
+    var at = createdAt || now();
     var durationMs = event.durationSec * 1000;
-    var card = buildToastCard(event, durationMs);
+    var expiresAt = at + durationMs;
+    if (expiresAt <= now()) return;
+    var card = buildToastCard(event, durationMs, {
+      replay: replay,
+      elapsedMs: Math.max(0, now() - at),
+    });
     appendEntry(
       {
         data: event,
         el: card,
-        createdAt: now(),
-        expiresAt: now() + durationMs,
+        createdAt: at,
+        expiresAt: expiresAt,
         isDemo: event.isDemo === true,
       },
       pinnedEntries,
@@ -844,7 +1013,7 @@
         if (!entry.el || entry.data.id !== event.id) continue;
         entry.data.content.translation = event.translation;
         var content = entry.el.querySelector(".dm-content");
-        if (!content) return;
+        if (!content) continue;
         var translationEl = content.querySelector(".dm-translation");
         if (!event.translation) {
           if (translationEl) translationEl.remove();
@@ -868,8 +1037,10 @@
     }
   }
 
-  function ingest(rawEvent) {
+  function ingest(rawEvent, options) {
     if (!els.stack) return;
+    var opts = options || {};
+    var replay = opts.replay === true;
     var event = normalizeEvent(rawEvent);
     if (!event) return;
 
@@ -881,18 +1052,19 @@
       deleteSuperChats(event.ids);
       return;
     }
+    if (event.kind === "gift" && !config.showGifts) return;
+    if (event.kind === "guard" && !config.showGuards) return;
     if (rememberId(event.id)) return;
 
+    var at = replay && event.receivedAt > 0 ? event.receivedAt : now();
     if (event.kind === "chat") {
-      addChat(event);
+      addChat(event, at, replay);
     } else if (event.kind === "gift") {
-      if (!config.showGifts) return;
-      addGift(event);
+      addGift(event, at, replay);
     } else if (event.kind === "guard") {
-      if (!config.showGuards) return;
-      addGuard(event);
+      addGuard(event, at, replay);
     } else if (event.kind === "superchat") {
-      addPinnedSuperChat(event);
+      addPinnedSuperChat(event, at, replay);
     }
   }
 
@@ -902,6 +1074,63 @@
       if (entry.expiresAt > current) return;
       removeEntry(entry, false);
     });
+  }
+
+  function cleanupChats(current) {
+    if (config.chatDuration <= 0) return;
+    var ttlMs = config.chatDuration * 1000;
+    streamEntries.slice().forEach(function (entry) {
+      if (entry.leaving) return;
+      if (entry.createdAt + ttlMs > current) return;
+      removeEntry(entry, false);
+    });
+  }
+
+  function handleHistory(payload) {
+    if (!payload || typeof payload !== "object") return;
+    if (payload.persist !== true) {
+      pendingHistory = null;
+      return;
+    }
+    pendingHistory = payload;
+    applyPendingHistory();
+  }
+
+  function applyPendingHistory() {
+    if (
+      !pendingHistory ||
+      !els.stack ||
+      !config.enabled ||
+      !config.persistHistory
+    ) {
+      return;
+    }
+    var payload = pendingHistory;
+    if (
+      payload.provider !== config.provider ||
+      String(payload.roomId || "") !== config.roomId ||
+      (payload.blivechatUrl &&
+        payload.blivechatUrl !== config.blivechatUrl) ||
+      (payload.profileId &&
+        currentProfileId &&
+        payload.profileId !== currentProfileId)
+    ) {
+      return;
+    }
+    pendingHistory = null;
+    var events = Array.isArray(payload.events) ? payload.events : [];
+    replaying = true;
+    try {
+      events.forEach(function (item) {
+        ingest(item, { replay: true });
+      });
+    } finally {
+      replaying = false;
+    }
+    sortEntriesByTime();
+    layoutStack();
+    trimChatOverflow();
+    cleanup();
   }
 
   function clearDemoEntries(animated) {
@@ -945,6 +1174,7 @@
     var current = now();
     cleanupList(pinnedEntries, current);
     cleanupList(featuredEntries, current);
+    cleanupChats(current);
 
     if (demoActive && current >= demoAutoHideAt) {
       demoActive = false;
@@ -1004,7 +1234,7 @@
       }),
       demoEvent("chat", 3, {
         user: { name: "夜猫子", guardLevel: 0, medalName: "", medalLevel: 0 },
-        content: { text: "普通弹幕会一直保留，直到数量或高度超出范围。" },
+        content: { text: "普通弹幕会按留存时长保留或清理。" },
       }),
       demoEvent("gift", 4, {
         user: { name: "小电视爱好者", guardLevel: 0, medalName: "", medalLevel: 0 },
@@ -1048,19 +1278,39 @@
 
   /* ---------------- 配置入口 ---------------- */
 
-  function setConfig(widgets) {
+  function setConfig(widgets, meta) {
     ensureDom();
     if (!els.root) return;
     var source = widgets && typeof widgets === "object" ? widgets : {};
     var next = utils.normalizeDanmakuWidget(source.danmaku);
     var previous = config;
+    var incomingProfileId =
+      meta && typeof meta.profileId === "string" ? meta.profileId : "";
+    var profileChanged =
+      !!incomingProfileId &&
+      !!currentProfileId &&
+      incomingProfileId !== currentProfileId;
     var connectionChanged =
-      previous.provider !== next.provider || previous.roomId !== next.roomId;
+      previous.provider !== next.provider ||
+      previous.roomId !== next.roomId ||
+      previous.blivechatUrl !== next.blivechatUrl ||
+      profileChanged;
+    if (incomingProfileId) currentProfileId = incomingProfileId;
     var wasEnabled = previous.enabled;
     config = next;
 
     if (connectionChanged) clearAll();
     applyPlacement();
+    applyNameDisplay();
+    applyAvatarDisplay();
+    if (!config.showGifts) removeEntriesByKind("gift");
+    if (!config.showGuards) removeEntriesByKind("guard");
+    if (previous.giftDuration !== config.giftDuration) {
+      updateDurationForKind("gift", config.giftDuration);
+    }
+    if (previous.guardDuration !== config.guardDuration) {
+      updateDurationForKind("guard", config.guardDuration);
+    }
 
     if (!config.enabled) {
       clearDemoTimers();
@@ -1072,13 +1322,16 @@
     }
 
     if (!wasEnabled) {
-      demoActive = false;
-      clearDemoTimers();
-      clearAll();
+      if (!demoActive) {
+        clearDemoTimers();
+        clearAll();
+      }
     }
     renderVisibility();
     layoutStack();
     trimChatOverflow();
+    cleanup();
+    applyPendingHistory();
   }
 
   function handleMessage(rawEvent) {
@@ -1092,6 +1345,14 @@
     global.addEventListener("pagehide", function () {
       stopCleanupTimer();
       clearDemoTimers();
+    });
+    global.addEventListener("pageshow", function () {
+      if (!els.root || els.root.hidden) return;
+      ensureCleanupTimer();
+      updateStackMetrics();
+      layoutStack();
+      trimChatOverflow();
+      cleanup();
     });
     global.addEventListener("resize", function () {
       if (!els.root) return;
@@ -1115,6 +1376,7 @@
     init: init,
     setConfig: setConfig,
     handleMessage: handleMessage,
+    handleHistory: handleHistory,
     demo: startDemo,
   };
 

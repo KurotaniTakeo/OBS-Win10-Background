@@ -85,6 +85,10 @@
       });
       if (!response.ok) throw new Error("HTTP " + response.status);
       var loaded = await response.json();
+      if (response.headers && typeof response.headers.get === "function") {
+        var profileId = response.headers.get("X-Profile-Id");
+        if (profileId) currentProfileId = profileId;
+      }
       return normalizeConfig(loaded);
     } catch (error) {
       log.warn("无法加载配置:", error.message);
@@ -107,6 +111,26 @@
   var eventSource = null;
   var hasOpenedEventStream = false;
   var previewMode = false;
+  var currentProfileId = "";
+  var lastPreviewProfileId = null;
+
+  function applyPreviewOverlapHighlights(widgets) {
+    if (!previewMode || !window.WidgetUtils) return;
+    var conflicts = window.WidgetUtils.getOverlapConflicts(widgets);
+    var roots = {
+      todo: "widget-todo",
+      nowPlaying: "widget-now-playing",
+      danmaku: "widget-danmaku",
+    };
+    Object.keys(roots).forEach(function (id) {
+      var element = document.getElementById(roots[id]);
+      if (!element) return;
+      element.classList.toggle(
+        "is-preview-overlap",
+        !!(conflicts[id] && conflicts[id].length > 0),
+      );
+    });
+  }
 
   function applySceneConfig(config) {
     ConfigApplier.applyConfig(config);
@@ -114,8 +138,11 @@
       window.SceneWidgets.setConfig(config.widgets);
     }
     if (window.SceneDanmaku) {
-      window.SceneDanmaku.setConfig(config.widgets);
+      window.SceneDanmaku.setConfig(config.widgets, {
+        profileId: currentProfileId,
+      });
     }
+    applyPreviewOverlapHighlights(config.widgets);
   }
 
   function applyConfigIfChanged(nextConfig, reason) {
@@ -203,9 +230,15 @@
 
       if (data.type !== "obs-preview-config") return;
 
+      if (typeof data.profileId === "string" && data.profileId) {
+        currentProfileId = data.profileId;
+      }
       var nextConfig = normalizeConfig(data.config);
       var nextJson = JSON.stringify(nextConfig);
-      if (nextJson === currentConfigJson) return;
+      if (nextJson === currentConfigJson && data.profileId === lastPreviewProfileId) {
+        return;
+      }
+      lastPreviewProfileId = data.profileId;
       currentConfigJson = nextJson;
       applySceneConfig(nextConfig);
 
@@ -290,6 +323,7 @@
       });
 
       source.addEventListener("danmaku-message", function (event) {
+        if (previewMode) return;
         if (
           !window.SceneDanmaku ||
           typeof window.SceneDanmaku.handleMessage !== "function"
@@ -298,6 +332,21 @@
         }
         try {
           window.SceneDanmaku.handleMessage(JSON.parse(event.data));
+        } catch (error) {
+          // ignore malformed event
+        }
+      });
+
+      source.addEventListener("danmaku-history", function (event) {
+        if (previewMode) return;
+        if (
+          !window.SceneDanmaku ||
+          typeof window.SceneDanmaku.handleHistory !== "function"
+        ) {
+          return;
+        }
+        try {
+          window.SceneDanmaku.handleHistory(JSON.parse(event.data));
         } catch (error) {
           // ignore malformed event
         }

@@ -1,6 +1,72 @@
 /**
  * 配置页：小组件（Todolist / Now Playing）
  */
+const RUNTIME_HEIGHT_FALLBACK_MS = 400;
+
+function prefersReducedMotionForHeight() {
+  try {
+    return !!(
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  } catch (error) {
+    return false;
+  }
+}
+
+function clearRuntimeHeightTransition(runtime) {
+  if (!runtime) return;
+  if (runtime._runtimeHeightEndHandler) {
+    runtime.removeEventListener(
+      "transitionend",
+      runtime._runtimeHeightEndHandler,
+    );
+    runtime._runtimeHeightEndHandler = null;
+  }
+  if (runtime._runtimeHeightTimer) {
+    clearTimeout(runtime._runtimeHeightTimer);
+    runtime._runtimeHeightTimer = null;
+  }
+  runtime.classList.remove("is-height-animating");
+  runtime.style.height = "";
+}
+
+function animateRuntimeHeight(runtime, startHeight) {
+  if (!runtime) return;
+  const start = Math.max(0, Number(startHeight) || 0);
+  clearRuntimeHeightTransition(runtime);
+  const end = runtime.hidden ? 0 : runtime.getBoundingClientRect().height;
+  if (prefersReducedMotionForHeight() || Math.abs(end - start) < 0.5) {
+    return;
+  }
+  runtime.style.height = start.toFixed(2) + "px";
+  void runtime.offsetHeight;
+  runtime.classList.add("is-height-animating");
+  runtime.style.height = end.toFixed(2) + "px";
+  const finish = () => {
+    if (runtime._runtimeHeightEndHandler) {
+      runtime.removeEventListener(
+        "transitionend",
+        runtime._runtimeHeightEndHandler,
+      );
+      runtime._runtimeHeightEndHandler = null;
+    }
+    if (runtime._runtimeHeightTimer) {
+      clearTimeout(runtime._runtimeHeightTimer);
+      runtime._runtimeHeightTimer = null;
+    }
+    runtime.classList.remove("is-height-animating");
+    runtime.style.height = "";
+  };
+  const onEnd = (event) => {
+    if (event.target !== runtime || event.propertyName !== "height") return;
+    finish();
+  };
+  runtime._runtimeHeightEndHandler = onEnd;
+  runtime.addEventListener("transitionend", onEnd);
+  runtime._runtimeHeightTimer = setTimeout(finish, RUNTIME_HEIGHT_FALLBACK_MS);
+}
+
 class WidgetsConfigUI {
   constructor(configManager) {
     this.configManager = configManager;
@@ -14,6 +80,7 @@ class WidgetsConfigUI {
     this.dmStatusTimer = null;
     this.dmStatusRequestId = 0;
     this.dmRechecking = false;
+    this.dmClearingHistory = false;
   }
 
   init() {
@@ -35,7 +102,39 @@ class WidgetsConfigUI {
   }
 
   commit() {
+    this.renderOverlapNotices();
     this.configManager.scheduleSaveConfig();
+  }
+
+  renderOverlapNotices() {
+    if (typeof WidgetUtils.getOverlapConflicts !== "function") return;
+    const widgets = WidgetUtils.normalizeWidgets(this.widgets);
+    const conflicts = WidgetUtils.getOverlapConflicts(widgets);
+    const pageIds = {
+      todo: "widget-overlap-todo",
+      nowPlaying: "widget-overlap-now-playing",
+      danmaku: "widget-overlap-danmaku",
+    };
+    Object.keys(pageIds).forEach((id) => {
+      const notice = document.getElementById(pageIds[id]);
+      if (!notice) return;
+      const list = conflicts[id] || [];
+      if (list.length === 0) {
+        notice.hidden = true;
+        notice.textContent = "";
+        return;
+      }
+      const anchorLabel =
+        WidgetUtils.ANCHOR_LABELS[widgets[id].anchor] || widgets[id].anchor;
+      const names = list.map((item) => item.label).join("、");
+      notice.textContent =
+        "与 " +
+        names +
+        " 同处" +
+        anchorLabel +
+        "，同时启用时可能互相遮挡。请调整对齐位置或停用其中一个小组件。";
+      notice.hidden = false;
+    });
   }
 
   setToggle(toggleId, active) {
@@ -224,7 +323,6 @@ class WidgetsConfigUI {
 
       const handle = document.createElement("span");
       handle.className = "widget-todo-handle";
-      handle.title = "拖动排序";
       handle.setAttribute("aria-hidden", "true");
       handle.innerHTML = "&#xE700;";
 
@@ -232,7 +330,6 @@ class WidgetsConfigUI {
       checkboxLabel.className =
         "w10-checkbox w10-checkbox--motion" +
         (item.done ? " w10-checkbox--checked" : "");
-      checkboxLabel.title = item.done ? "标记为未完成" : "标记为已完成";
       const checkboxInput = document.createElement("input");
       checkboxInput.type = "checkbox";
       checkboxInput.className = "w10-checkbox__input";
@@ -247,7 +344,6 @@ class WidgetsConfigUI {
       checkboxInput.addEventListener("change", () => {
         item.done = checkboxInput.checked;
         checkboxLabel.classList.toggle("w10-checkbox--checked", item.done);
-        checkboxLabel.title = item.done ? "标记为未完成" : "标记为已完成";
         this.commit();
       });
 
@@ -669,6 +765,17 @@ class WidgetsConfigUI {
   renderNowPlayingStatus(status) {
     const runtime = document.getElementById("widget-np-runtime");
     if (!runtime) return;
+    const startHeight = runtime.hidden
+      ? 0
+      : runtime.getBoundingClientRect().height;
+    try {
+      this.applyNowPlayingStatus(runtime, status);
+    } finally {
+      animateRuntimeHeight(runtime, startHeight);
+    }
+  }
+
+  applyNowPlayingStatus(runtime, status) {
     const data = status && typeof status === "object" ? status : {};
     const platform = data.platform || "";
     const dependency = data.dependency || null;
@@ -994,7 +1101,8 @@ class WidgetsConfigUI {
 
     const room = document.getElementById("widget-dm-room");
     if (room) {
-      room.addEventListener("input", () => {
+      let roomComposing = false;
+      const syncRoom = () => {
         const normalized = this.applyDanmakuPatch({
           roomId: room.value,
         });
@@ -1002,8 +1110,20 @@ class WidgetsConfigUI {
           room.value = normalized.roomId;
         }
         this.commit();
+      };
+      room.addEventListener("compositionstart", () => {
+        roomComposing = true;
+      });
+      room.addEventListener("compositionend", () => {
+        roomComposing = false;
+        syncRoom();
+      });
+      room.addEventListener("input", () => {
+        if (roomComposing) return;
+        syncRoom();
       });
       room.addEventListener("change", () => {
+        if (!roomComposing) syncRoom();
         this.refreshDanmakuStatus();
       });
     }
@@ -1013,6 +1133,8 @@ class WidgetsConfigUI {
       ["toggle-widget-dm-merge-gifts", "mergeGifts"],
       ["toggle-widget-dm-show-guards", "showGuards"],
       ["toggle-widget-dm-show-avatar", "showAvatar"],
+      ["toggle-widget-dm-hide-username", "hideUsername"],
+      ["toggle-widget-dm-persist-history", "persistHistory"],
     ];
     switchBindings.forEach(([id, field]) => {
       const element = document.getElementById(id);
@@ -1024,10 +1146,21 @@ class WidgetsConfigUI {
         });
         this.setToggle(id, normalized[field]);
         this.commit();
+        this.syncClearHistoryButton();
       });
     });
 
+    const clearHistoryButton = document.getElementById(
+      "btn-widget-dm-clear-history",
+    );
+    if (clearHistoryButton) {
+      clearHistoryButton.addEventListener("click", () => {
+        this.clearDanmakuHistory(clearHistoryButton);
+      });
+    }
+
     this.bindDanmakuNumberField("widget-dm-max-visible", "maxVisible");
+    this.bindDanmakuNumberField("widget-dm-chat-duration", "chatDuration");
     this.bindDanmakuNumberField("widget-dm-guard-duration", "guardDuration");
     this.bindDanmakuNumberField("widget-dm-gift-duration", "giftDuration");
     this.bindDanmakuNumberField("widget-dm-font-size", "fontSize");
@@ -1060,6 +1193,74 @@ class WidgetsConfigUI {
           }
         });
       });
+    }
+  }
+
+  syncClearHistoryButton() {
+    const button = document.getElementById("btn-widget-dm-clear-history");
+    if (!button) return;
+    const enabled =
+      this.getDanmaku().persistHistory === true && !this.dmClearingHistory;
+    button.disabled = !enabled;
+    button.setAttribute("aria-disabled", String(!enabled));
+  }
+
+  async clearDanmakuHistory(anchor) {
+    if (this.dmClearingHistory) return;
+    if (!this.getDanmaku().persistHistory) return;
+    const api = this.configManager.apiService;
+    if (!api) return;
+    const notificationManager = this.configManager.notificationManager;
+    const themeColor =
+      (this.configManager.config && this.configManager.config.themeColor) ||
+      "#006eca";
+
+    const confirmed = await DialogManager.showConfirmDialog({
+      anchor: anchor || null,
+      title: "清除弹幕记录",
+      message: "确定要清除当前配置档案与房间的弹幕持久化记录吗？",
+      detail:
+        "此操作无法撤销。当前画面中的弹幕会继续保留，但刷新后不再恢复已清除的记录。",
+      confirmText: "清除记录",
+      cancelText: "取消",
+      danger: true,
+      themeColor: themeColor,
+    });
+    if (!confirmed) return;
+
+    this.dmClearingHistory = true;
+    this.syncClearHistoryButton();
+    try {
+      const saved = await this.configManager.flushPendingSave();
+      if (!saved) {
+        if (notificationManager) {
+          notificationManager.showSaveNotification(
+            false,
+            "当前配置保存失败，已取消清除",
+            themeColor,
+          );
+        }
+        return;
+      }
+      await api.clearDanmakuHistory();
+      if (notificationManager) {
+        notificationManager.showSaveNotification(
+          true,
+          "弹幕记录已清除",
+          themeColor,
+        );
+      }
+    } catch (error) {
+      if (notificationManager) {
+        notificationManager.showSaveNotification(
+          false,
+          "弹幕记录清除失败: " + error.message,
+          themeColor,
+        );
+      }
+    } finally {
+      this.dmClearingHistory = false;
+      this.syncClearHistoryButton();
     }
   }
 
@@ -1147,6 +1348,17 @@ class WidgetsConfigUI {
   renderDanmakuStatus(status) {
     const runtime = document.getElementById("widget-dm-runtime");
     if (!runtime) return;
+    const startHeight = runtime.hidden
+      ? 0
+      : runtime.getBoundingClientRect().height;
+    try {
+      this.applyDanmakuStatus(runtime, status);
+    } finally {
+      animateRuntimeHeight(runtime, startHeight);
+    }
+  }
+
+  applyDanmakuStatus(runtime, status) {
     const data = status && typeof status === "object" ? status : {};
     const icon = document.getElementById("widget-dm-runtime-icon");
     const text = document.getElementById("widget-dm-runtime-text");
@@ -1313,7 +1525,13 @@ class WidgetsConfigUI {
     this.setToggle("toggle-widget-dm-merge-gifts", danmaku.mergeGifts);
     this.setToggle("toggle-widget-dm-show-guards", danmaku.showGuards);
     this.setToggle("toggle-widget-dm-show-avatar", danmaku.showAvatar);
+    this.setToggle("toggle-widget-dm-hide-username", danmaku.hideUsername);
+    this.setToggle(
+      "toggle-widget-dm-persist-history",
+      danmaku.persistHistory,
+    );
     setValue("widget-dm-max-visible", danmaku.maxVisible);
+    setValue("widget-dm-chat-duration", danmaku.chatDuration);
     setValue("widget-dm-guard-duration", danmaku.guardDuration);
     setValue("widget-dm-gift-duration", danmaku.giftDuration);
     setValue("widget-dm-font-size", danmaku.fontSize);
@@ -1322,5 +1540,7 @@ class WidgetsConfigUI {
     setValue("widget-dm-scale", danmaku.scale);
     setValue("widget-dm-margin-x", danmaku.marginX);
     setValue("widget-dm-margin-y", danmaku.marginY);
+    this.syncClearHistoryButton();
+    this.renderOverlapNotices();
   }
 }

@@ -422,6 +422,7 @@ class PreviewPanel {
     this.postToFrame(frame, {
       type: "obs-preview-config",
       config: this.configManager.config,
+      profileId: this.configManager.currentProfileId || "",
     });
   }
 
