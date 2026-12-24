@@ -71,6 +71,7 @@ class WidgetsConfigUI {
   constructor(configManager) {
     this.configManager = configManager;
     this.draggingId = null;
+    this.statusDraggingId = null;
     this.bound = false;
     this.npStatusTimer = null;
     this.npStatusRequestId = 0;
@@ -87,6 +88,7 @@ class WidgetsConfigUI {
     if (this.bound) return;
     this.bound = true;
     this.bindTodoControls();
+    this.bindStatusCardsControls();
     this.bindNowPlayingControls();
     this.bindDanmakuControls();
     this.syncFromConfig();
@@ -114,6 +116,7 @@ class WidgetsConfigUI {
       todo: "widget-overlap-todo",
       nowPlaying: "widget-overlap-now-playing",
       danmaku: "widget-overlap-danmaku",
+      statusCards: "widget-overlap-status-cards",
     };
     Object.keys(pageIds).forEach((id) => {
       const notice = document.getElementById(pageIds[id]);
@@ -132,7 +135,7 @@ class WidgetsConfigUI {
         names +
         " 同处" +
         anchorLabel +
-        "，同时启用时可能互相遮挡。请调整对齐位置或停用其中一个小组件。";
+        "，同时显示时可能互相遮挡。请调整对齐位置或关闭其中一个小组件的显示。";
       notice.hidden = false;
     });
   }
@@ -455,6 +458,490 @@ class WidgetsConfigUI {
     items.splice(toIndex, 0, moved);
     this.commit();
     this.renderTodoItems();
+  }
+
+  /* ---------------- 直播状态卡片 ---------------- */
+
+  bindStatusCardsControls() {
+    const status = () => this.widgets.statusCards;
+
+    const addButton = document.getElementById("btn-widget-status-add");
+    if (addButton) {
+      addButton.addEventListener("click", async () => {
+        if (status().cards.length >= WidgetUtils.STATUS_CARD_MAX_CARDS) return;
+        const draft = await this.showAddStatusCardFlyout(addButton);
+        if (!draft) return;
+        const cards = status().cards;
+        if (cards.length >= WidgetUtils.STATUS_CARD_MAX_CARDS) return;
+        const card = WidgetUtils.createDefaultStatusCard();
+        card.icon = WidgetUtils.normalizeStatusCardIcon(draft.icon, card.icon);
+        card.text = draft.text;
+        cards.push(card);
+        this.commit();
+        this.renderStatusCards();
+        const rows = document.querySelectorAll(
+          "#widget-status-cards .widget-status-row",
+        );
+        const lastRow = rows[rows.length - 1];
+        if (lastRow) {
+          lastRow.scrollIntoView({ block: "nearest" });
+          const input = lastRow.querySelector(".widget-status-text");
+          if (input) {
+            input.focus();
+            input.select();
+          }
+        }
+      });
+    }
+
+    const anchor = document.getElementById("widget-status-anchor");
+    if (anchor) {
+      anchor.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeStatusCardsWidget({
+          ...status(),
+          anchor: anchor.value,
+        });
+        this.widgets.statusCards = normalized;
+        anchor.value = normalized.anchor;
+        this.commit();
+      });
+    }
+
+    this.bindStatusNumberField("widget-status-opacity", "backgroundOpacity");
+    this.bindStatusNumberField("widget-status-scale", "scale");
+    this.bindStatusNumberField("widget-status-margin-x", "marginX");
+    this.bindStatusNumberField("widget-status-margin-y", "marginY");
+  }
+
+  showAddStatusCardFlyout(anchor) {
+    const iconPicker = this.configManager.iconPicker;
+    const presets = Array.isArray(WidgetUtils.STATUS_CARD_PRESETS)
+      ? WidgetUtils.STATUS_CARD_PRESETS
+      : [];
+    const maxLength = WidgetUtils.STATUS_CARD_TEXT_MAX_LENGTH;
+    let selectedIcon = WidgetUtils.STATUS_CARD_DEFAULT_ICON;
+
+    return DialogManager._showFlyoutDialog({
+      anchor,
+      title: "添加卡片",
+      cancelValue: null,
+      themeColor: this.configManager.config.themeColor,
+      isNestedTarget: (target) =>
+        target instanceof Element && !!target.closest(".icon-picker-popover"),
+      hasNestedOverlay: () => !!(iconPicker && iconPicker.activePicker),
+      onDispose: () => {
+        if (iconPicker && iconPicker.activePicker) {
+          iconPicker.closePicker({ restoreFocus: false });
+        }
+      },
+      build: (content, footer, finish) => {
+        let textInput = null;
+        let previewGlyph = null;
+        const presetButtons = [];
+
+        const glyphFor = (icon) =>
+          String.fromCodePoint(
+            parseInt(WidgetUtils.getStatusCardIconCode(icon), 16),
+          );
+
+        const syncPresetState = () => {
+          const text = textInput ? textInput.value.trim() : "";
+          presetButtons.forEach(({ button, preset }) => {
+            const active =
+              selectedIcon ===
+                WidgetUtils.normalizeStatusCardIcon(
+                  preset.icon,
+                  WidgetUtils.STATUS_CARD_DEFAULT_ICON,
+                ) && text === preset.text;
+            button.classList.toggle("is-selected", active);
+            button.setAttribute("aria-pressed", String(active));
+          });
+        };
+
+        const presetField = document.createElement("div");
+        presetField.className = "status-add-field";
+        const presetLabel = document.createElement("div");
+        presetLabel.className = "config-label";
+        presetLabel.textContent = "预设";
+        const presetGroup = document.createElement("div");
+        presetGroup.className = "status-add-presets";
+        presetGroup.setAttribute("role", "group");
+        presetGroup.setAttribute("aria-label", "预设");
+
+        presets.forEach((preset) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className =
+            "status-preset-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+          button.setAttribute("aria-pressed", "false");
+          button.title = "使用预设：" + preset.label;
+
+          const glyph = document.createElement("span");
+          glyph.className = "status-preset-glyph";
+          glyph.setAttribute("aria-hidden", "true");
+          glyph.textContent = glyphFor(preset.icon);
+          const label = document.createElement("span");
+          label.textContent = preset.label;
+          button.appendChild(glyph);
+          button.appendChild(label);
+
+          button.addEventListener("click", () => {
+            selectedIcon = WidgetUtils.normalizeStatusCardIcon(
+              preset.icon,
+              selectedIcon,
+            );
+            if (previewGlyph) previewGlyph.textContent = glyphFor(selectedIcon);
+            if (textInput) textInput.value = preset.text;
+            syncPresetState();
+          });
+
+          presetButtons.push({ button, preset });
+          presetGroup.appendChild(button);
+        });
+
+        presetField.appendChild(presetLabel);
+        presetField.appendChild(presetGroup);
+        content.appendChild(presetField);
+
+        const iconField = document.createElement("div");
+        iconField.className = "status-add-field";
+        const iconLabel = document.createElement("div");
+        iconLabel.className = "config-label";
+        iconLabel.textContent = "图标";
+        const iconRow = document.createElement("div");
+        iconRow.className = "icon-field";
+        const preview = document.createElement("div");
+        preview.className = "icon-field-preview";
+        preview.setAttribute("aria-hidden", "true");
+        previewGlyph = document.createElement("span");
+        previewGlyph.className = "icon-field-preview-glyph";
+        previewGlyph.textContent = glyphFor(selectedIcon);
+        preview.appendChild(previewGlyph);
+
+        const iconActions = document.createElement("div");
+        iconActions.className = "icon-field-actions";
+        const pickerButton = document.createElement("button");
+        pickerButton.type = "button";
+        pickerButton.className =
+          "icon-field-select icon-picker-trigger w10-button w10-button--standard w10-button--medium w10-button--motion";
+        pickerButton.textContent = "选择图标";
+        pickerButton.setAttribute("aria-haspopup", "dialog");
+        pickerButton.setAttribute("aria-expanded", "false");
+        pickerButton.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (!iconPicker || typeof iconPicker.openIconPicker !== "function") {
+            return;
+          }
+          if (iconPicker.activePicker) {
+            iconPicker.closePicker({ restoreFocus: true });
+            return;
+          }
+          iconPicker.openIconPicker(pickerButton, {
+            selectedCode: WidgetUtils.getStatusCardIconCode(selectedIcon),
+            onSelect: (entity) => {
+              selectedIcon = WidgetUtils.normalizeStatusCardIcon(
+                entity,
+                selectedIcon,
+              );
+              previewGlyph.textContent = glyphFor(selectedIcon);
+              syncPresetState();
+            },
+          });
+        });
+        iconActions.appendChild(pickerButton);
+        iconRow.appendChild(preview);
+        iconRow.appendChild(iconActions);
+        iconField.appendChild(iconLabel);
+        iconField.appendChild(iconRow);
+        content.appendChild(iconField);
+
+        const textField = document.createElement("div");
+        textField.className = "status-add-field";
+        const textLabel = document.createElement("label");
+        textLabel.className = "config-label";
+        textLabel.textContent = "文本";
+        textInput = document.createElement("input");
+        textInput.type = "text";
+        const textId =
+          "status-add-text-" +
+          Date.now().toString(36) +
+          "-" +
+          Math.random().toString(36).slice(2, 6);
+        textInput.id = textId;
+        textLabel.htmlFor = textId;
+        textInput.className =
+          "w10-input w10-input--medium w10-input--motion app-modal-input status-add-text";
+        textInput.maxLength = maxLength;
+        textInput.placeholder = "例如：闭麦中";
+        textInput.setAttribute("autocomplete", "off");
+        textInput.setAttribute("spellcheck", "false");
+        textInput.setAttribute("aria-label", "卡片文本");
+        const textHint = document.createElement("div");
+        textHint.className = "config-hint";
+        textHint.textContent =
+          "最多 " + maxLength + " 个字，显示时最多两行；留空时只显示图标。";
+
+        const submit = () => {
+          finish({
+            icon: selectedIcon,
+            text: textInput.value.trim().slice(0, maxLength),
+          });
+        };
+
+        textInput.addEventListener("input", syncPresetState);
+        textInput.addEventListener("keydown", (event) => {
+          if (
+            event.key === "Enter" &&
+            !event.isComposing &&
+            event.keyCode !== 229
+          ) {
+            event.preventDefault();
+            submit();
+          }
+        });
+
+        textField.appendChild(textLabel);
+        textField.appendChild(textInput);
+        textField.appendChild(textHint);
+        content.appendChild(textField);
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className =
+          "w10-button w10-button--standard w10-button--medium w10-button--motion";
+        cancelBtn.textContent = "取消";
+        cancelBtn.addEventListener("click", () => finish(null));
+
+        const confirmBtn = document.createElement("button");
+        confirmBtn.type = "button";
+        confirmBtn.className =
+          "w10-button w10-button--accent w10-button--medium w10-button--motion";
+        confirmBtn.textContent = "添加";
+        confirmBtn.addEventListener("click", submit);
+
+        footer.appendChild(cancelBtn);
+        footer.appendChild(confirmBtn);
+
+        syncPresetState();
+        return { focusEl: textInput };
+      },
+    });
+  }
+
+  bindStatusNumberField(inputId, field) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.addEventListener("change", () => {
+      const normalized = WidgetUtils.normalizeStatusCardsWidget({
+        ...this.widgets.statusCards,
+        [field]: input.value,
+      });
+      this.widgets.statusCards = normalized;
+      input.value = String(normalized[field]);
+      this.commit();
+    });
+  }
+
+  moveStatusCard(fromIndex, toIndex) {
+    const cards = this.widgets.statusCards.cards;
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= cards.length ||
+      toIndex >= cards.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+    const moved = cards.splice(fromIndex, 1)[0];
+    cards.splice(toIndex, 0, moved);
+    this.commit();
+    this.renderStatusCards();
+  }
+
+  renderStatusCards() {
+    const container = document.getElementById("widget-status-cards");
+    if (!container) return;
+    const cards = this.widgets.statusCards.cards;
+    const addButton = document.getElementById("btn-widget-status-add");
+    const reachedMax = cards.length >= WidgetUtils.STATUS_CARD_MAX_CARDS;
+    if (addButton) {
+      addButton.disabled = reachedMax;
+      addButton.title = reachedMax ? "已达到 8 张卡片上限" : "";
+    }
+    container.innerHTML = "";
+
+    if (cards.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "widget-todo-empty";
+      empty.textContent = "还没有状态卡片，点击右上方“添加卡片”开始创建。";
+      container.appendChild(empty);
+      return;
+    }
+
+    const iconPicker = this.configManager.iconPicker;
+
+    cards.forEach((card, index) => {
+      const row = document.createElement("div");
+      row.className = "widget-status-row" + (card.enabled ? "" : " is-card-hidden");
+      row.dataset.id = card.id;
+      row.draggable = true;
+
+      const handle = document.createElement("span");
+      handle.className = "widget-todo-handle";
+      handle.setAttribute("aria-hidden", "true");
+      handle.innerHTML = "&#xE700;";
+
+      const iconButton = document.createElement("button");
+      iconButton.type = "button";
+      iconButton.className =
+        "widget-status-icon-btn icon-picker-trigger w10-button w10-button--standard w10-button--medium w10-button--motion";
+      iconButton.title = "选择图标";
+      iconButton.setAttribute("aria-label", "选择图标");
+      iconButton.setAttribute("aria-haspopup", "dialog");
+      iconButton.setAttribute("aria-expanded", "false");
+      const glyph = document.createElement("span");
+      glyph.className = "widget-status-glyph";
+      glyph.setAttribute("aria-hidden", "true");
+      glyph.textContent = String.fromCodePoint(
+        parseInt(WidgetUtils.getStatusCardIconCode(card.icon), 16),
+      );
+      iconButton.appendChild(glyph);
+      iconButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (!iconPicker || typeof iconPicker.openIconPicker !== "function") {
+          return;
+        }
+        iconPicker.openIconPicker(iconButton, {
+          selectedCode: WidgetUtils.getStatusCardIconCode(card.icon),
+          onSelect: (entity) => {
+            const nextIcon = WidgetUtils.normalizeStatusCardIcon(
+              entity,
+              card.icon,
+            );
+            card.icon = nextIcon;
+            glyph.textContent = String.fromCodePoint(
+              parseInt(WidgetUtils.getStatusCardIconCode(nextIcon), 16),
+            );
+            this.commit();
+          },
+        });
+      });
+
+      const textInput = document.createElement("input");
+      textInput.type = "text";
+      textInput.className =
+        "config-input w10-input w10-input--medium w10-input--motion widget-todo-text widget-status-text";
+      textInput.maxLength = WidgetUtils.STATUS_CARD_TEXT_MAX_LENGTH;
+      textInput.placeholder = "例如：闭麦中";
+      textInput.value = card.text;
+      textInput.setAttribute("aria-label", "卡片文本");
+      textInput.addEventListener("input", () => {
+        card.text = textInput.value.slice(
+          0,
+          WidgetUtils.STATUS_CARD_TEXT_MAX_LENGTH,
+        );
+        this.commit();
+      });
+      textInput.addEventListener("blur", () => {
+        const trimmed = textInput.value.trim();
+        if (trimmed !== textInput.value) {
+          textInput.value = trimmed;
+          card.text = trimmed;
+          this.commit();
+        }
+      });
+
+      const visible = document.createElement("div");
+      visible.className = "widget-status-visible";
+      const visibleLabel = document.createElement("span");
+      visibleLabel.className = "widget-status-visible-label";
+      visibleLabel.textContent = "显示";
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "toggle-switch" + (card.enabled ? " active" : "");
+      toggle.setAttribute("aria-pressed", String(card.enabled));
+      toggle.setAttribute("aria-label", "在画面中显示");
+      toggle.title = card.enabled ? "点击隐藏此卡片" : "点击显示此卡片";
+      toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        card.enabled = !card.enabled;
+        toggle.classList.toggle("active", card.enabled);
+        toggle.setAttribute("aria-pressed", String(card.enabled));
+        toggle.title = card.enabled ? "点击隐藏此卡片" : "点击显示此卡片";
+        row.classList.toggle("is-card-hidden", !card.enabled);
+        this.commit();
+      });
+      visible.appendChild(visibleLabel);
+      visible.appendChild(toggle);
+
+      const actions = document.createElement("div");
+      actions.className = "widget-todo-row-actions";
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className =
+        "widget-icon-btn w10-button w10-button--subtle w10-button--medium w10-button--motion";
+      deleteButton.title = "删除卡片";
+      deleteButton.setAttribute("aria-label", "删除卡片");
+      deleteButton.innerHTML = "&#xE74D;";
+      deleteButton.addEventListener("click", () => {
+        const currentIndex = cards.findIndex((entry) => entry.id === card.id);
+        if (currentIndex < 0) return;
+        cards.splice(currentIndex, 1);
+        this.commit();
+        this.renderStatusCards();
+      });
+      actions.appendChild(deleteButton);
+
+      row.appendChild(handle);
+      row.appendChild(iconButton);
+      row.appendChild(textInput);
+      row.appendChild(visible);
+      row.appendChild(actions);
+
+      row.addEventListener("dragstart", (event) => {
+        this.statusDraggingId = card.id;
+        row.classList.add("is-dragging");
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", card.id);
+        }
+      });
+      row.addEventListener("dragend", () => {
+        this.statusDraggingId = null;
+        row.classList.remove("is-dragging");
+        container
+          .querySelectorAll(".widget-status-row")
+          .forEach((node) => node.classList.remove("is-drag-over"));
+      });
+      row.addEventListener("dragover", (event) => {
+        if (!this.statusDraggingId || this.statusDraggingId === card.id) {
+          return;
+        }
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+        row.classList.add("is-drag-over");
+      });
+      row.addEventListener("dragleave", () => {
+        row.classList.remove("is-drag-over");
+      });
+      row.addEventListener("drop", (event) => {
+        event.preventDefault();
+        row.classList.remove("is-drag-over");
+        if (!this.statusDraggingId || this.statusDraggingId === card.id) {
+          return;
+        }
+        const fromIndex = cards.findIndex(
+          (entry) => entry.id === this.statusDraggingId,
+        );
+        const toIndex = cards.findIndex((entry) => entry.id === card.id);
+        if (fromIndex < 0 || toIndex < 0) return;
+        this.statusDraggingId = null;
+        this.moveStatusCard(fromIndex, toIndex);
+      });
+
+      container.appendChild(row);
+    });
   }
 
   /* ---------------- Now Playing ---------------- */
@@ -1512,6 +1999,14 @@ class WidgetsConfigUI {
     setValue("widget-todo-margin-y", todo.marginY);
     setValue("widget-todo-opacity", todo.backgroundOpacity);
     this.renderTodoItems();
+
+    const statusCards = widgets.statusCards;
+    setValue("widget-status-opacity", statusCards.backgroundOpacity);
+    setValue("widget-status-anchor", statusCards.anchor);
+    setValue("widget-status-scale", statusCards.scale);
+    setValue("widget-status-margin-x", statusCards.marginX);
+    setValue("widget-status-margin-y", statusCards.marginY);
+    this.renderStatusCards();
 
     this.setToggle("toggle-widget-now-playing", np.enabled);
     setValue("widget-np-mode", np.mode);

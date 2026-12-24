@@ -823,6 +823,11 @@ a.config-nav-item {
   border-color: var(--w10-color-control-border-hover, #666666);
 }
 
+.icon-picker-item.is-selected {
+  background-color: var(--w10-color-accent, #006eca);
+  border-color: var(--w10-color-accent, #006eca);
+}
+
 .icon-picker-item:active {
   background-color: var(--w10-color-accent, #006eca);
   border-color: var(--w10-color-accent, #006eca);
@@ -2067,6 +2072,125 @@ html.nav-init-pinned .config-nav .nav-section-text {
 
 .widget-icon-btn:disabled {
   opacity: 0.35;
+}
+
+.widget-status-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.widget-status-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+  background-color: rgba(255, 255, 255, 0.025);
+  transition:
+    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.widget-status-row:hover {
+  background-color: rgba(255, 255, 255, 0.045);
+}
+
+.widget-status-row.is-dragging {
+  opacity: 0.45;
+}
+
+.widget-status-row.is-drag-over {
+  border-color: var(--w10-color-accent, #006eca);
+  box-shadow: inset 0 2px 0 var(--w10-color-accent, #006eca);
+}
+
+.widget-status-icon-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  transition: opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.widget-status-glyph {
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.widget-status-row.is-card-hidden .widget-status-icon-btn {
+  opacity: 0.5;
+}
+
+.widget-status-visible {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--w10-color-text-secondary, #b0b0b0);
+  font-size: 13px;
+}
+
+.widget-status-visible .toggle-switch {
+  flex-shrink: 0;
+}
+
+@media (max-width: 1360px) {
+  .widget-status-visible-label {
+    display: none;
+  }
+}
+
+.status-add-field {
+  margin-bottom: 14px;
+}
+
+.status-add-field:last-child {
+  margin-bottom: 0;
+}
+
+.status-add-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.status-preset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-preset-glyph {
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 18px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.status-preset-btn.is-selected {
+  border-color: var(--w10-color-accent, #006eca);
+  background-color: rgba(255, 255, 255, 0.09);
+}
+
+.status-preset-btn.is-selected .status-preset-glyph {
+  color: var(--w10-color-accent, #006eca);
+}
+
+.status-add-field .icon-field-preview-glyph {
+  font-size: 24px;
+}
+
+.status-add-field .config-hint {
+  margin-top: 6px;
 }
 
 /* 下拉菜单统一由 W10Select 增强，使用 components.css 中的 .w10-select 样式 */

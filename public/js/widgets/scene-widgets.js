@@ -15,6 +15,7 @@
   var widgetConfig = utils.createDefaultWidgets();
   var todoSignature = "";
   var nowPlayingSignature = "";
+  var statusCardsSignature = "";
   var initialized = false;
   var isPreview = false;
 
@@ -173,6 +174,9 @@
       "    </section>" +
       "  </div>" +
       "</div>" +
+      '<div class="scene-widget sc-widget" id="widget-status-cards" hidden>' +
+      '  <div class="sc-row" id="sc-row"></div>' +
+      "</div>" +
       '<canvas class="tw-confetti" id="tw-confetti" aria-hidden="true"></canvas>';
 
     els.todo = document.getElementById("widget-todo");
@@ -197,6 +201,9 @@
     els.npControls = document.getElementById("np-controls");
     els.npControlPrev = document.getElementById("np-control-prev");
     els.npControlNext = document.getElementById("np-control-next");
+
+    els.statusCards = document.getElementById("widget-status-cards");
+    els.scRow = document.getElementById("sc-row");
   }
 
   function applyWidgetPlacement(element, config) {
@@ -1708,6 +1715,46 @@
     }, stayMs);
   }
 
+  /* ---------------- 直播状态卡片 ---------------- */
+
+  function renderStatusCards(config) {
+    if (!els.statusCards || !els.scRow) return;
+    applyWidgetPlacement(els.statusCards, config);
+    clearElement(els.scRow);
+
+    var visibleCards = config.cards.filter(function (card) {
+      return card.enabled;
+    });
+    if (visibleCards.length === 0) {
+      els.statusCards.hidden = true;
+      return;
+    }
+
+    visibleCards.forEach(function (card) {
+      var node = document.createElement("div");
+      node.className = "sc-card";
+
+      var icon = document.createElement("span");
+      icon.className = "sc-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = String.fromCodePoint(
+        parseInt(utils.getStatusCardIconCode(card.icon), 16),
+      );
+      node.appendChild(icon);
+
+      if (card.text) {
+        var label = document.createElement("span");
+        label.className = "sc-label";
+        label.textContent = card.text;
+        node.appendChild(label);
+      }
+
+      els.scRow.appendChild(node);
+    });
+
+    els.statusCards.hidden = false;
+  }
+
   /* ---------------- 配置入口 ---------------- */
 
   function setConfig(widgets) {
@@ -1716,17 +1763,23 @@
     initialized = true;
     var previousNpSignature = nowPlayingSignature;
     var previousTodoSignature = todoSignature;
+    var previousStatusCardsSignature = statusCardsSignature;
     var previousNpConfig = np.config;
 
     widgetConfig = utils.normalizeWidgets(widgets);
     todoSignature = JSON.stringify(widgetConfig.todo);
     nowPlayingSignature = JSON.stringify(widgetConfig.nowPlaying);
+    statusCardsSignature = JSON.stringify(widgetConfig.statusCards);
     np.config = widgetConfig.nowPlaying;
 
     if (todoSignature !== previousTodoSignature) {
       todo.pageIndex = 0;
       todo.pageCount = 1;
       renderTodo({ reason: "config" });
+    }
+
+    if (statusCardsSignature !== previousStatusCardsSignature) {
+      renderStatusCards(widgetConfig.statusCards);
     }
 
     var nowPlayingChanged = nowPlayingSignature !== previousNpSignature;

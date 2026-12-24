@@ -756,6 +756,9 @@ class DialogManager {
     title = "",
     cancelValue = null,
     themeColor = null,
+    isNestedTarget = null,
+    hasNestedOverlay = null,
+    onDispose = null,
     build,
   }) {
     return new Promise((resolve) => {
@@ -832,6 +835,13 @@ class DialogManager {
           cleanupViewport();
           cleanupViewport = null;
         }
+        if (typeof onDispose === "function") {
+          try {
+            onDispose();
+          } catch (error) {
+            // ignore nested overlay cleanup errors
+          }
+        }
         popup.remove();
         restoreAnchorAria();
         if (restoreFocus && anchor.isConnected) {
@@ -858,6 +868,12 @@ class DialogManager {
         if (settled) return;
         const target = event.target;
         if (!(target instanceof Node)) return;
+        if (
+          typeof isNestedTarget === "function" &&
+          isNestedTarget(target)
+        ) {
+          return;
+        }
         if (popup.contains(target)) return;
         if (anchor.contains(target)) {
           DialogManager._suppressNextClick(anchor);
@@ -869,6 +885,12 @@ class DialogManager {
 
       function onKeyDown(event) {
         if (settled) return;
+        if (
+          typeof hasNestedOverlay === "function" &&
+          hasNestedOverlay()
+        ) {
+          return;
+        }
         if (event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();

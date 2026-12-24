@@ -43,6 +43,12 @@ class PageRouter {
         title: "Blivechat 评论栏",
       },
       {
+        key: "widget-status-cards",
+        pageId: "page-widget-status-cards",
+        path: "/config/widgets/status-cards",
+        title: "直播状态卡片",
+      },
+      {
         key: "about",
         pageId: "page-about",
         path: "/config/about",

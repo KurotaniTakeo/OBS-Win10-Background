@@ -764,5 +764,18 @@ class PreviewPanel {
         danmakuEl.textContent = `已启用 · 房间 ${room}`;
       }
     }
+    const statusCardsEl = get("summary-status-cards");
+    if (statusCardsEl) {
+      if (!widgets) {
+        statusCardsEl.textContent = "未显示";
+      } else {
+        const shownCount = widgets.statusCards.cards.filter(
+          (card) => card.enabled,
+        ).length;
+        statusCardsEl.textContent = shownCount
+          ? `显示中 · ${shownCount} 张`
+          : "未显示";
+      }
+    }
   }
 }

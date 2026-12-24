@@ -121,6 +121,7 @@
       todo: "widget-todo",
       nowPlaying: "widget-now-playing",
       danmaku: "widget-danmaku",
+      statusCards: "widget-status-cards",
     };
     Object.keys(roots).forEach(function (id) {
       var element = document.getElementById(roots[id]);

@@ -1823,8 +1823,19 @@ class IconPicker {
     }
   }
 
-  openPicker(anchorEl, arrangerContainer) {
+  openIconPicker(anchorEl, options = {}) {
+    if (!anchorEl) return;
+    this.openPicker(anchorEl, null, {
+      onSelect: options.onSelect,
+      selectedCode: options.selectedCode || "",
+    });
+  }
+
+  openPicker(anchorEl, arrangerContainer, options = {}) {
     this.closePicker();
+    const onSelect =
+      typeof options.onSelect === "function" ? options.onSelect : null;
+    const selectedCode = String(options.selectedCode || "").toUpperCase();
 
     const picker = document.createElement("div");
     picker.className =
@@ -1888,7 +1899,9 @@ class IconPicker {
       filtered.forEach((icon) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "icon-picker-item";
+        btn.className =
+          "icon-picker-item" +
+          (selectedCode && icon.code === selectedCode ? " is-selected" : "");
         btn.title = `${icon.name} (${icon.code})`;
 
         const glyph = document.createElement("span");
@@ -1897,7 +1910,9 @@ class IconPicker {
         btn.appendChild(glyph);
 
         btn.addEventListener("click", () => {
-          if (arrangerContainer.dataset.mode === "single") {
+          if (onSelect) {
+            onSelect(this._iconCodeToEntity(icon.code), icon.code);
+          } else if (arrangerContainer.dataset.mode === "single") {
             const configKey = arrangerContainer.dataset.configKey;
             this.configManager.config[configKey] =
               this._iconCodeToEntity(icon.code);

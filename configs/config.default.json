@@ -79,6 +79,14 @@
       "scale": 1,
       "backgroundOpacity": 90,
       "toastOpacity": 90
+    },
+    "statusCards": {
+      "anchor": "top-right",
+      "marginX": 20,
+      "marginY": 20,
+      "scale": 1,
+      "backgroundOpacity": 90,
+      "cards": []
     }
   },
   "_comment": "默认配置文件。用于恢复默认配置。"

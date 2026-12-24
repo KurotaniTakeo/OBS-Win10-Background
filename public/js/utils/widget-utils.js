@@ -22,12 +22,30 @@
     "center-left": "正左侧",
     "center-right": "正右侧",
   };
-  var WIDGET_IDS = ["todo", "nowPlaying", "danmaku"];
+  var WIDGET_IDS = ["todo", "nowPlaying", "danmaku", "statusCards"];
   var WIDGET_LABELS = {
     todo: "Todolist",
     nowPlaying: "Now Playing",
     danmaku: "Blivechat 评论栏",
+    statusCards: "直播状态卡片",
   };
+  var STATUS_CARD_MAX_CARDS = 8;
+  var STATUS_CARD_TEXT_MAX_LENGTH = 16;
+  var STATUS_CARD_DEFAULT_ICON = "&#xE946;";
+  var STATUS_CARD_PRESETS = [
+    {
+      id: "mute",
+      label: "闭麦",
+      icon: "&#xF781;",
+      text: "闭麦中",
+    },
+    {
+      id: "afk",
+      label: "AFK",
+      icon: "&#xE916;",
+      text: "AFK",
+    },
+  ];
   var TODO_SHOW_MODES = ["keep", "hide"];
   var NOW_PLAYING_MODES = ["popup", "flyout", "always", "strip"];
   var NOW_PLAYING_FLYOUT_DIRECTIONS = ["vertical", "horizontal"];
@@ -148,6 +166,115 @@
       scale: 1,
       backgroundOpacity: 90,
       toastOpacity: 90,
+    };
+  }
+
+  function normalizeStatusCardIcon(value, fallback) {
+    if (typeof value !== "string") return fallback;
+    var trimmed = value.trim();
+    var code = "";
+    var entityMatch = trimmed.match(/^&#x([0-9A-Fa-f]{4,5});$/i);
+    if (entityMatch) {
+      code = entityMatch[1];
+    } else {
+      var plainMatch = trimmed.match(/^(?:U\+)?([0-9A-Fa-f]{4,5})$/i);
+      if (plainMatch) {
+        code = plainMatch[1];
+      } else if (trimmed && Array.from(trimmed).length === 1) {
+        var codePoint =
+          typeof trimmed.codePointAt === "function" ? trimmed.codePointAt(0) : NaN;
+        if (isFinite(codePoint)) {
+          code = codePoint.toString(16);
+        }
+      }
+    }
+    if (!code) return fallback;
+    var codePoint = parseInt(code, 16);
+    if (!isFinite(codePoint) || codePoint < 0xe000 || codePoint > 0xf8ff) {
+      return fallback;
+    }
+    return "&#x" + code.toUpperCase().padStart(4, "0") + ";";
+  }
+
+  function getStatusCardIconCode(value, fallback) {
+    var normalized = normalizeStatusCardIcon(
+      value,
+      normalizeStatusCardIcon(fallback, "&#xE946;"),
+    );
+    var match = normalized.match(/^&#x([0-9A-Fa-f]{4,5});$/);
+    return match ? match[1].toUpperCase() : "E946";
+  }
+
+  function createDefaultStatusCard() {
+    return {
+      id: createWidgetId("status"),
+      icon: STATUS_CARD_DEFAULT_ICON,
+      text: "状态",
+      enabled: false,
+    };
+  }
+
+  function createDefaultStatusCardsWidget() {
+    return {
+      anchor: "top-right",
+      marginX: 20,
+      marginY: 20,
+      scale: 1,
+      backgroundOpacity: 90,
+      cards: [],
+    };
+  }
+
+  function normalizeStatusCardsWidget(raw) {
+    var source = raw && typeof raw === "object" ? raw : {};
+    var defaults = createDefaultStatusCardsWidget();
+    var rawCards = Array.isArray(source.cards)
+      ? source.cards.slice(0, STATUS_CARD_MAX_CARDS)
+      : [];
+    var seenIds = {};
+    var cards = [];
+
+    rawCards.forEach(function (card) {
+      if (!card || typeof card !== "object") return;
+      var id =
+        typeof card.id === "string" && card.id
+          ? card.id.slice(0, 80)
+          : createWidgetId("status");
+      while (seenIds[id]) {
+        id = createWidgetId("status");
+      }
+      seenIds[id] = true;
+      cards.push({
+        id: id,
+        icon: normalizeStatusCardIcon(card.icon, STATUS_CARD_DEFAULT_ICON),
+        text:
+          typeof card.text === "string"
+            ? card.text.trim().slice(0, STATUS_CARD_TEXT_MAX_LENGTH)
+            : "",
+        enabled: card.enabled === true,
+      });
+    });
+
+    return {
+      anchor: normalizeAnchor(source.anchor, defaults.anchor),
+      marginX: Math.round(
+        clampNumber(source.marginX, defaults.marginX, 0, 240),
+      ),
+      marginY: Math.round(
+        clampNumber(source.marginY, defaults.marginY, 0, 240),
+      ),
+      scale:
+        Math.round(clampNumber(source.scale, defaults.scale, 0.5, 2) * 100) /
+        100,
+      backgroundOpacity: Math.round(
+        clampNumber(
+          source.backgroundOpacity,
+          defaults.backgroundOpacity,
+          0,
+          100,
+        ),
+      ),
+      cards: cards,
     };
   }
 
@@ -405,6 +532,7 @@
       todo: createDefaultTodoWidget(),
       nowPlaying: createDefaultNowPlayingWidget(),
       danmaku: createDefaultDanmakuWidget(),
+      statusCards: createDefaultStatusCardsWidget(),
     };
   }
 
@@ -414,7 +542,17 @@
       todo: normalizeTodoWidget(source.todo),
       nowPlaying: normalizeNowPlayingWidget(source.nowPlaying),
       danmaku: normalizeDanmakuWidget(source.danmaku),
+      statusCards: normalizeStatusCardsWidget(source.statusCards),
     };
+  }
+
+  function isWidgetActive(widgets, id) {
+    if (id === "statusCards") {
+      return widgets.statusCards.cards.some(function (card) {
+        return card.enabled;
+      });
+    }
+    return !!(widgets[id] && widgets[id].enabled);
   }
 
   /**
@@ -431,7 +569,9 @@
       for (var j = i + 1; j < WIDGET_IDS.length; j += 1) {
         var a = WIDGET_IDS[i];
         var b = WIDGET_IDS[j];
-        if (!widgets[a].enabled || !widgets[b].enabled) continue;
+        if (!isWidgetActive(widgets, a) || !isWidgetActive(widgets, b)) {
+          continue;
+        }
         if (widgets[a].anchor !== widgets[b].anchor) continue;
         conflicts[a].push({ id: b, label: WIDGET_LABELS[b] });
         conflicts[b].push({ id: a, label: WIDGET_LABELS[a] });
@@ -446,6 +586,12 @@
     ANCHOR_LABELS: ANCHOR_LABELS,
     WIDGET_IDS: WIDGET_IDS,
     WIDGET_LABELS: WIDGET_LABELS,
+    STATUS_CARD_MAX_CARDS: STATUS_CARD_MAX_CARDS,
+    STATUS_CARD_TEXT_MAX_LENGTH: STATUS_CARD_TEXT_MAX_LENGTH,
+    STATUS_CARD_DEFAULT_ICON: STATUS_CARD_DEFAULT_ICON,
+    STATUS_CARD_PRESETS: STATUS_CARD_PRESETS,
+    normalizeStatusCardIcon: normalizeStatusCardIcon,
+    getStatusCardIconCode: getStatusCardIconCode,
     getOverlapConflicts: getOverlapConflicts,
     TODO_SHOW_MODES: TODO_SHOW_MODES,
     NOW_PLAYING_MODES: NOW_PLAYING_MODES,
@@ -458,10 +604,13 @@
     createDefaultTodoWidget: createDefaultTodoWidget,
     createDefaultNowPlayingWidget: createDefaultNowPlayingWidget,
     createDefaultDanmakuWidget: createDefaultDanmakuWidget,
+    createDefaultStatusCard: createDefaultStatusCard,
+    createDefaultStatusCardsWidget: createDefaultStatusCardsWidget,
     normalizeWidgets: normalizeWidgets,
     normalizeTodoWidget: normalizeTodoWidget,
     normalizeNowPlayingWidget: normalizeNowPlayingWidget,
     normalizeDanmakuWidget: normalizeDanmakuWidget,
+    normalizeStatusCardsWidget: normalizeStatusCardsWidget,
   };
 
   global.WidgetUtils = api;
