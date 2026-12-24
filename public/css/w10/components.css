@@ -1674,18 +1674,20 @@
   color: transparent;
 }
 
-.w10-checkbox__box::before {
-  content: "\E73E";
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
-  font-size: 12px;
-  line-height: 1;
-  color: transparent;
-  transform: translateY(0.5px);
+.w10-checkbox__icon {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
 }
 
-.w10-checkbox--indeterminate .w10-checkbox__box::before {
-  content: "\E738";
-  font-size: 10px;
+.w10-checkbox--checked:not(.w10-checkbox--indeterminate)
+  .w10-checkbox__icon--check,
+.w10-checkbox--indeterminate .w10-checkbox__icon--minus {
+  opacity: 1;
 }
 
 .w10-checkbox:not(.w10-checkbox--static):hover
@@ -1703,11 +1705,6 @@
 .w10-checkbox--indeterminate .w10-checkbox__box {
   border-color: var(--w10-color-selection-bg-checked);
   background-color: var(--w10-color-selection-bg-checked);
-  color: var(--w10-color-selection-glyph);
-}
-
-.w10-checkbox--checked .w10-checkbox__box::before,
-.w10-checkbox--indeterminate .w10-checkbox__box::before {
   color: var(--w10-color-selection-glyph);
 }
 
@@ -1732,12 +1729,15 @@
   outline-offset: 1px;
 }
 
-.w10-checkbox--motion .w10-checkbox__box,
-.w10-checkbox--motion .w10-checkbox__box::before {
+.w10-checkbox--motion .w10-checkbox__box {
   transition:
     background-color var(--w10-motion-duration-fast) var(--w10-ease),
     border-color var(--w10-motion-duration-fast) var(--w10-ease),
     color var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+.w10-checkbox--motion .w10-checkbox__icon {
+  transition: opacity var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .w10-checkbox--disabled,
@@ -1759,4 +1759,5 @@
 .w10-checkbox--disabled.w10-checkbox--indeterminate .w10-checkbox__box {
   border-color: var(--w10-color-selection-bg-checked-disabled);
   background-color: var(--w10-color-selection-bg-checked-disabled);
+  color: var(--w10-color-selection-glyph-disabled);
 }

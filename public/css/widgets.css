@@ -65,11 +65,6 @@
   border-width: calc(2px * var(--scene-scale));
 }
 
-.scene-widget .w10-checkbox__box::before {
-  font-size: calc(11px * var(--scene-scale));
-  transform: translateY(calc(0.5px * var(--scene-scale)));
-}
-
 /* ---------------- Todolist ---------------- */
 
 .tw-widget {

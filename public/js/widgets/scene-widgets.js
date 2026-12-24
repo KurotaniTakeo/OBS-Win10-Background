@@ -699,6 +699,9 @@
         var box = document.createElement("span");
         box.className = "w10-checkbox__box";
         box.setAttribute("aria-hidden", "true");
+        box.innerHTML =
+          '<svg class="w10-checkbox__icon w10-checkbox__icon--check" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5l4.5 4.5L14 4"/></svg>' +
+          '<svg class="w10-checkbox__icon w10-checkbox__icon--minus" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11"/></svg>';
         checkbox.appendChild(box);
 
         var text = document.createElement("span");
