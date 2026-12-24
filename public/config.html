@@ -635,7 +635,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-danmaku" aria-pressed="false" aria-label="启用 Blivechat 评论栏"></button>
                             </div>
                         </div>
-                        <div class="config-hint">在画面角落显示弹幕、礼物、上舰与醒目留言，不显示滚动弹幕。</div>
+                        <div class="config-hint">在画面指定方位显示弹幕、礼物、上舰与醒目留言，不显示滚动弹幕。</div>
                         <div class="np-runtime" id="widget-dm-runtime" hidden>
                             <div class="np-runtime-status">
                                 <span class="np-runtime-icon" id="widget-dm-runtime-icon" aria-hidden="true">&#xE946;</span>
@@ -819,7 +819,12 @@
                             <option value="top-right">右上角</option>
                             <option value="bottom-left">左下角</option>
                             <option value="bottom-right">右下角</option>
+                            <option value="top-center">正上方</option>
+                            <option value="bottom-center">正下方</option>
+                            <option value="center-left">正左侧</option>
+                            <option value="center-right">正右侧</option>
                         </select>
+                        <div class="config-hint">正上 / 正下：水平居中，使用垂直边距定位；正左 / 正右：垂直居中，使用水平边距定位。</div>
                     </div>
 
                     <div class="config-section">

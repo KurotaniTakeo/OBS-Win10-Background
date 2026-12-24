@@ -6,11 +6,21 @@
   "use strict";
 
   var ANCHORS = ["top-left", "top-right", "bottom-left", "bottom-right"];
+  var DANMAKU_ANCHORS = ANCHORS.concat([
+    "top-center",
+    "bottom-center",
+    "center-left",
+    "center-right",
+  ]);
   var ANCHOR_LABELS = {
     "top-left": "左上角",
     "top-right": "右上角",
     "bottom-left": "左下角",
     "bottom-right": "右下角",
+    "top-center": "正上方",
+    "bottom-center": "正下方",
+    "center-left": "正左侧",
+    "center-right": "正右侧",
   };
   var WIDGET_IDS = ["todo", "nowPlaying", "danmaku"];
   var WIDGET_LABELS = {
@@ -46,6 +56,10 @@
 
   function normalizeAnchor(value, fallback) {
     return ANCHORS.indexOf(value) >= 0 ? value : fallback;
+  }
+
+  function normalizeDanmakuAnchor(value, fallback) {
+    return DANMAKU_ANCHORS.indexOf(value) >= 0 ? value : fallback;
   }
 
   function createWidgetId(prefix) {
@@ -355,7 +369,7 @@
       fontSize: Math.round(
         clampNumber(source.fontSize, defaults.fontSize, 12, 28),
       ),
-      anchor: normalizeAnchor(source.anchor, defaults.anchor),
+      anchor: normalizeDanmakuAnchor(source.anchor, defaults.anchor),
       marginX: Math.round(
         clampNumber(source.marginX, defaults.marginX, 0, 240),
       ),
@@ -428,6 +442,7 @@
 
   var api = {
     ANCHORS: ANCHORS,
+    DANMAKU_ANCHORS: DANMAKU_ANCHORS,
     ANCHOR_LABELS: ANCHOR_LABELS,
     WIDGET_IDS: WIDGET_IDS,
     WIDGET_LABELS: WIDGET_LABELS,

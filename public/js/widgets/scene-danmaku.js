@@ -309,6 +309,10 @@
     return config.anchor.indexOf("bottom") === 0;
   }
 
+  function isVerticallyCenteredAnchor() {
+    return config.anchor.indexOf("center-") === 0;
+  }
+
   function isChatEntry(entry) {
     return !!(entry && entry.data && entry.data.kind === "chat");
   }
@@ -377,7 +381,11 @@
       previous = entry;
     });
 
-    var top = isBottomAnchor() ? stackHeight - total : 0;
+    var top = isVerticallyCenteredAnchor()
+      ? (stackHeight - total) / 2
+      : isBottomAnchor()
+        ? stackHeight - total
+        : 0;
     previous = null;
     entries.forEach(function (entry, index) {
       var gap = 0;

@@ -51,6 +51,34 @@
   transform-origin: bottom right;
 }
 
+.scene-widget[data-anchor="top-center"] {
+  top: calc(var(--widget-margin-y, 40px) * var(--scene-scale));
+  left: 50%;
+  transform: translateX(-50%) scale(var(--widget-scale, 1));
+  transform-origin: top center;
+}
+
+.scene-widget[data-anchor="bottom-center"] {
+  bottom: calc(var(--widget-margin-y, 40px) * var(--scene-scale));
+  left: 50%;
+  transform: translateX(-50%) scale(var(--widget-scale, 1));
+  transform-origin: bottom center;
+}
+
+.scene-widget[data-anchor="center-left"] {
+  top: 50%;
+  left: calc(var(--widget-margin-x, 40px) * var(--scene-scale));
+  transform: translateY(-50%) scale(var(--widget-scale, 1));
+  transform-origin: center left;
+}
+
+.scene-widget[data-anchor="center-right"] {
+  top: 50%;
+  right: calc(var(--widget-margin-x, 40px) * var(--scene-scale));
+  transform: translateY(-50%) scale(var(--widget-scale, 1));
+  transform-origin: center right;
+}
+
 /* 仅配置页实时预览：同角重叠的小组件用主题色描边提示，真实场景不启用 */
 .scene-widget.is-preview-overlap .tw-card,
 .scene-widget.is-preview-overlap .np-shell,
@@ -1050,7 +1078,16 @@
   --dm-toast-opacity: 0.9;
   --dm-font-size: 16px;
   --dm-slide-sign: 1;
+  --dm-slide-transform: translateX(calc(var(--dm-slide-sign, 1) * 100%));
   width: calc(440px * var(--scene-scale));
+}
+
+.dm-widget[data-anchor="top-center"] {
+  --dm-slide-transform: translateY(-100%);
+}
+
+.dm-widget[data-anchor="bottom-center"] {
+  --dm-slide-transform: translateY(100%);
 }
 
 .dm-stack {
@@ -1325,6 +1362,14 @@
   left: 0;
 }
 
+.dm-widget[data-anchor="top-center"] .dm-chat,
+.dm-widget[data-anchor="bottom-center"] .dm-chat {
+  right: 0;
+  left: 0;
+  margin-right: auto;
+  margin-left: auto;
+}
+
 .dm-chat .dm-avatar--compact {
   width: calc(20px * var(--scene-scale));
   height: calc(20px * var(--scene-scale));
@@ -1479,20 +1524,20 @@
 @keyframes dm-toast-in {
   from {
     opacity: 0;
-    transform: translateX(calc(var(--dm-slide-sign, 1) * 100%));
+    transform: var(--dm-slide-transform);
   }
   to {
     opacity: var(--dm-card-opacity, 0.9);
-    transform: translateX(0);
+    transform: translate(0);
   }
 }
 
 @keyframes dm-toast-out {
   from {
-    transform: translateX(0);
+    transform: translate(0);
   }
   to {
-    transform: translateX(calc(var(--dm-slide-sign, 1) * 100%));
+    transform: var(--dm-slide-transform);
   }
 }
 
