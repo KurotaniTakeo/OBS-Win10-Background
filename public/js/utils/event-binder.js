@@ -10,6 +10,7 @@ class EventBinder {
   }
 
   bindConfigEvents() {
+    this.bindSectionCollapse();
     this.bindFontSettings();
     this.bindThemeColorSettings();
     this.bindSidebarBgColorSettings();
@@ -27,6 +28,86 @@ class EventBinder {
     this.bindNavCollapse();
     this.bindAboutButtons();
     this.bindCopyUrlButton();
+  }
+
+  bindSectionCollapse() {
+    const groups = Array.from(
+      document.querySelectorAll(
+        ".config-page:not(#page-about) .config-section-group[data-collapse-key]",
+      ),
+    );
+    if (!groups.length) return;
+
+    const storageKey = "obs.config.collapsedGroups";
+    const readCollapsedState = () => {
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+          ? parsed
+          : {};
+      } catch (error) {
+        return {};
+      }
+    };
+    const persistCollapsedState = (state) => {
+      try {
+        if (Object.keys(state).length === 0) {
+          window.localStorage.removeItem(storageKey);
+        } else {
+          window.localStorage.setItem(storageKey, JSON.stringify(state));
+        }
+      } catch (error) {
+        // 本地存储不可用时仅保留当前页面状态
+      }
+    };
+
+    const collapsedState = readCollapsedState();
+
+    groups.forEach((group) => {
+      const key = group.dataset.collapseKey;
+      const title = group.querySelector(".config-group-title");
+      if (!key || !title || group.querySelector(".config-group-body")) return;
+
+      const body = document.createElement("div");
+      body.className = "collapsible-content config-group-body";
+      body.id = title.getAttribute("aria-controls") || `config-group-body-${key}`;
+      const inner = document.createElement("div");
+      inner.className = "collapsible-content-inner config-group-body-inner";
+      body.appendChild(inner);
+
+      let sibling = title.nextSibling;
+      while (sibling) {
+        const next = sibling.nextSibling;
+        inner.appendChild(sibling);
+        sibling = next;
+      }
+      group.appendChild(body);
+
+      let collapsed = collapsedState[key] === true;
+      const applyState = (nextCollapsed, persist) => {
+        collapsed = nextCollapsed;
+        group.classList.toggle("is-collapsed", collapsed);
+        body.classList.toggle("collapsed", collapsed);
+        body.toggleAttribute("inert", collapsed);
+        body.setAttribute("aria-hidden", String(collapsed));
+        title.setAttribute("aria-expanded", String(!collapsed));
+        if (!persist) return;
+
+        if (collapsed) {
+          collapsedState[key] = true;
+        } else {
+          delete collapsedState[key];
+        }
+        persistCollapsedState(collapsedState);
+      };
+
+      applyState(collapsed, false);
+      title.addEventListener("click", () => {
+        applyState(!collapsed, true);
+      });
+    });
   }
 
   bindFontSettings() {

@@ -78,8 +78,13 @@ code {
 .config-topbar-title .topbar-icon {
   font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
   font-size: 20px;
-  line-height: inherit;
-  transform: translateY(0.5px);
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
 }
 
 .config-topbar-actions {
@@ -414,7 +419,14 @@ a.config-nav-item {
 }
 
 .config-group-title {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
   padding: 0 0 10px 0;
+  border: 0;
+  border-radius: 0;
+  appearance: none;
+  font-family: inherit;
   font-size: 20px;
   line-height: 28px;
   font-weight: 400;
@@ -423,6 +435,17 @@ a.config-nav-item {
   display: flex;
   align-items: center;
   gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.config-group-title:focus {
+  outline: none;
+}
+
+.config-group-title:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 2px;
 }
 
 .group-title-icon {
@@ -433,7 +456,33 @@ a.config-nav-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 1em;
   height: 1em;
+}
+
+.group-title-chevron {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  transform: rotate(0deg);
+  transition:
+    transform var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.config-group-title:hover .group-title-chevron,
+.config-group-title:focus-visible .group-title-chevron {
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.config-section-group.is-collapsed .group-title-chevron {
+  transform: rotate(-90deg);
+}
+
+.config-group-body.collapsed {
+  pointer-events: none;
 }
 
 .group-title-icon:empty {
@@ -1863,7 +1912,8 @@ html.aside-resizing * {
   .config-nav-section,
   .config-nav-item,
   .config-nav-item .nav-text,
-  .collapsible-content {
+  .collapsible-content,
+  .group-title-chevron {
     transition-duration: 0.01ms;
   }
 }

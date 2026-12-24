@@ -42,11 +42,6 @@
             font-family: 'Segoe MDL2 Assets';
             src: local('Segoe MDL2 Assets');
         }
-        .config-topbar-title .topbar-icon {
-            font-family: 'Segoe MDL2 Assets', 'Segoe UI', sans-serif;
-            font-size: 20px;
-            line-height: 1;
-        }
         .nav-icon {
             font-family: 'Segoe MDL2 Assets', 'Segoe UI', sans-serif;
         }
@@ -128,8 +123,12 @@
                 </div>
 
                 <!-- ========== 配置管理 ========== -->
-                <div class="config-section-group">
-                    <div class="config-group-title"><span class="group-title-icon">&#xE8B7;</span><span>配置管理</span></div>
+                <div class="config-section-group" data-collapse-key="appearance-profiles">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-appearance-profiles">
+                        <span class="group-title-icon" aria-hidden="true">&#xE8B7;</span>
+                        <span class="config-group-title-text">配置管理</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
                     
                     <div class="config-section">
                         <label class="config-label">当前配置</label>
@@ -333,8 +332,12 @@
                     </div>
                 </div>
 
-                <div class="config-section-group">
-                    <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE70F;</span><span>内容</span></div>
+                <div class="config-section-group" data-collapse-key="todo-content">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-todo-content">
+                        <span class="group-title-icon" aria-hidden="true">&#xE70F;</span>
+                        <span class="config-group-title-text">内容</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
 
                     <div class="config-section">
                         <div class="config-label">清单标题</div>
@@ -404,8 +407,12 @@
                     </div>
                 </div>
 
-                <div class="config-section-group">
-                    <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE7B3;</span><span>外观与位置</span></div>
+                <div class="config-section-group" data-collapse-key="todo-appearance">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-todo-appearance">
+                        <span class="group-title-icon" aria-hidden="true">&#xE7B3;</span>
+                        <span class="config-group-title-text">外观与位置</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
 
                     <div class="config-section">
                         <div class="config-label">背景不透明度</div>
@@ -477,6 +484,14 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <div class="config-section-group" data-collapse-key="now-playing-playback">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-now-playing-playback">
+                        <span class="group-title-icon" aria-hidden="true">&#xE8D6;</span>
+                        <span class="config-group-title-text">播放与显示</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
 
                     <div class="config-section">
                         <div class="config-label">展示方式</div>
@@ -561,8 +576,12 @@
                     </div>
                 </div>
 
-                <div class="config-section-group">
-                    <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE7B3;</span><span>外观与位置</span></div>
+                <div class="config-section-group" data-collapse-key="now-playing-appearance">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-now-playing-appearance">
+                        <span class="group-title-icon" aria-hidden="true">&#xE7B3;</span>
+                        <span class="config-group-title-text">外观与位置</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
 
                     <div class="config-section" id="widget-np-opacity-section">
                         <div class="config-label">迷你条背景不透明度</div>
@@ -637,8 +656,12 @@
                     </div>
                 </div>
 
-                <div class="config-section-group">
-                    <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE774;</span><span>数据源</span></div>
+                <div class="config-section-group" data-collapse-key="danmaku-source">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-danmaku-source">
+                        <span class="group-title-icon" aria-hidden="true">&#xE774;</span>
+                        <span class="config-group-title-text">数据源</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
 
                     <div class="config-section">
                         <div class="config-label">弹幕服务</div>
@@ -661,8 +684,12 @@
                     </div>
                 </div>
 
-                <div class="config-section-group">
-                    <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE8BD;</span><span>显示内容</span></div>
+                <div class="config-section-group" data-collapse-key="danmaku-display">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-danmaku-display">
+                        <span class="group-title-icon" aria-hidden="true">&#xE8BD;</span>
+                        <span class="config-group-title-text">显示内容</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
 
                     <div class="config-section">
                         <div class="config-label config-label--toggle">
@@ -760,8 +787,12 @@
                     </div>
                 </div>
 
-                <div class="config-section-group">
-                    <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE7B3;</span><span>外观与位置</span></div>
+                <div class="config-section-group" data-collapse-key="danmaku-appearance">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-danmaku-appearance">
+                        <span class="group-title-icon" aria-hidden="true">&#xE7B3;</span>
+                        <span class="config-group-title-text">外观与位置</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
 
                     <div class="config-section">
                         <div class="config-label">字号</div>
