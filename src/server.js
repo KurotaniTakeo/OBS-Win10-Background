@@ -22,11 +22,16 @@ const {
   handleDeleteProfile,
 } = require("./routes/config");
 const { handleStaticFile } = require("./middleware/static");
+const { NowPlayingService } = require("./widgets/now-playing");
+const { createWidgetRoutes } = require("./routes/widgets");
 const {
   handleCheckUpdate,
   handleApplyUpdate,
 } = require("./routes/update");
 const devReload = require("./dev/livereload");
+const { createLogger } = require("./utils/logger");
+
+const log = createLogger("server");
 
 // 项目根目录
 const ROOT_DIR = path.resolve(__dirname, "..");
@@ -101,7 +106,7 @@ function scheduleServerRestart(server) {
         },
       );
       child.on("error", (error) => {
-        console.error("❌ 重启服务器失败:", error);
+        log.error("重启服务器失败", error);
       });
       child.unref();
       setTimeout(() => process.exit(0), 150);
@@ -119,6 +124,10 @@ function scheduleServerRestart(server) {
     }, 1200);
   }, 800);
 }
+
+// 小组件服务（Now Playing：Windows 使用 SMTC 桥接，macOS 使用 nowplaying-cli）
+const nowPlayingService = new NowPlayingService({ rootDir: ROOT_DIR });
+const widgetRoutes = createWidgetRoutes(nowPlayingService);
 
 // 创建HTTP服务器
 const server = http.createServer((req, res) => {
@@ -237,14 +246,43 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 小组件
+  if (pathname === "/api/widgets/events" && req.method === "GET") {
+    widgetRoutes.handleWidgetEvents(req, res);
+    return;
+  }
+
+  if (pathname === "/api/widgets/now-playing" && req.method === "GET") {
+    widgetRoutes.handleNowPlayingState(req, res);
+    return;
+  }
+
+  if (pathname === "/api/widgets/now-playing/status" && req.method === "GET") {
+    widgetRoutes.handleNowPlayingStatus(req, res);
+    return;
+  }
+
+  if (pathname === "/api/widgets/now-playing/recheck" && req.method === "POST") {
+    widgetRoutes.handleNowPlayingRecheck(req, res);
+    return;
+  }
+
+  const artworkMatch = pathname.match(
+    /^\/api\/widgets\/now-playing\/artwork\/([a-f0-9]{40})$/i,
+  );
+  if (artworkMatch && req.method === "GET") {
+    widgetRoutes.handleNowPlayingArtwork(req, res, artworkMatch[1]);
+    return;
+  }
+
   if (pathname === "/config/") {
     res.writeHead(302, { Location: "/config" });
     res.end();
     return;
   }
 
-  // /config 路由 → 配置页面
-  if (pathname === "/config") {
+  // /config 及设置页子路由 → 配置页面
+  if (pathname === "/config" || pathname.startsWith("/config/")) {
     const configHtml = path.join(ROOT_DIR, "public", "config.html");
     if (fs.existsSync(configHtml)) {
       try {
@@ -256,9 +294,8 @@ const server = http.createServer((req, res) => {
         }
         res.writeHead(200, headers);
         res.end(content);
-        console.log("📄 访问配置页面");
       } catch (error) {
-        console.error("❌ 读取配置页面失败:", error);
+        log.error("读取配置页面失败", error);
         res.writeHead(500);
         res.end("Internal Server Error");
       }
@@ -290,22 +327,16 @@ function startServer(port, attempt = 0) {
   server.listen(port, HOST, () => {
     const url = `http://localhost:${port}`;
 
-    console.log(`\n${"=".repeat(50)}`);
-    console.log(`🚀 OBS 配置服务器已启动`);
-    console.log(`${"=".repeat(50)}`);
-    console.log(`📡 服务地址: ${url}`);
-    console.log(`📁 配置目录: ${getConfigDir()}`);
-    console.log(`\n💡 使用方法：`);
-    console.log(`   1. 配置页面: ${url}/config`);
-    console.log(`   2. OBS 浏览器源: ${url}`);
-    console.log(`   3. 修改配置后点击保存\n`);
-    console.log(`⚙️  配置会自动保存到 config.json 文件`);
-    console.log(`🛑 停止服务器: Ctrl+C\n`);
+    log.info(
+      `OBS 配置服务器已启动（${DEV_MODE ? "开发模式" : "生产模式"}）`,
+    );
+    log.info(`服务地址: ${url}`);
+    log.info(`配置目录: ${getConfigDir()}`);
+    log.info(`配置页面: ${url}/config`);
+    log.info(`OBS 浏览器源: ${url}`);
     if (DEV_MODE) {
-      console.log(`🧪 开发模式：修改 public/ 自动刷新，修改 src/ 自动重启`);
-      console.log(`👉 请手动打开配置页面: ${url}/config\n`);
+      log.info("修改 public/ 自动刷新，修改 src/ 自动重启");
     }
-    console.log(`${"=".repeat(50)}\n`);
 
     if (DEV_MODE) {
       return;
@@ -320,9 +351,9 @@ function startServer(port, attempt = 0) {
 
     exec(`${startCommand} ${url}/config`, (error) => {
       if (error) {
-        console.log(`⚠️  无法自动打开浏览器，请手动访问: ${url}/config`);
+        log.warn(`无法自动打开浏览器，请手动访问: ${url}/config`);
       } else {
-        console.log(`✅ 浏览器已打开\n`);
+        log.debug("已自动打开配置页面");
       }
     });
   });
@@ -332,8 +363,8 @@ function startServer(port, attempt = 0) {
       if (attempt + 1 >= MAX_PORT_TRIES) {
         const reason =
           error.code === "EADDRINUSE" ? "被占用" : "被系统保留或无权限";
-        console.error(
-          `❌ 端口 ${port} ${reason}，且已尝试 ${MAX_PORT_TRIES} 个端口仍不可用。请关闭占用端口的进程或更换端口后重试。`,
+        log.error(
+          `端口 ${port} ${reason}，且已尝试 ${MAX_PORT_TRIES} 个端口仍不可用。请关闭占用端口的进程或更换端口后重试。`,
         );
         process.exit(1);
       }
@@ -341,16 +372,34 @@ function startServer(port, attempt = 0) {
       const nextPort = port + 1;
       const reason =
         error.code === "EADDRINUSE" ? "被占用" : "被系统保留或无权限";
-      console.warn(`⚠️ 端口 ${port} ${reason}，尝试切换到 ${nextPort}...`);
+      log.warn(`端口 ${port} ${reason}，尝试切换到 ${nextPort}...`);
       currentPort = nextPort;
       startServer(nextPort, attempt + 1);
       return;
     }
 
-    console.error("❌ 服务器启动失败:", error);
+    log.error("服务器启动失败", error);
     process.exit(1);
   });
 }
+
+server.on("close", () => {
+  nowPlayingService.stop();
+});
+
+function stopWidgetServices() {
+  nowPlayingService.stop();
+}
+
+process.on("exit", stopWidgetServices);
+process.on("SIGINT", () => {
+  stopWidgetServices();
+  process.exit(0);
+});
+process.on("SIGTERM", () => {
+  stopWidgetServices();
+  process.exit(0);
+});
 
 // 启动开发模式文件监听（仅 --dev）
 if (DEV_MODE) {

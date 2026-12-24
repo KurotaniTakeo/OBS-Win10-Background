@@ -1,6 +1,8 @@
 /**
  * 事件绑定管理 - 处理所有UI事件的绑定
  */
+const uiLog = ObsLog.scope("ui");
+
 class EventBinder {
   constructor(configManager) {
     this.configManager = configManager;
@@ -23,7 +25,6 @@ class EventBinder {
     this.bindToggle("toggle-bottom-icon", "showBottomIcon");
     this.bindPanelControls();
     this.bindNavCollapse();
-    this.bindNavSwitching();
     this.bindAboutButtons();
     this.bindCopyUrlButton();
   }
@@ -33,7 +34,7 @@ class EventBinder {
     if (fontFamilyInput) {
       fontFamilyInput.value =
         this.configManager.config.fontFamily ||
-        "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif";
+        "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif";
       fontFamilyInput.addEventListener("change", (e) => {
         this.configManager.config.fontFamily = e.target.value;
         ConfigApplier.applyConfig(this.configManager.config);
@@ -341,8 +342,25 @@ class EventBinder {
     const expandIcon = "\uE76C";
     const collapseIcon = "\uE76B";
     const pinIcon = "\uE718";
+    const storageKey = "obs.config.navPinned";
 
-    let pinned = false;
+    const readPinned = () => {
+      try {
+        return window.localStorage.getItem(storageKey) === "1";
+      } catch (error) {
+        return false;
+      }
+    };
+
+    const persistPinned = (value) => {
+      try {
+        window.localStorage.setItem(storageKey, value ? "1" : "0");
+      } catch (error) {
+        // 浏览器禁用本地存储时仅保留当前页面状态
+      }
+    };
+
+    let pinned = readPinned();
     let hovered = false;
     let hoverTimer = null;
 
@@ -401,30 +419,12 @@ class EventBinder {
         // 悬停展开状态下点击按钮同样视为固定展开
         pinned = true;
       }
+      persistPinned(pinned);
       render();
     });
 
     render();
-  }
-
-  bindNavSwitching() {
-    const navItems = document.querySelectorAll(".config-nav-item[data-page]");
-    const pages = document.querySelectorAll(".config-page");
-
-    navItems.forEach((item) => {
-      item.addEventListener("click", () => {
-        const pageId = item.dataset.page;
-
-        navItems.forEach((n) => n.classList.remove("active"));
-        pages.forEach((p) => p.classList.remove("active"));
-
-        item.classList.add("active");
-        const targetPage = document.getElementById(pageId);
-        if (targetPage) {
-          targetPage.classList.add("active");
-        }
-      });
-    });
+    document.documentElement.classList.remove("nav-init-pinned");
   }
 
   bindAboutButtons() {
@@ -483,8 +483,7 @@ class EventBinder {
         const port = url.port || (url.protocol === "https:" ? "443" : "80");
         const obsUrl = `http://localhost:${port}`;
 
-        const fallbackCopy = (err) => {
-          if (err) console.error("复制失败:", err);
+        const fallbackCopy = () => {
           const textarea = document.createElement("textarea");
           textarea.value = obsUrl;
           textarea.style.position = "fixed";
@@ -500,7 +499,7 @@ class EventBinder {
               );
             }
           } catch (e) {
-            console.error("降级复制也失败:", e);
+            uiLog.error("复制地址失败:", e);
           }
           document.body.removeChild(textarea);
         };

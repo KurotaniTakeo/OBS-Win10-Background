@@ -1,17 +1,17 @@
 {
   "isFirstLaunch": true,
-  "fontFamily": "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
+  "fontFamily": "'Segoe UI Variable Text', 'Segoe UI Variable', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif",
   "themeColor": "#006eca",
   "sidebarBgColor": "#1a1a1a",
   "showSidebarGlow": true,
   "showTitleBar": true,
-  "showFooterBar": true,
+  "showFooterBar": false,
   "showLogoIcon": true,
   "showNavIcons": true,
   "showBottomIcon": true,
   "enableTitleBarFont": true,
   "logoIcon": "",
-  "navIconsBlack": "",
+  "navIconsBlack": "&#xE7FC;,&#xE790;,&#xF1AD;",
   "navActiveIndex": 0,
   "bottomIcon": "",
   "windowTitle": "OBS Windows 10 Background",
@@ -23,6 +23,39 @@
     "minimize": true,
     "maximize": true,
     "close": true
+  },
+  "widgets": {
+    "todo": {
+      "enabled": false,
+      "title": "今日计划",
+      "items": [],
+      "showCompleted": "keep",
+      "showProgress": true,
+      "maxVisible": 6,
+      "pageDuration": 8,
+      "anchor": "top-right",
+      "marginX": 20,
+      "marginY": 20,
+      "scale": 1,
+      "backgroundOpacity": 100
+    },
+    "nowPlaying": {
+      "enabled": false,
+      "mode": "popup",
+      "popupDuration": 8,
+      "flyoutDirection": "vertical",
+      "flyoutPlaybackTrigger": "both",
+      "pauseAutoHide": true,
+      "pauseHideDelay": 20,
+      "scrollPreset": "calm",
+      "expandedScrollPreset": "brisk",
+      "anchor": "bottom-left",
+      "marginX": 20,
+      "marginY": 20,
+      "scale": 1,
+      "backgroundOpacity": 70,
+      "expandedBackgroundOpacity": 100
+    }
   },
   "_comment": "默认配置文件。用于恢复默认配置。"
 }

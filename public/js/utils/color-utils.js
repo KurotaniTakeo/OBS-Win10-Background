@@ -225,7 +225,7 @@ class ColorUtils {
         }
       }
     } catch (e) {
-      console.warn("颜色解析失败:", e);
+      ObsLog.scope("color").warn("颜色解析失败:", e);
     }
 
     return null;

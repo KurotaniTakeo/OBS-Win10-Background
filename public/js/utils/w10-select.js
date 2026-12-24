@@ -15,8 +15,10 @@
  *   composables/useListNavigation.ts
  *   composables/usePopup.ts（定位部分见 w10-popup.js）
  */
-class W10ProfileSelect {
-  constructor(nativeSelect) {
+let w10SelectInstanceSeed = 0;
+
+class W10Select {
+  constructor(nativeSelect, options = {}) {
     this.native = nativeSelect;
     this.wrapper =
       nativeSelect.closest(".profile-selector-wrapper") ||
@@ -28,7 +30,17 @@ class W10ProfileSelect {
     this.open = false;
     this.activeIndex = -1;
     this.options = [];
-    this._listboxId = "profile-selector-listbox";
+    this._uid =
+      nativeSelect.id || "w10-select-" + String(++w10SelectInstanceSeed);
+    this._listboxId = this._uid + "-listbox";
+    this._triggerId = this._uid + "-trigger";
+    this._valueId = this._uid + "-value";
+    this._placeholder = options.placeholder || "请选择";
+    this._ariaLabel =
+      options.ariaLabel ||
+      nativeSelect.getAttribute("aria-label") ||
+      this._resolveLabelText() ||
+      "选择选项";
     this._rafReveal = 0;
     this._rafRun = 0;
     this._cleanupViewport = null;
@@ -38,6 +50,18 @@ class W10ProfileSelect {
     this._onDocKeyDown = (event) => this._handleDocKeyDown(event);
 
     this._enhance();
+  }
+
+  _resolveLabelText() {
+    if (!this.native.id) return "";
+    try {
+      const label = document.querySelector(
+        'label[for="' + CSS.escape(this.native.id) + '"]',
+      );
+      return label ? (label.textContent || "").trim() : "";
+    } catch (error) {
+      return "";
+    }
   }
 
   get selectedIndex() {
@@ -71,26 +95,37 @@ class W10ProfileSelect {
 
     native.setAttribute("aria-hidden", "true");
     native.tabIndex = -1;
+    native.classList.add("w10-select-native");
+    if (self.native.id === "profile-selector") {
+      native.classList.add("profile-selector");
+    }
 
     const trigger = document.createElement("div");
     trigger.className =
-      "w10-select w10-select--medium w10-select--motion profile-select";
-    trigger.id = "profile-selector-trigger";
+      "w10-select w10-select--medium w10-select--motion" +
+      (self.native.id === "profile-selector" ? " profile-select" : "");
+    trigger.id = this._triggerId;
     trigger.setAttribute("role", "combobox");
     trigger.setAttribute("tabindex", "0");
     trigger.setAttribute("aria-haspopup", "listbox");
     trigger.setAttribute("aria-expanded", "false");
     trigger.setAttribute("aria-controls", this._listboxId);
-    trigger.setAttribute("aria-label", "当前配置");
+    trigger.setAttribute("aria-label", this._ariaLabel);
     trigger.innerHTML =
-      '<span class="w10-select__value" id="profile-selector-value"></span>' +
+      '<span class="w10-select__value" id="' + this._valueId + '"></span>' +
       '<span class="w10-select__arrow" aria-hidden="true">' +
       '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false">' +
       '<path d="M3 6l5 5 5-5"/>' +
       "</svg>" +
       "</span>";
 
-    this.wrapper.appendChild(trigger);
+    // 紧跟原生 select 插入，避免带说明文本的设置项被追加到整段末尾后
+    // 出现“说明文字在控件上方且间距过小”的错位。
+    if (native.nextSibling) {
+      this.wrapper.insertBefore(trigger, native.nextSibling);
+    } else {
+      this.wrapper.appendChild(trigger);
+    }
     this.trigger = trigger;
     this.valueEl = trigger.querySelector(".w10-select__value");
 
@@ -147,7 +182,7 @@ class W10ProfileSelect {
         : null;
 
     if (this.valueEl) {
-      this.valueEl.textContent = current ? current.label : "请选择配置";
+      this.valueEl.textContent = current ? current.label : this._placeholder;
       this.valueEl.classList.toggle(
         "w10-select__value--placeholder",
         !current,
@@ -337,7 +372,7 @@ class W10ProfileSelect {
     popup.className =
       "w10-select__popup w10-popup w10-select__popup--medium w10-select__popup--motion w10-flyout__surface w10-flyout__surface--acrylic";
     popup.setAttribute("role", "listbox");
-    popup.setAttribute("aria-label", "当前配置");
+    popup.setAttribute("aria-label", this._ariaLabel);
     popup.tabIndex = -1;
     popup.style.position = "fixed";
     popup.style.top = "0px";
@@ -490,8 +525,20 @@ class W10ProfileSelect {
   }
 }
 
-(function initProfileSelector() {
-  const native = document.getElementById("profile-selector");
-  if (!native) return;
-  window.w10ProfileSelect = new W10ProfileSelect(native);
+window.W10Select = W10Select;
+
+(function enhanceSelects() {
+  const selectors = document.querySelectorAll("select.config-input");
+  selectors.forEach((native) => {
+    if (native._w10Select) return;
+    const isProfile = native.id === "profile-selector";
+    const instance = new W10Select(native, {
+      ariaLabel: isProfile ? "当前配置" : undefined,
+      placeholder: isProfile ? "请选择配置" : "请选择",
+    });
+    native._w10Select = instance;
+    if (isProfile) {
+      window.w10ProfileSelect = instance;
+    }
+  });
 })();

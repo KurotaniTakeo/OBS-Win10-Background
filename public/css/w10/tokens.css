@@ -231,7 +231,7 @@
   --w10-color-slider-fill: var(--w10-color-accent);
   --w10-color-slider-fill-disabled: #a6a6a6;
   --w10-color-slider-thumb: var(--w10-color-accent);
-  --w10-color-slider-thumb-hover: var(--w10-color-text-on-accent);
+  --w10-color-slider-thumb-hover: #2494ee;
   --w10-color-slider-thumb-pressed: var(--w10-color-slider-track);
   --w10-color-slider-thumb-disabled: #a6a6a6;
   --w10-color-slider-thumb-border: var(--w10-color-control-border-hover);
@@ -297,8 +297,8 @@
   --w10-color-control-border-disabled: transparent;
   --w10-color-control-pressed: #666666;
 
-  --w10-color-input-border-rest: #6d6d6d;
-  --w10-color-input-border-hover: #a6a6a6;
+  --w10-color-input-border-rest: #999999;
+  --w10-color-input-border-hover: #cccccc;
   --w10-color-input-bg-focus: #ffffff;
   --w10-color-input-text-focus: #000000;
 
@@ -347,7 +347,7 @@
   --w10-color-slider-fill: var(--w10-color-accent);
   --w10-color-slider-fill-disabled: #6d6d6d;
   --w10-color-slider-thumb: var(--w10-color-accent);
-  --w10-color-slider-thumb-hover: var(--w10-color-text-on-accent);
+  --w10-color-slider-thumb-hover: #2494ee;
   --w10-color-slider-thumb-pressed: var(--w10-color-slider-track);
   --w10-color-slider-thumb-disabled: #6d6d6d;
   --w10-color-slider-thumb-border: transparent;

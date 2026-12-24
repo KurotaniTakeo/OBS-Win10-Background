@@ -20,7 +20,21 @@ class W10NumberInput {
     this._max = this._parseBound(input.getAttribute("max"));
     const stepAttr = Number.parseFloat(input.getAttribute("step"));
     this._step = Number.isFinite(stepAttr) && stepAttr > 0 ? stepAttr : 1;
+    this._precision = this._getStepPrecision(this._step);
     this._build();
+  }
+
+  _getStepPrecision(step) {
+    if (!Number.isFinite(step) || step <= 0) return 0;
+    const text = String(step).toLowerCase();
+    if (text.includes("e")) {
+      const parts = text.split("e");
+      const decimals = (parts[0].split(".")[1] || "").length;
+      const exponent = Number(parts[1]);
+      return Math.max(0, decimals - exponent);
+    }
+    const dotIndex = text.indexOf(".");
+    return dotIndex === -1 ? 0 : text.length - dotIndex - 1;
   }
 
   _parseBound(raw) {
@@ -128,11 +142,14 @@ class W10NumberInput {
 
   _format(value) {
     if (value === null || value === undefined || Number.isNaN(value)) return "";
-    return String(value);
+    return String(this._round(Number(value)));
   }
 
   _round(value) {
-    return Math.round(value);
+    const number = Number(value);
+    if (!Number.isFinite(number)) return number;
+    if (this._precision <= 0) return Math.round(number);
+    return Number(number.toFixed(this._precision));
   }
 
   _clamp(value) {
@@ -215,7 +232,11 @@ class W10NumberInput {
 
   _handleInput() {
     const el = this.input;
-    if (!/^-?\d*$/.test(el.value)) {
+    const pattern =
+      this._precision > 0
+        ? new RegExp("^-?\\d*(\\.\\d{0," + this._precision + "})?$")
+        : /^-?\d*$/;
+    if (!pattern.test(el.value)) {
       el.value = this._draft;
       return;
     }
@@ -308,7 +329,7 @@ class W10NumberInput {
 
 (function enhanceNumberInputs() {
   document
-    .querySelectorAll('input[type="number"].config-input')
+    .querySelectorAll('input[type="number"].config-input:not([data-w10-slider])')
     .forEach((input) => {
       input._w10NumberInput = new W10NumberInput(input);
     });

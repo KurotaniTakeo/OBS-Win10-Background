@@ -5,6 +5,10 @@
    已移除旧的全局 box-shadow 归零规则，浮层阴影不再被屏蔽。
    ========================================================================== */
 
+:root {
+  --aside-width: clamp(420px, 32vw, 560px);
+}
+
 html,
 body {
   margin: 0;
@@ -137,10 +141,21 @@ html.aside-init-hidden #btn-copy-url {
     margin-right var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
 }
 
-.config-nav.expanded {
+.config-nav.expanded,
+html.nav-init-pinned .config-nav {
   width: 220px;
   min-width: 220px;
   scrollbar-width: thin;
+}
+
+html.nav-init-pinned .config-nav .config-nav-item {
+  gap: 12px;
+}
+
+html.nav-init-pinned .config-nav .config-nav-item .nav-text {
+  width: auto;
+  overflow: visible;
+  opacity: 1;
 }
 
 /* 悬停展开：宽度增加的同时用负右边距抵消占位，覆盖在主体内容上方而不挤压布局 */
@@ -209,6 +224,11 @@ html.aside-init-hidden #btn-copy-url {
     color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
   text-align: left;
   box-sizing: border-box;
+}
+
+a.config-nav-item {
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .config-nav-item .nav-icon {
@@ -323,6 +343,12 @@ html.aside-init-hidden #btn-copy-url {
 }
 
 .config-page {
+  --config-section-gap: 14px;
+  --config-group-gap: 36px;
+  --config-label-gap: 6px;
+  --config-hint-gap: 6px;
+  --config-text-line-height: 18px;
+
   display: none;
   padding: 28px 36px 72px 36px;
   max-width: 720px;
@@ -344,24 +370,24 @@ html.aside-init-hidden #btn-copy-url {
 
 /* ========== 复制 URL 区域 ========== */
 .config-page .copy-url-section.config-section {
-  margin-bottom: 24px;
+  margin-bottom: var(--config-group-gap);
   padding: 0;
   background-color: transparent;
   border: none;
 }
 
 .copy-url-section .config-hint {
-  margin-top: 8px;
+  margin-top: var(--config-hint-gap);
   padding-top: 0;
 }
 
 /* ========== 配置分组 ========== */
 .config-section-group {
-  margin-bottom: 24px;
+  margin-bottom: var(--config-group-gap);
 }
 
 .config-group-title {
-  padding: 0 0 8px 0;
+  padding: 0 0 10px 0;
   font-size: 20px;
   line-height: 28px;
   font-weight: 400;
@@ -389,7 +415,7 @@ html.aside-init-hidden #btn-copy-url {
 }
 
 .config-section {
-  padding: 10px 0;
+  padding: var(--config-section-gap, 14px) 0;
 }
 
 /* 折叠后不再保留标签与隐藏内容之间的空白，保持相邻设置项间距一致 */
@@ -401,18 +427,18 @@ html.aside-init-hidden #btn-copy-url {
 /* ========== 配置提示文本 ========== */
 .config-hint {
   font-size: 14px;
-  line-height: 20px;
+  line-height: var(--config-text-line-height);
   color: var(--w10-color-text-tertiary, #a6a6a6);
-  margin-top: 8px;
+  margin-top: var(--config-hint-gap);
 }
 
 /* ========== 配置标签 ========== */
 .config-label {
   font-size: 14px;
-  line-height: 20px;
+  line-height: var(--config-text-line-height, 18px);
   font-weight: 400;
   color: var(--w10-color-text-primary, #ffffff);
-  margin-bottom: 8px;
+  margin-bottom: var(--config-label-gap, 6px);
   display: block;
 }
 
@@ -1301,7 +1327,7 @@ html.aside-init-hidden #btn-copy-url {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: var(--config-hint-gap, 6px);
 }
 
 .config-hint[hidden] {
@@ -1323,9 +1349,101 @@ html.aside-init-hidden #btn-copy-url {
   transform: translateY(0.5px);
 }
 
+/* ==================== 右侧栏宽度拖动手柄 ==================== */
+.aside-resizer {
+  position: relative;
+  z-index: 50;
+  flex: 0 0 0;
+  width: 0;
+  align-self: stretch;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.aside-resizer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  width: 12px;
+  cursor: col-resize;
+}
+
+.aside-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  pointer-events: none;
+  background-color: transparent;
+  transform: translateX(-50%);
+  transition: background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.aside-resizer:hover::after {
+  background-color: #3f3f3f;
+}
+
+.aside-resizer:focus-visible::after,
+.aside-resizer.is-dragging::after {
+  background-color: #000000;
+}
+
+.aside-resizer-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--w10-color-text-primary, #ffffff);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.94);
+  transition:
+    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    transform var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.aside-resizer-handle svg {
+  display: block;
+}
+
+.aside-resizer:focus-visible .aside-resizer-handle,
+.aside-resizer.is-dragging .aside-resizer-handle {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.aside-resizer:focus-visible {
+  outline: none;
+}
+
+.config-layout.aside-hidden .aside-resizer,
+.aside-init-hidden .aside-resizer {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.config-layout.aside-resizing .config-aside {
+  transition: none;
+}
+
+.config-layout.aside-resizing .preview-frame {
+  pointer-events: none;
+}
+
+html.aside-resizing,
+html.aside-resizing * {
+  cursor: col-resize !important;
+}
+
 /* ==================== 右侧预览与状态栏 ==================== */
 .config-aside {
-  --aside-width: clamp(380px, 30vw, 500px);
   flex: 0 0 auto;
   width: var(--aside-width);
   min-width: 0;
@@ -1656,7 +1774,8 @@ html.aside-init-hidden #btn-copy-url {
 
 /* 窄窗口下保持可用：顶栏标题可截断 */
 @media (max-width: 1200px) {
-  .config-aside {
+  .config-aside,
+  .aside-resizer {
     display: none;
   }
 
@@ -1671,7 +1790,9 @@ html.aside-init-hidden #btn-copy-url {
 
 @media (prefers-reduced-motion: reduce) {
   .config-aside,
-  .config-aside-inner {
+  .config-aside-inner,
+  .aside-resizer-handle,
+  .aside-resizer::after {
     transition-duration: 0.01ms;
   }
 }
@@ -1699,7 +1820,8 @@ html.aside-init-hidden #btn-copy-url {
     padding: 20px 16px 64px 16px;
   }
 
-  .config-nav.expanded {
+  .config-nav.expanded,
+  html.nav-init-pinned .config-nav {
     width: 168px;
     min-width: 168px;
   }
@@ -1711,9 +1833,299 @@ html.aside-init-hidden #btn-copy-url {
 
 @media (prefers-reduced-motion: reduce) {
   .config-nav,
+  .config-nav-section,
   .config-nav-item,
   .config-nav-item .nav-text,
   .collapsible-content {
     transition-duration: 0.01ms;
   }
+}
+
+/* ========== 左侧导航：分组标题（小组件） ========== */
+.config-nav-section {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 38px;
+  padding: 10px 20px 6px 22px;
+  transition:
+    height var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    padding var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.config-nav:not(.expanded):not(.pinned) .config-nav-section {
+  height: 10px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.config-nav:not(.expanded):not(.pinned) .config-nav-section .nav-section-text {
+  line-height: 0;
+}
+
+.nav-section-text {
+  width: 0;
+  overflow: hidden;
+  color: var(--w10-color-text-secondary, #9d9d9d);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+
+.config-nav.expanded .nav-section-text,
+html.nav-init-pinned .config-nav .nav-section-text {
+  width: auto;
+  overflow: visible;
+  opacity: 1;
+}
+
+.config-page .config-section[hidden] {
+  display: none;
+}
+
+/* ========== 小组件配置页 ========== */
+.widget-items-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.widget-items-heading .config-label {
+  margin-bottom: 0;
+}
+
+.widget-items-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.widget-todo-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.widget-todo-empty {
+  padding: 18px 16px;
+  border: 1px dashed var(--w10-color-border-subtle, #4b4b4b);
+  color: var(--w10-color-text-secondary, #b0b0b0);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.widget-todo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+  background-color: rgba(255, 255, 255, 0.025);
+  transition:
+    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.widget-todo-row:hover {
+  background-color: rgba(255, 255, 255, 0.045);
+}
+
+.widget-todo-row.is-dragging {
+  opacity: 0.45;
+}
+
+.widget-todo-row.is-drag-over {
+  border-color: var(--w10-color-accent, #006eca);
+  box-shadow: inset 0 2px 0 var(--w10-color-accent, #006eca);
+}
+
+.widget-todo-handle {
+  flex-shrink: 0;
+  width: 20px;
+  color: var(--w10-color-text-secondary, #9d9d9d);
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1;
+  text-align: center;
+  cursor: grab;
+}
+
+.widget-todo-row .w10-checkbox {
+  flex-shrink: 0;
+}
+
+.widget-todo-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0 !important;
+}
+
+.widget-todo-row-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.widget-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 14px;
+}
+
+.widget-icon-btn:disabled {
+  opacity: 0.35;
+}
+
+/* 下拉菜单统一由 W10Select 增强，使用 components.css 中的 .w10-select 样式 */
+
+/* ========== Now Playing 运行状态与依赖引导 ========== */
+.np-runtime {
+  margin-top: 12px;
+  overflow: hidden;
+  border: var(--w10-stroke-width, 2px) solid var(--w10-color-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
+  background-color: var(--w10-color-bg-card, #1f1f1f);
+}
+
+.np-runtime[hidden],
+.np-runtime-guide[hidden],
+.np-runtime-detail[hidden],
+.np-runtime-retry[hidden] {
+  display: none;
+}
+
+.np-runtime.is-warning {
+  border-color: var(--w10-color-warning, #f7630c);
+}
+
+.np-runtime-status {
+  display: flex;
+  align-items: center;
+  gap: var(--w10-space-3, 12px);
+  padding: 12px 14px;
+}
+
+.np-runtime-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: var(--w10-color-accent, #006eca);
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.np-runtime-icon svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
+.np-runtime.is-warning .np-runtime-icon {
+  color: var(--w10-color-warning, #f7630c);
+}
+
+.np-runtime.is-info .np-runtime-icon {
+  color: var(--w10-color-text-secondary, #9d9d9d);
+}
+
+.np-runtime-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.np-runtime-text {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  color: var(--w10-color-text-primary, #ffffff);
+  overflow-wrap: anywhere;
+}
+
+.np-runtime-detail {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--w10-color-text-secondary, #b0b0b0);
+  overflow-wrap: anywhere;
+}
+
+.np-runtime-retry,
+.np-runtime-copy {
+  flex-shrink: 0;
+  width: auto;
+  justify-content: center;
+  padding: 0 var(--w10-space-3, 12px);
+  border-radius: 0;
+  text-align: center;
+}
+
+.np-runtime-guide {
+  margin: 0 14px 14px calc(14px + 20px + var(--w10-space-3, 12px));
+  padding-top: 12px;
+  border-top: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+}
+
+.np-runtime-desc {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--w10-color-text-secondary, #b0b0b0);
+  overflow-wrap: anywhere;
+}
+
+.np-runtime-command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.np-runtime-command code {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  overflow-x: auto;
+  border: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+  border-radius: 0;
+  background-color: rgba(0, 0, 0, 0.28);
+  color: var(--w10-color-text-primary, #ffffff);
+  font-family: Consolas, "SFMono-Regular", Menlo, monospace;
+  font-size: 13px;
+  line-height: 18px;
+  white-space: nowrap;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+.np-runtime-copy {
+  flex-shrink: 0;
+}
+
+.np-runtime-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 2px;
 }

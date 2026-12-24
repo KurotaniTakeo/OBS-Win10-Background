@@ -1,0 +1,1699 @@
+/**
+ * 场景页小组件：Todolist 与 Now Playing
+ * 仅负责展示；数据来自当前配置档案与本地 Now Playing 服务。
+ */
+(function (global) {
+  "use strict";
+
+  var log = global.ObsLog.scope("scene-widgets");
+  var utils = global.WidgetUtils;
+  if (!utils) {
+    log.warn("WidgetUtils 未加载，场景小组件不可用");
+    return;
+  }
+
+  var widgetConfig = utils.createDefaultWidgets();
+  var todoSignature = "";
+  var nowPlayingSignature = "";
+  var initialized = false;
+  var isPreview = false;
+
+  var els = {};
+  var TODO_REORDER_DELAY_MS = 560;
+  var TODO_HIDE_EXIT_DELAY_MS = 560;
+  var TODO_HIDE_EXIT_DURATION_MS = 380;
+  var TODO_CONFETTI_DELAY_MS = 320;
+  var TODO_CONFETTI_DURATION_MS = 3200;
+  var NP_MORPH_DURATION_MS = 460;
+  var NP_FLYOUT_ANIMATION_MS = 420;
+  var NP_FLYOUT_SETTLE_MS = 80;
+  var NP_TITLE_RETURN_MS = 520;
+  var NP_SCROLL_PRESETS = {
+    calm: {
+      speed: 36,
+      minScroll: 2200,
+      minDuration: 5600,
+      travel: 0.4,
+    },
+    standard: {
+      speed: 60,
+      minScroll: 1400,
+      minDuration: 3200,
+      travel: 0.46,
+    },
+    brisk: {
+      speed: 78,
+      minScroll: 1200,
+      minDuration: 2600,
+      travel: 0.52,
+    },
+  };
+  var NP_EXPANDED_SCROLL_TRAVEL = 0.8;
+  var NP_EXPANDED_SCROLL_PRESETS = {
+    calm: {
+      speed: NP_SCROLL_PRESETS.calm.speed,
+      minDuration: 2600,
+    },
+    standard: {
+      speed: NP_SCROLL_PRESETS.standard.speed,
+      minDuration: 2000,
+    },
+    brisk: {
+      speed: NP_SCROLL_PRESETS.brisk.speed,
+      minDuration: 1800,
+    },
+  };
+  var todo = {
+    pageIndex: 0,
+    pageCount: 1,
+    pageTimer: null,
+    layoutTimer: null,
+    hideTimer: null,
+    leaveTimer: null,
+    confettiDelayTimer: null,
+    previousDone: null,
+    allDone: false,
+    hasSnapshot: false,
+    confetti: null,
+  };
+
+  var np = {
+    config: utils.createDefaultNowPlayingWidget(),
+    streamConnected: false,
+    pollTimer: null,
+    collapseTimer: null,
+    marqueeTimer: null,
+    pauseTimer: null,
+    pauseStartedAt: 0,
+    flyoutRetreatTimer: null,
+    marqueeVersion: 0,
+    marqueeMode: null,
+    demoExpireTimer: null,
+    lastState: null,
+    liveState: null,
+    activeTrackId: null,
+    activeArtworkUrl: null,
+    initialized: false,
+    expanded: false,
+    pauseHidden: false,
+    flyoutPhase: "hidden",
+    demoActive: false,
+    demoUntil: 0,
+    demoCounter: 0,
+  };
+
+  function getApiBase() {
+    if (global.location && /^https?:$/.test(global.location.protocol)) {
+      return global.location.origin;
+    }
+    return "http://localhost:18080";
+  }
+
+  function clearElement(element) {
+    while (element && element.firstChild) {
+      element.removeChild(element.firstChild);
+    }
+  }
+
+  function ensureDom() {
+    if (els.layer) return;
+    var layer = document.getElementById("widget-layer");
+    if (!layer) return;
+    els.layer = layer;
+    layer.innerHTML =
+      '<div class="scene-widget tw-widget" id="widget-todo" hidden>' +
+      '  <section class="tw-card" id="tw-card">' +
+      '    <div class="tw-accent" aria-hidden="true"></div>' +
+      '    <header class="tw-header" id="tw-header">' +
+      '      <span class="tw-title" id="tw-title"></span>' +
+      '      <span class="tw-progress" id="tw-progress"></span>' +
+      "    </header>" +
+      '    <ul class="tw-list" id="tw-list"></ul>' +
+      '    <footer class="tw-footer" id="tw-footer" hidden>' +
+      '      <span class="tw-page" id="tw-page"></span>' +
+      "    </footer>" +
+      "  </section>" +
+      "</div>" +
+      '<div class="scene-widget np-widget" id="widget-now-playing" hidden>' +
+      '  <div class="np-shell" id="np-shell">' +
+      '    <section class="np-surface" id="np-surface" aria-hidden="true">' +
+      '      <div class="np-artwork" id="np-artwork">' +
+      '        <img class="np-artwork-img" id="np-artwork-img" alt="" />' +
+      '        <span class="np-artwork-fallback" id="np-artwork-fallback">&#xE90B;</span>' +
+      "      </div>" +
+      '      <div class="np-body">' +
+      '        <div class="np-info">' +
+      '          <div class="np-title-viewport">' +
+      '            <div class="np-title-track" id="np-title-track">' +
+      '              <span class="np-title" id="np-title"></span>' +
+      "            </div>" +
+      "          </div>" +
+      '          <div class="np-artist" id="np-artist"></div>' +
+      "        </div>" +
+      "      </div>" +
+      '      <div class="np-controls" id="np-controls">' +
+      '        <span class="np-control np-control--prev" id="np-control-prev">' +
+      '          <svg class="np-control-ring" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11.1"/></svg>' +
+      '          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="6" width="2.5" height="12" rx="0.6"/><path d="M19.2 6.3v11.4a.7.7 0 0 1-1.08.59L9.36 12.59a.7.7 0 0 1 0-1.18l8.76-5.7a.7.7 0 0 1 1.08.59Z"/></svg>' +
+      "        </span>" +
+      '        <span class="np-control np-control--primary" id="np-play-icon">' +
+      '          <svg class="np-control-ring" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11.1"/></svg>' +
+      '          <svg class="np-icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.6v12.8a.75.75 0 0 0 1.14.64l10.1-6.4a.75.75 0 0 0 0-1.28L9.14 4.96A.75.75 0 0 0 8 5.6Z"/></svg>' +
+      '          <svg class="np-icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7.5" y="5.5" width="3.4" height="13" rx="0.8"/><rect x="13.1" y="5.5" width="3.4" height="13" rx="0.8"/></svg>' +
+      "        </span>" +
+      '        <span class="np-control np-control--next" id="np-control-next">' +
+      '          <svg class="np-control-ring" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="11.1"/></svg>' +
+      '          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="16.5" y="6" width="2.5" height="12" rx="0.6"/><path d="M4.8 6.3v11.4a.7.7 0 0 0 1.08.59l8.76-5.7a.7.7 0 0 0 0-1.18L5.88 5.71A.7.7 0 0 0 4.8 6.3Z"/></svg>' +
+      "        </span>" +
+      "      </div>" +
+      "    </section>" +
+      "  </div>" +
+      "</div>" +
+      '<canvas class="tw-confetti" id="tw-confetti" aria-hidden="true"></canvas>';
+
+    els.todo = document.getElementById("widget-todo");
+    els.twCard = document.getElementById("tw-card");
+    els.twConfetti = document.getElementById("tw-confetti");
+    els.twHeader = document.getElementById("tw-header");
+    els.twTitle = document.getElementById("tw-title");
+    els.twProgress = document.getElementById("tw-progress");
+    els.twList = document.getElementById("tw-list");
+    els.twFooter = document.getElementById("tw-footer");
+    els.twPage = document.getElementById("tw-page");
+
+    els.np = document.getElementById("widget-now-playing");
+    els.npShell = document.getElementById("np-shell");
+    els.npSurface = document.getElementById("np-surface");
+    els.npArtworkImg = document.getElementById("np-artwork-img");
+    els.npArtworkFallback = document.getElementById("np-artwork-fallback");
+    els.npPlayIcon = document.getElementById("np-play-icon");
+    els.npTitleTrack = document.getElementById("np-title-track");
+    els.npTitle = document.getElementById("np-title");
+    els.npArtist = document.getElementById("np-artist");
+    els.npControls = document.getElementById("np-controls");
+    els.npControlPrev = document.getElementById("np-control-prev");
+    els.npControlNext = document.getElementById("np-control-next");
+  }
+
+  function applyWidgetPlacement(element, config) {
+    if (!element) return;
+    var opacity = Math.min(100, Math.max(0, Number(config.backgroundOpacity)));
+    if (!isFinite(opacity)) opacity = 100;
+    var alpha = opacity / 100;
+    element.dataset.anchor = config.anchor;
+    element.style.setProperty("--widget-margin-x", config.marginX + "px");
+    element.style.setProperty("--widget-margin-y", config.marginY + "px");
+    element.style.setProperty("--widget-scale", String(config.scale));
+    element.style.setProperty("--widget-bg-opacity", alpha.toFixed(2));
+    element.style.setProperty(
+      "--widget-shadow-opacity",
+      (alpha * 0.45).toFixed(3),
+    );
+  }
+
+  function applyNowPlayingPlacement(element, config) {
+    if (!element || !config) return;
+    applyWidgetPlacement(element, config);
+    var miniOpacity = Math.min(100, Math.max(0, Number(config.backgroundOpacity)));
+    var expandedOpacity = Math.min(
+      100,
+      Math.max(0, Number(config.expandedBackgroundOpacity)),
+    );
+    if (!isFinite(miniOpacity)) miniOpacity = 100;
+    if (!isFinite(expandedOpacity)) expandedOpacity = miniOpacity;
+    element.style.setProperty(
+      "--np-bg-opacity-mini",
+      (miniOpacity / 100).toFixed(2),
+    );
+    element.style.setProperty(
+      "--np-bg-opacity-expanded",
+      (expandedOpacity / 100).toFixed(2),
+    );
+    element.style.setProperty(
+      "--np-artwork-opacity-mini",
+      (miniOpacity / 100).toFixed(2),
+    );
+    element.style.setProperty(
+      "--np-shadow-opacity-mini",
+      ((miniOpacity / 100) * 0.45).toFixed(3),
+    );
+    element.style.setProperty(
+      "--np-shadow-opacity-expanded",
+      ((expandedOpacity / 100) * 0.45).toFixed(3),
+    );
+  }
+
+  /* ---------------- Todolist ---------------- */
+
+  function clearTodoPageTimer() {
+    if (todo.pageTimer) {
+      clearInterval(todo.pageTimer);
+      todo.pageTimer = null;
+    }
+  }
+
+  function clearTodoLayoutTimer() {
+    if (todo.layoutTimer) {
+      clearTimeout(todo.layoutTimer);
+      todo.layoutTimer = null;
+    }
+  }
+
+  function clearTodoHideTimers() {
+    if (todo.hideTimer) {
+      clearTimeout(todo.hideTimer);
+      todo.hideTimer = null;
+    }
+    if (todo.leaveTimer) {
+      clearTimeout(todo.leaveTimer);
+      todo.leaveTimer = null;
+    }
+  }
+
+  function clearTodoConfettiDelay() {
+    if (todo.confettiDelayTimer) {
+      clearTimeout(todo.confettiDelayTimer);
+      todo.confettiDelayTimer = null;
+    }
+  }
+
+  function prefersReducedMotion() {
+    if (typeof global.matchMedia !== "function") return false;
+    try {
+      return global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function stopTodoConfetti() {
+    var state = todo.confetti;
+    if (!state) return;
+    todo.confetti = null;
+    if (state.raf && typeof global.cancelAnimationFrame === "function") {
+      global.cancelAnimationFrame(state.raf);
+    }
+    var canvas = state.canvas || els.twConfetti;
+    if (!canvas) return;
+    if (state.ctx) {
+      try {
+        state.ctx.save();
+        state.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        state.ctx.clearRect(0, 0, canvas.width || 1, canvas.height || 1);
+        state.ctx.restore();
+      } catch (error) {
+        // ignore
+      }
+    }
+    canvas.classList.remove("is-active");
+  }
+
+  function getTodoVisibleItems(allItems, config, applySort, keepDoneIds) {
+    var items;
+    if (config.showCompleted === "hide") {
+      items = allItems.filter(function (item) {
+        return !item.done || (keepDoneIds && keepDoneIds[item.id]);
+      });
+    } else {
+      items = allItems.slice();
+    }
+    if (applySort && config.completedToBottom !== false) {
+      var pending = [];
+      var done = [];
+      items.forEach(function (item) {
+        if (item.done) done.push(item);
+        else pending.push(item);
+      });
+      items = pending.concat(done);
+    }
+    return items;
+  }
+
+  function markTodoLeaving(leavingIds) {
+    if (!els.twList || !leavingIds) return;
+    var nodes = els.twList.querySelectorAll(".tw-item[data-id]");
+    Array.prototype.forEach.call(nodes, function (node) {
+      var id = node.getAttribute("data-id");
+      if (!Object.prototype.hasOwnProperty.call(leavingIds, id)) return;
+      node.style.maxHeight = node.offsetHeight + "px";
+      node.style.marginBottom = global.getComputedStyle(node).marginBottom;
+      void node.offsetHeight;
+      node.classList.add("is-leaving");
+      void node.offsetHeight;
+      node.style.maxHeight = "0px";
+      node.style.marginBottom = "0px";
+    });
+  }
+
+  function getTodoConfettiPalette() {
+    var theme = "";
+    try {
+      theme = global
+        .getComputedStyle(els.twCard)
+        .getPropertyValue("--theme-color")
+        .trim();
+    } catch (error) {
+      theme = "";
+    }
+    if (!/^#[0-9a-f]{3,8}$/i.test(theme) && !/^rgba?\(/i.test(theme)) {
+      theme = "#006eca";
+    }
+    return [theme, "#ffd166", "#06d6a0", "#ef476f", "#4cc9f0", "#ffffff"];
+  }
+
+  function scheduleTodoConfetti() {
+    clearTodoConfettiDelay();
+    todo.confettiDelayTimer = setTimeout(function () {
+      todo.confettiDelayTimer = null;
+      if (!widgetConfig.todo.enabled || widgetConfig.todo.confetti === false) {
+        return;
+      }
+      launchTodoConfetti();
+    }, TODO_CONFETTI_DELAY_MS);
+  }
+
+  function launchTodoConfetti() {
+    if (!els.twConfetti || !els.twCard || prefersReducedMotion()) return;
+    stopTodoConfetti();
+    var canvas = els.twConfetti;
+    var ctx = canvas.getContext && canvas.getContext("2d");
+    if (!ctx) return;
+
+    canvas.classList.add("is-active");
+    var width = canvas.clientWidth;
+    var height = canvas.clientHeight;
+    if (!width || !height) {
+      canvas.classList.remove("is-active");
+      return;
+    }
+
+    var rect = canvas.getBoundingClientRect();
+    var cardRect = els.twCard.getBoundingClientRect();
+    var scaleX = rect.width > 0 ? rect.width / width : 1;
+    var scaleY = rect.height > 0 ? rect.height / height : 1;
+    var dpr = Math.min(2, Math.max(1, global.devicePixelRatio || 1));
+    canvas.width = Math.max(1, Math.round(width * scaleX * dpr));
+    canvas.height = Math.max(1, Math.round(height * scaleY * dpr));
+    ctx.setTransform(scaleX * dpr, 0, 0, scaleY * dpr, 0, 0);
+
+    var palette = getTodoConfettiPalette();
+    var cardLeft = (cardRect.left - rect.left) / scaleX;
+    var cardTop = (cardRect.top - rect.top) / scaleY;
+    var cardWidth = cardRect.width / scaleX;
+    var cardHeight = cardRect.height / scaleY;
+    var unit = Math.max(0.55, cardWidth / 420);
+    var edgeFade = 72 * unit;
+    var launchY = cardTop + cardHeight - 8 * unit;
+    var bursts = [
+      {
+        at: 0,
+        count: 26,
+        x: cardLeft + cardWidth * 0.12,
+        y: launchY,
+        vxMin: 30 * unit,
+        vxMax: 220 * unit,
+        vyMin: -520 * unit,
+        vyMax: -340 * unit,
+      },
+      {
+        at: 0,
+        count: 26,
+        x: cardLeft + cardWidth * 0.88,
+        y: launchY,
+        vxMin: -220 * unit,
+        vxMax: -30 * unit,
+        vyMin: -520 * unit,
+        vyMax: -340 * unit,
+      },
+      {
+        at: 150,
+        count: 22,
+        x: cardLeft + cardWidth * 0.5,
+        y: launchY + 4 * unit,
+        vxMin: -190 * unit,
+        vxMax: 190 * unit,
+        vyMin: -640 * unit,
+        vyMax: -420 * unit,
+      },
+    ];
+
+    var pieces = [];
+    var nextBurst = 0;
+    var startTime = 0;
+    var lastTime = 0;
+    var state = { raf: 0, canvas: canvas, ctx: ctx };
+    todo.confetti = state;
+
+    function edgeAlpha(x, y) {
+      var dx = Math.min(x, width - x);
+      var dy = Math.min(y, height - y);
+      var distance = Math.min(dx, dy);
+      var t = Math.max(0, Math.min(1, distance / edgeFade));
+      return t * t * (3 - 2 * t);
+    }
+
+    function spawnBurst(burst) {
+      for (var i = 0; i < burst.count; i++) {
+        var circle = Math.random() < 0.16;
+        var pieceWidth = (4 + Math.random() * 4) * unit;
+        var pieceHeight = circle
+          ? pieceWidth
+          : (8 + Math.random() * 8) * unit;
+        pieces.push({
+          x: burst.x + (Math.random() - 0.5) * 18 * unit,
+          y: burst.y + (Math.random() - 0.5) * 10 * unit,
+          vx: burst.vxMin + Math.random() * (burst.vxMax - burst.vxMin),
+          vy: burst.vyMin + Math.random() * (burst.vyMax - burst.vyMin),
+          w: pieceWidth,
+          h: pieceHeight,
+          circle: circle,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 10,
+          sway: (10 + Math.random() * 26) * unit,
+          phase: Math.random() * Math.PI * 2,
+          flipPhase: Math.random() * Math.PI * 2,
+          flipSpeed: 4 + Math.random() * 4,
+          life: 0,
+          ttl: 1.65 + Math.random() * 0.85,
+        });
+      }
+    }
+
+    function frame(now) {
+      if (todo.confetti !== state) return;
+      if (!startTime) {
+        startTime = now;
+        lastTime = now;
+      }
+      var elapsed = now - startTime;
+      var dt = Math.min(0.033, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      while (nextBurst < bursts.length && elapsed >= bursts[nextBurst].at) {
+        spawnBurst(bursts[nextBurst]);
+        nextBurst += 1;
+      }
+
+      ctx.clearRect(0, 0, width, height);
+      var gravity = 720 * unit;
+      for (var i = pieces.length - 1; i >= 0; i--) {
+        var p = pieces[i];
+        p.life += dt;
+        if (p.life >= p.ttl) {
+          pieces.splice(i, 1);
+          continue;
+        }
+        p.vy += gravity * dt;
+        p.vx *= 0.994;
+        p.x +=
+          (p.vx + Math.sin(p.phase + p.life * 5.2) * p.sway) * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        if (
+          p.x < -30 * unit ||
+          p.x > width + 30 * unit ||
+          p.y < -40 * unit ||
+          p.y > height + 30 * unit
+        ) {
+          pieces.splice(i, 1);
+          continue;
+        }
+        var remaining = p.ttl - p.life;
+        var lifeAlpha =
+          remaining < 0.42
+            ? Math.max(0, remaining / 0.42)
+            : Math.min(1, p.life / 0.06);
+        var alpha = lifeAlpha * edgeAlpha(p.x, p.y);
+        if (alpha <= 0.003) continue;
+        var flutter =
+          0.68 +
+          0.32 * Math.abs(Math.sin(p.flipPhase + p.life * p.flipSpeed));
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.scale(flutter, 1);
+        if (p.circle) {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.globalAlpha = alpha * 0.28;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * 0.3);
+        }
+        ctx.restore();
+      }
+
+      if (
+        (nextBurst < bursts.length || pieces.length > 0) &&
+        elapsed < TODO_CONFETTI_DURATION_MS
+      ) {
+        state.raf = global.requestAnimationFrame(frame);
+      } else {
+        stopTodoConfetti();
+      }
+    }
+
+    state.raf = global.requestAnimationFrame(frame);
+  }
+
+  function renderTodo(options) {
+    if (!els.todo) return;
+    var opts = options || {};
+    var reason = opts.reason || "config";
+    var config = widgetConfig.todo;
+    els.todo.hidden = !config.enabled;
+    applyWidgetPlacement(els.todo, config);
+    if (!config.enabled) {
+      clearTodoPageTimer();
+      clearTodoLayoutTimer();
+      clearTodoHideTimers();
+      clearTodoConfettiDelay();
+      stopTodoConfetti();
+      todo.hasSnapshot = false;
+      todo.previousDone = null;
+      todo.allDone = false;
+      return;
+    }
+
+    if (reason === "config") {
+      clearTodoLayoutTimer();
+      clearTodoHideTimers();
+      clearTodoConfettiDelay();
+    }
+    if (!config.confetti) {
+      clearTodoConfettiDelay();
+      stopTodoConfetti();
+    }
+
+    var previousTops = null;
+    if (reason === "layout") {
+      previousTops = {};
+      var oldNodes = els.twList.querySelectorAll(".tw-item[data-id]");
+      Array.prototype.forEach.call(oldNodes, function (node) {
+        previousTops[node.getAttribute("data-id")] = node.offsetTop;
+      });
+    }
+
+    var allItems = config.items.filter(function (item) {
+      return item && typeof item.text === "string" && item.text.trim();
+    });
+    var doneCount = allItems.filter(function (item) {
+      return item.done;
+    }).length;
+    var allDone = allItems.length > 0 && doneCount === allItems.length;
+
+    var newlyDone = {};
+    var newlyUndone = {};
+    if (reason === "config" && todo.hasSnapshot && todo.previousDone) {
+      allItems.forEach(function (item) {
+        if (
+          !Object.prototype.hasOwnProperty.call(todo.previousDone, item.id)
+        ) {
+          return;
+        }
+        var previousDone = todo.previousDone[item.id];
+        if (!previousDone && item.done) newlyDone[item.id] = true;
+        if (previousDone && !item.done) newlyUndone[item.id] = true;
+      });
+    }
+
+    var hasNewDone = Object.keys(newlyDone).length > 0;
+    var reducedMotion = prefersReducedMotion();
+    var canReorder =
+      config.completedToBottom !== false && config.showCompleted !== "hide";
+    var deferSort =
+      reason === "config" && hasNewDone && canReorder && !reducedMotion;
+    var hideTransition =
+      reason === "config" &&
+      config.showCompleted === "hide" &&
+      hasNewDone &&
+      !reducedMotion;
+    var shouldCelebrate =
+      reason === "config" &&
+      todo.hasSnapshot &&
+      !todo.allDone &&
+      allDone &&
+      config.confetti !== false &&
+      !reducedMotion;
+
+    var visibleItems = getTodoVisibleItems(
+      allItems,
+      config,
+      !deferSort && !hideTransition,
+      hideTransition ? newlyDone : null,
+    );
+    var maxVisible = config.maxVisible;
+    var pageCount = Math.max(1, Math.ceil(visibleItems.length / maxVisible));
+    if (todo.pageCount !== pageCount) {
+      todo.pageIndex = 0;
+      todo.pageCount = pageCount;
+    }
+    todo.pageIndex = Math.min(todo.pageIndex, pageCount - 1);
+
+    var titleText = String(config.title || "").trim();
+    var hasHeader = !!titleText || config.showProgress;
+    els.twHeader.hidden = !hasHeader;
+    els.twTitle.textContent = titleText;
+    els.twTitle.hidden = !titleText;
+    els.twProgress.hidden = !config.showProgress;
+    els.twProgress.textContent =
+      allItems.length > 0
+        ? doneCount + " / " + allItems.length + (allDone ? " · 全部完成" : "")
+        : "";
+    els.twProgress.classList.toggle("is-complete", allDone);
+    if (els.twCard) els.twCard.classList.toggle("is-all-done", allDone);
+
+    clearElement(els.twList);
+    var start = todo.pageIndex * maxVisible;
+    var pageItems = visibleItems.slice(start, start + maxVisible);
+
+    if (pageItems.length === 0) {
+      var empty = document.createElement("li");
+      empty.className = "tw-empty" + (allDone ? " is-complete" : "");
+      empty.textContent =
+        allItems.length > 0 ? "计划已全部完成" : "暂无计划";
+      els.twList.appendChild(empty);
+    } else {
+      pageItems.forEach(function (item) {
+        var isNewDone = newlyDone[item.id] === true;
+        var isNewUndone =
+          newlyUndone[item.id] === true && config.showCompleted !== "hide";
+        var li = document.createElement("li");
+        li.className =
+          "tw-item" +
+          (item.done ? " is-done" : "") +
+          (isNewDone ? " is-newly-done" : "") +
+          (isNewUndone ? " is-newly-undone" : "");
+        li.setAttribute("data-id", item.id);
+
+        var checkbox = document.createElement("span");
+        checkbox.className =
+          "w10-checkbox w10-checkbox--static" +
+          (item.done ? " w10-checkbox--checked" : "");
+        var box = document.createElement("span");
+        box.className = "w10-checkbox__box";
+        box.setAttribute("aria-hidden", "true");
+        checkbox.appendChild(box);
+
+        var text = document.createElement("span");
+        text.className = "tw-text";
+        text.textContent = item.text;
+        text.setAttribute("data-text", item.text);
+
+        li.appendChild(checkbox);
+        li.appendChild(text);
+        els.twList.appendChild(li);
+      });
+    }
+
+    // FLIP：置底排序时让已有条目平滑移动到新位置
+    if (previousTops) {
+      var newNodes = els.twList.querySelectorAll(".tw-item[data-id]");
+      Array.prototype.forEach.call(newNodes, function (node) {
+        var id = node.getAttribute("data-id");
+        if (!Object.prototype.hasOwnProperty.call(previousTops, id)) return;
+        var delta = previousTops[id] - node.offsetTop;
+        if (Math.abs(delta) < 0.5) return;
+        node.style.transition = "none";
+        node.style.transform = "translateY(" + delta + "px)";
+        void node.offsetHeight;
+        node.style.transition = "";
+        node.style.transform = "";
+      });
+    }
+
+    var nextSnapshot = {};
+    allItems.forEach(function (item) {
+      nextSnapshot[item.id] = item.done;
+    });
+    todo.previousDone = nextSnapshot;
+    todo.allDone = allDone;
+    todo.hasSnapshot = true;
+
+    els.twFooter.hidden = pageCount <= 1;
+    els.twPage.textContent =
+      pageCount > 1 ? todo.pageIndex + 1 + " / " + pageCount : "";
+
+    if (deferSort) {
+      todo.layoutTimer = setTimeout(function () {
+        todo.layoutTimer = null;
+        if (!widgetConfig.todo.enabled) return;
+        renderTodo({ reason: "layout" });
+      }, TODO_REORDER_DELAY_MS);
+    }
+
+    if (hideTransition) {
+      var hidingIds = newlyDone;
+      todo.hideTimer = setTimeout(function () {
+        todo.hideTimer = null;
+        if (!widgetConfig.todo.enabled) return;
+        markTodoLeaving(hidingIds);
+        todo.leaveTimer = setTimeout(function () {
+          todo.leaveTimer = null;
+          if (!widgetConfig.todo.enabled) return;
+          renderTodo({ reason: "settle" });
+        }, TODO_HIDE_EXIT_DURATION_MS + 30);
+      }, TODO_HIDE_EXIT_DELAY_MS);
+    }
+
+    if (shouldCelebrate) {
+      scheduleTodoConfetti();
+    }
+
+    clearTodoPageTimer();
+    if (pageCount > 1 && config.enabled) {
+      todo.pageTimer = setInterval(function () {
+        todo.pageIndex = (todo.pageIndex + 1) % todo.pageCount;
+        renderTodo({ reason: "page" });
+      }, config.pageDuration * 1000);
+    }
+  }
+
+  /* ---------------- Now Playing ---------------- */
+
+  function clearNowPlayingTimers() {
+    if (np.collapseTimer) {
+      clearTimeout(np.collapseTimer);
+      np.collapseTimer = null;
+    }
+    if (np.marqueeTimer) {
+      clearTimeout(np.marqueeTimer);
+      np.marqueeTimer = null;
+    }
+    if (np.pauseTimer) {
+      clearTimeout(np.pauseTimer);
+      np.pauseTimer = null;
+    }
+    if (np.flyoutRetreatTimer) {
+      clearTimeout(np.flyoutRetreatTimer);
+      np.flyoutRetreatTimer = null;
+    }
+  }
+
+  function clearPauseHideTimer() {
+    if (np.pauseTimer) {
+      clearTimeout(np.pauseTimer);
+      np.pauseTimer = null;
+    }
+  }
+
+  function clearFlyoutRetreatTimer() {
+    if (np.flyoutRetreatTimer) {
+      clearTimeout(np.flyoutRetreatTimer);
+      np.flyoutRetreatTimer = null;
+    }
+  }
+
+  function setPauseHidden(hidden) {
+    np.pauseHidden = !!hidden && np.config.mode !== "flyout";
+    if (els.npShell) {
+      els.npShell.classList.toggle("is-pause-hidden", np.pauseHidden);
+    }
+  }
+
+  function resetNowPlayingRuntime() {
+    clearNowPlayingTimers();
+    np.pauseStartedAt = 0;
+    np.flyoutPhase = "hidden";
+    np.pauseHidden = false;
+    if (els.npShell) {
+      els.npShell.classList.remove("is-flyout-open", "is-pause-hidden");
+    }
+  }
+
+  function clearDemoTimer() {
+    if (np.demoExpireTimer) {
+      clearTimeout(np.demoExpireTimer);
+      np.demoExpireTimer = null;
+    }
+  }
+
+  function settleArtwork(img, fallback, url) {
+    if (!img || !fallback) return;
+    var hasArtwork = typeof url === "string" && url.length > 0;
+    var token = (img._artworkRequestToken || 0) + 1;
+    img._artworkRequestToken = token;
+    img.onload = function () {
+      if (img._artworkRequestToken !== token) return;
+      img.hidden = false;
+      fallback.hidden = true;
+    };
+    img.onerror = function () {
+      if (img._artworkRequestToken !== token) return;
+      img.hidden = true;
+      fallback.hidden = false;
+    };
+    if (hasArtwork) {
+      img.hidden = true;
+      fallback.hidden = false;
+      img.src = url;
+    } else {
+      img.removeAttribute("src");
+      img.hidden = true;
+      fallback.hidden = false;
+    }
+  }
+
+  function setNowPlayingContent(state) {
+    var title = state.title || "未知曲目";
+    var artist = state.artist || "未知艺术家";
+    els.npTitle.textContent = title;
+    els.npArtist.textContent = artist;
+    settleArtwork(els.npArtworkImg, els.npArtworkFallback, state.artworkUrl);
+  }
+
+  function applyNowPlayingControls(config) {
+    var showControls = true;
+    if (config && typeof config.showControls === "boolean") {
+      showControls = config.showControls;
+    } else if (config && config.controls) {
+      showControls =
+        config.controls.prev !== false ||
+        config.controls.play !== false ||
+        config.controls.next !== false;
+    }
+    if (els.npControls) els.npControls.hidden = !showControls;
+    if (els.npShell) {
+      els.npShell.classList.toggle("is-controls-hidden", !showControls);
+    }
+  }
+
+  function stopMarquee() {
+    np.marqueeVersion += 1;
+    if (np.marqueeTimer) {
+      clearTimeout(np.marqueeTimer);
+      np.marqueeTimer = null;
+    }
+    np.marqueeMode = null;
+    if (!els.npTitleTrack) return;
+    els.npTitleTrack.classList.remove(
+      "is-scrolling",
+      "is-looping",
+      "is-returning",
+    );
+    els.npTitleTrack.removeAttribute("data-marquee-preset");
+    els.npTitleTrack.style.removeProperty("--np-marquee-distance");
+    els.npTitleTrack.style.removeProperty("--np-marquee-duration");
+    els.npTitleTrack.style.removeProperty("--np-marquee-return-duration");
+  }
+
+  function getScrollPreset() {
+    var name =
+      np.config && typeof np.config.scrollPreset === "string"
+        ? np.config.scrollPreset
+        : "calm";
+    if (!NP_SCROLL_PRESETS[name]) name = "calm";
+    return { name: name, config: NP_SCROLL_PRESETS[name] };
+  }
+
+  function getExpandedScrollPreset() {
+    var name =
+      np.config && typeof np.config.expandedScrollPreset === "string"
+        ? np.config.expandedScrollPreset
+        : "brisk";
+    if (!NP_EXPANDED_SCROLL_PRESETS[name]) name = "brisk";
+    return { name: name, config: NP_EXPANDED_SCROLL_PRESETS[name] };
+  }
+
+  function scheduleMarquee(mode, onMeasured, delayMs) {
+    stopMarquee();
+    var waitMs = typeof delayMs === "number" ? delayMs : 60;
+    var version = np.marqueeVersion;
+    var wantsExpanded = mode === "once";
+
+    if (np.expanded !== wantsExpanded) {
+      if (typeof onMeasured === "function") onMeasured(0);
+      return;
+    }
+    if (mode === "once" && np.config.mode === "strip") {
+      if (typeof onMeasured === "function") onMeasured(0);
+      return;
+    }
+    if (mode === "loop" && np.config.mode === "always") return;
+
+    // 等待形态切换过渡、布局与字体稳定后再测量
+    np.marqueeTimer = setTimeout(function () {
+      np.marqueeTimer = null;
+      if (version !== np.marqueeVersion) return;
+      if (els.np.hidden) return;
+      if (np.expanded !== wantsExpanded) {
+        if (typeof onMeasured === "function") onMeasured(0);
+        return;
+      }
+      if (mode === "once" && np.config.mode === "strip") {
+        if (typeof onMeasured === "function") onMeasured(0);
+        return;
+      }
+      if (mode === "loop" && np.config.mode === "always") return;
+
+      var viewportWidth = els.npTitleTrack.parentElement
+        ? els.npTitleTrack.parentElement.clientWidth
+        : 0;
+      var contentWidth = els.npTitle.scrollWidth;
+      var overflow = contentWidth - viewportWidth;
+      if (overflow <= 4) {
+        if (typeof onMeasured === "function") onMeasured(0);
+        return;
+      }
+
+      var distance = Math.ceil(overflow + 8);
+      var preset =
+        mode === "loop" ? getScrollPreset() : getExpandedScrollPreset();
+      var scrollTime =
+        mode === "once"
+          ? (distance / preset.config.speed) * 1000
+          : Math.max(
+              preset.config.minScroll,
+              (distance / preset.config.speed) * 1000,
+            );
+      var duration =
+        mode === "once"
+          ? Math.max(
+              preset.config.minDuration,
+              scrollTime / NP_EXPANDED_SCROLL_TRAVEL,
+            )
+          : Math.max(
+              preset.config.minDuration,
+              scrollTime / preset.config.travel,
+            );
+      els.npTitleTrack.style.setProperty(
+        "--np-marquee-distance",
+        distance + "px",
+      );
+      els.npTitleTrack.style.setProperty(
+        "--np-marquee-duration",
+        Math.round(duration) + "ms",
+      );
+      if (preset) {
+        els.npTitleTrack.setAttribute("data-marquee-preset", preset.name);
+      }
+      // 强制重排以重新触发滚动动画
+      void els.npTitleTrack.offsetWidth;
+      els.npTitleTrack.classList.add(
+        mode === "once" ? "is-scrolling" : "is-looping",
+      );
+      np.marqueeMode = mode;
+      if (mode === "once") {
+        np.lastMarqueeDuration = Math.round(duration);
+        if (typeof onMeasured === "function") {
+          onMeasured(np.lastMarqueeDuration);
+        }
+      }
+    }, waitMs);
+  }
+
+  function startMarquee(onMeasured, delayMs) {
+    scheduleMarquee("once", onMeasured, delayMs);
+  }
+
+  function startMiniMarquee(delayMs) {
+    if (np.expanded || np.config.mode === "always") return;
+    if (!els.np || els.np.hidden) return;
+    scheduleMarquee("loop", null, delayMs);
+  }
+
+  function scheduleMiniMarqueeAfterCollapse() {
+    if (np.marqueeTimer) {
+      clearTimeout(np.marqueeTimer);
+      np.marqueeTimer = null;
+    }
+    var version = np.marqueeVersion;
+    np.marqueeTimer = setTimeout(function () {
+      np.marqueeTimer = null;
+      if (version !== np.marqueeVersion) return;
+      if (
+        np.config.mode !== "popup" ||
+        np.expanded ||
+        !els.np ||
+        els.np.hidden
+      ) {
+        return;
+      }
+      returnTitleToStart();
+    }, NP_MORPH_DURATION_MS + 80);
+  }
+
+  function returnTitleToStart() {
+    var track = els.npTitleTrack;
+    if (!track || prefersReducedMotion()) {
+      startMiniMarquee(60);
+      return;
+    }
+    var isScrolling = track.classList.contains("is-scrolling");
+    var distance = parseFloat(
+      track.style.getPropertyValue("--np-marquee-distance"),
+    );
+    if (!isScrolling || !isFinite(distance) || distance <= 0) {
+      startMiniMarquee(60);
+      return;
+    }
+
+    var version = np.marqueeVersion;
+    track.classList.remove("is-scrolling");
+    track.style.setProperty(
+      "--np-marquee-return-duration",
+      NP_TITLE_RETURN_MS + "ms",
+    );
+    void track.offsetWidth;
+    track.classList.add("is-returning");
+    np.marqueeMode = "return";
+    np.marqueeTimer = setTimeout(function () {
+      np.marqueeTimer = null;
+      if (version !== np.marqueeVersion) return;
+      if (
+        np.config.mode !== "popup" ||
+        np.expanded ||
+        !els.np ||
+        els.np.hidden
+      ) {
+        return;
+      }
+      stopMarquee();
+      startMiniMarquee(60);
+    }, NP_TITLE_RETURN_MS + 50);
+  }
+
+  function updatePlaybackState(state) {
+    var playing = state && state.playbackStatus === "Playing";
+    els.npShell.classList.toggle("is-paused", !playing);
+  }
+
+  function applyExpanded(expanded, options) {
+    var opts = options || {};
+    var next = !!expanded;
+    var changed = np.expanded !== next;
+    np.expanded = next;
+    els.npShell.classList.toggle("is-expanded", np.expanded);
+    if (!np.expanded) {
+      if (changed && !opts.preserveMarquee) stopMarquee();
+      if (np.collapseTimer) {
+        clearTimeout(np.collapseTimer);
+        np.collapseTimer = null;
+      }
+    }
+  }
+
+  function triggerPauseHide() {
+    np.pauseTimer = null;
+    var state = np.lastState;
+    if (np.demoActive || !np.config.enabled || !np.config.pauseAutoHide) return;
+    if (!state || !state.available || state.playbackStatus === "Playing") {
+      return;
+    }
+    if (np.pauseHidden) return;
+    setPauseHidden(true);
+  }
+
+  function schedulePauseHide(restart) {
+    clearPauseHideTimer();
+    var autoHide =
+      np.config.mode !== "flyout" &&
+      np.config.pauseAutoHide &&
+      np.config.enabled &&
+      !np.demoActive;
+    var state = np.lastState;
+    var paused = !!(
+      state &&
+      state.available &&
+      state.playbackStatus !== "Playing"
+    );
+    if (!autoHide || !paused) {
+      np.pauseStartedAt = 0;
+      return;
+    }
+    if (np.pauseHidden) {
+      np.pauseStartedAt = 0;
+      return;
+    }
+
+    if (restart || !np.pauseStartedAt) {
+      np.pauseStartedAt = Date.now();
+    }
+    var delayMs = np.config.pauseHideDelay * 1000;
+    var remainingMs = delayMs - (Date.now() - np.pauseStartedAt);
+    if (remainingMs <= 0) {
+      triggerPauseHide();
+      return;
+    }
+    np.pauseTimer = setTimeout(triggerPauseHide, remainingMs);
+  }
+
+  function finishFlyoutRetreat() {
+    np.flyoutRetreatTimer = null;
+    if (np.flyoutPhase !== "closing" || np.config.mode !== "flyout") return;
+    np.flyoutPhase = "hidden";
+    applyExpanded(false);
+    renderNowPlayingVisibility();
+  }
+
+  function retreatFlyout() {
+    if (np.config.mode !== "flyout") return;
+    clearPauseHideTimer();
+    np.pauseStartedAt = 0;
+    if (np.collapseTimer) {
+      clearTimeout(np.collapseTimer);
+      np.collapseTimer = null;
+    }
+    if (np.flyoutPhase !== "open") return;
+    np.flyoutPhase = "closing";
+    els.npShell.classList.remove("is-flyout-open");
+    clearFlyoutRetreatTimer();
+    np.flyoutRetreatTimer = setTimeout(
+      finishFlyoutRetreat,
+      NP_FLYOUT_ANIMATION_MS + NP_FLYOUT_SETTLE_MS,
+    );
+  }
+
+  function flyoutAllowsPlaybackState(playing) {
+    var trigger = np.config.flyoutPlaybackTrigger;
+    if (trigger === "playing") return playing;
+    if (trigger === "paused") return !playing;
+    return true;
+  }
+
+  function showFlyoutForTrack() {
+    if (np.config.mode !== "flyout") return;
+    clearPauseHideTimer();
+    np.pauseStartedAt = 0;
+    var wasOpen = np.flyoutPhase === "open";
+    if (np.collapseTimer) {
+      clearTimeout(np.collapseTimer);
+      np.collapseTimer = null;
+    }
+    clearFlyoutRetreatTimer();
+    applyExpanded(true);
+    np.flyoutPhase = "open";
+    renderNowPlayingVisibility();
+    if (!wasOpen) {
+      els.npShell.classList.remove("is-flyout-open");
+      void els.np.offsetWidth;
+      els.npShell.classList.add("is-flyout-open");
+    }
+    var delay = wasOpen
+      ? 60
+      : NP_FLYOUT_ANIMATION_MS + NP_FLYOUT_SETTLE_MS;
+    startMarquee(function (marqueeDuration) {
+      if (np.flyoutPhase !== "open" || np.config.mode !== "flyout") return;
+      scheduleCollapse(marqueeDuration || 0);
+    }, delay);
+  }
+
+  function scheduleCollapse(extraDelay) {
+    if (np.collapseTimer) {
+      clearTimeout(np.collapseTimer);
+      np.collapseTimer = null;
+    }
+    if (np.config.mode !== "popup" && np.config.mode !== "flyout") return;
+    var dwellMs = np.config.popupDuration * 1000;
+    var requiredMs = dwellMs;
+    if (extraDelay) {
+      // 给标题留出完整滚动一遍 + 收尾停留的时间
+      requiredMs = Math.max(dwellMs, extraDelay + 900);
+    }
+    np.collapseTimer = setTimeout(function () {
+      np.collapseTimer = null;
+      if (np.config.mode === "flyout") {
+        retreatFlyout();
+        return;
+      }
+      if (np.config.mode !== "popup") return;
+      applyExpanded(false, { preserveMarquee: true });
+      scheduleMiniMarqueeAfterCollapse();
+    }, requiredMs);
+  }
+
+  function showPopupForTrack(alreadyExpanded) {
+    if (np.collapseTimer) {
+      clearTimeout(np.collapseTimer);
+      np.collapseTimer = null;
+    }
+    applyExpanded(true);
+    var delay = alreadyExpanded ? 60 : NP_MORPH_DURATION_MS + 80;
+    startMarquee(function (marqueeDuration) {
+      if (!np.expanded || np.config.mode !== "popup") return;
+      scheduleCollapse(marqueeDuration || 0);
+    }, delay);
+  }
+
+  function renderNowPlayingVisibility() {
+    if (!els.np) return;
+    var enabled = np.config.enabled || np.demoActive;
+    var state = np.lastState;
+    var active = enabled && state && state.available;
+    var mode = np.config.mode;
+
+    if (!active) {
+      els.np.hidden = true;
+      els.npShell.classList.remove(
+        "is-mode-popup",
+        "is-mode-flyout",
+        "is-mode-always",
+        "is-mode-strip",
+        "is-flyout-open",
+        "is-pause-hidden",
+      );
+      np.pauseHidden = false;
+      applyExpanded(false);
+      stopMarquee();
+      return;
+    }
+
+    els.npShell.classList.toggle("is-mode-popup", mode === "popup");
+    els.npShell.classList.toggle("is-mode-flyout", mode === "flyout");
+    els.npShell.classList.toggle("is-mode-always", mode === "always");
+    els.npShell.classList.toggle("is-mode-strip", mode === "strip");
+
+    if (mode === "flyout") {
+      setPauseHidden(false);
+      if (np.flyoutPhase !== "closing") {
+        els.np.dataset.flyoutDirection =
+          np.config.flyoutDirection === "horizontal"
+            ? "horizontal"
+            : "vertical";
+      }
+      var flyoutVisible = np.flyoutPhase !== "hidden";
+      els.np.hidden = !flyoutVisible;
+      if (!flyoutVisible) {
+        els.npShell.classList.remove("is-flyout-open");
+        if (np.expanded) applyExpanded(false);
+      }
+      updatePlaybackState(state);
+      return;
+    }
+
+    np.flyoutPhase = "hidden";
+    els.npShell.classList.remove("is-flyout-open");
+    els.np.hidden = false;
+    els.npShell.classList.toggle("is-pause-hidden", np.pauseHidden);
+    if (mode === "always") {
+      applyExpanded(true);
+    } else if (mode === "strip") {
+      applyExpanded(false);
+    }
+    updatePlaybackState(state);
+  }
+
+  function handleFlyoutState(
+    nextState,
+    isNewTrack,
+    wasActiveTrack,
+    wasPlaying,
+  ) {
+    var playing = nextState.playbackStatus === "Playing";
+    if (np.pauseHidden) setPauseHidden(false);
+    clearPauseHideTimer();
+    np.pauseStartedAt = 0;
+
+    if (np.demoActive) {
+      showFlyoutForTrack();
+      return;
+    }
+
+    if (!wasActiveTrack) {
+      renderNowPlayingVisibility();
+      return;
+    }
+
+    if (isNewTrack) {
+      if (flyoutAllowsPlaybackState(playing)) {
+        showFlyoutForTrack();
+      } else if (np.flyoutPhase === "open") {
+        retreatFlyout();
+      } else if (np.flyoutPhase === "hidden") {
+        renderNowPlayingVisibility();
+      }
+      return;
+    }
+
+    if (wasPlaying !== playing && flyoutAllowsPlaybackState(playing)) {
+      showFlyoutForTrack();
+    }
+  }
+
+  function applyNowPlayingState(nextState, options) {
+    var opts = options || {};
+    if (!els.np) return;
+    if (!nextState || !nextState.available) {
+      if (np.demoActive) return;
+      np.lastState = nextState || null;
+      np.activeTrackId = null;
+      np.activeArtworkUrl = null;
+      np.initialized = true;
+      resetNowPlayingRuntime();
+      stopMarquee();
+      renderNowPlayingVisibility();
+      return;
+    }
+
+    if (np.demoActive && !opts.demo) return;
+
+    var previousState = np.lastState;
+    var wasAvailable = !!(previousState && previousState.available);
+    var wasPlaying = !!(
+      wasAvailable && previousState.playbackStatus === "Playing"
+    );
+    var previousTrackId = np.activeTrackId;
+    var isNewTrack = nextState.trackId !== previousTrackId;
+    var wasInitialized = np.initialized;
+    var playing = nextState.playbackStatus === "Playing";
+    np.lastState = nextState;
+    np.initialized = true;
+
+    var artworkUrl = nextState.artworkUrl || null;
+    var artworkChanged = artworkUrl !== np.activeArtworkUrl;
+    if (isNewTrack) {
+      np.activeTrackId = nextState.trackId;
+      np.activeArtworkUrl = artworkUrl;
+      setNowPlayingContent(nextState);
+      stopMarquee();
+    } else if (artworkChanged) {
+      // 封面可能比曲目信息晚到，同一首歌内也要继续更新
+      np.activeArtworkUrl = artworkUrl;
+      settleArtwork(els.npArtworkImg, els.npArtworkFallback, artworkUrl);
+    }
+    var enabled = np.config.enabled || np.demoActive;
+    renderNowPlayingVisibility();
+    if (!enabled || !np.lastState || !np.lastState.available) return;
+
+    updatePlaybackState(nextState);
+
+    if (np.config.mode === "flyout") {
+      handleFlyoutState(
+        nextState,
+        isNewTrack,
+        wasInitialized && wasAvailable,
+        wasPlaying,
+      );
+      return;
+    }
+
+    if (!np.demoActive) {
+      if (playing) {
+        clearPauseHideTimer();
+        np.pauseStartedAt = 0;
+        if (np.pauseHidden) setPauseHidden(false);
+      } else if (!np.pauseHidden) {
+        schedulePauseHide(isNewTrack || wasPlaying || !np.pauseTimer);
+      } else {
+        clearPauseHideTimer();
+        np.pauseStartedAt = 0;
+      }
+    }
+    if (!isNewTrack) return;
+
+    if (np.pauseHidden) {
+      applyExpanded(np.config.mode === "always");
+      return;
+    }
+
+    if (np.config.mode === "always") {
+      applyExpanded(true);
+      if (opts.allowMarquee !== false) startMarquee();
+      return;
+    }
+
+    if (np.config.mode === "strip") {
+      applyExpanded(false);
+      if (opts.allowMarquee !== false) startMiniMarquee(60);
+      return;
+    }
+
+    // popup 模式：首次进入页面只显示收起条，之后换歌才弹出
+    if (opts.initial === true || !wasInitialized) {
+      applyExpanded(false);
+      if (opts.allowMarquee !== false) startMiniMarquee(60);
+      return;
+    }
+
+    showPopupForTrack(np.expanded);
+  }
+
+  function handleLiveNowPlaying(state) {
+    np.liveState = state;
+    if (np.demoActive) return;
+    applyNowPlayingState(state, { initial: !np.initialized });
+  }
+
+  function fetchNowPlayingState() {
+    if (!np.config.enabled) return;
+    fetch(getApiBase() + "/api/widgets/now-playing", { cache: "no-store" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (state) {
+        handleLiveNowPlaying(state);
+      })
+      .catch(function () {
+        // 离线时保留当前画面，等待下一次 SSE 重连或轮询
+      });
+  }
+
+  function startFallbackPolling() {
+    if (np.pollTimer) return;
+    np.pollTimer = setInterval(function () {
+      if (!np.config.enabled || np.streamConnected) return;
+      fetchNowPlayingState();
+    }, 2500);
+  }
+
+  function ensureNowPlayingUpdates() {
+    if (!np.config.enabled) return;
+    startFallbackPolling();
+    if (!np.streamConnected) fetchNowPlayingState();
+  }
+
+  function configureNowPlaying(previousConfig) {
+    var previous = previousConfig || np.config;
+    var modeChanged = previous.mode !== np.config.mode;
+    var enabledChanged = !!previous.enabled !== !!np.config.enabled;
+    var presentationReset = modeChanged || enabledChanged;
+
+    applyNowPlayingPlacement(els.np, np.config);
+    applyNowPlayingControls(np.config);
+
+    if (np.demoActive && presentationReset) {
+      clearDemoTimer();
+      np.demoActive = false;
+      np.lastState = np.liveState || null;
+    }
+
+    if (!np.config.enabled && !np.demoActive) {
+      resetNowPlayingRuntime();
+      stopMarquee();
+      applyExpanded(false);
+      np.activeTrackId = null;
+      np.activeArtworkUrl = null;
+      np.initialized = false;
+      renderNowPlayingVisibility();
+      return;
+    }
+
+    if (np.config.enabled) {
+      ensureNowPlayingUpdates();
+    }
+
+    if (presentationReset) {
+      var state = np.lastState;
+      var preservePauseHidden =
+        np.config.enabled &&
+        np.config.mode !== "flyout" &&
+        previous.mode !== "flyout" &&
+        np.pauseHidden &&
+        state &&
+        state.available &&
+        state.playbackStatus !== "Playing";
+      stopMarquee();
+      resetNowPlayingRuntime();
+      applyExpanded(false);
+      np.activeTrackId = null;
+      np.initialized = false;
+      np.pauseHidden = preservePauseHidden;
+      if (np.config.enabled && state) {
+        applyNowPlayingState(state, { initial: true });
+      } else {
+        renderNowPlayingVisibility();
+      }
+      return;
+    }
+
+    if (np.config.mode !== "flyout") {
+      if (!np.config.pauseAutoHide) {
+        clearPauseHideTimer();
+        np.pauseStartedAt = 0;
+        if (np.pauseHidden) setPauseHidden(false);
+      } else if (!np.pauseHidden) {
+        var currentState = np.lastState;
+        if (
+          currentState &&
+          currentState.available &&
+          currentState.playbackStatus !== "Playing" &&
+          !np.demoActive
+        ) {
+          schedulePauseHide(false);
+        } else {
+          clearPauseHideTimer();
+          np.pauseStartedAt = 0;
+        }
+      }
+    }
+    renderNowPlayingVisibility();
+  }
+
+  function buildDemoArtwork(seed) {
+    var theme = "#006eca";
+    try {
+      theme =
+        getComputedStyle(document.documentElement)
+          .getPropertyValue("--theme-color")
+          .trim() || theme;
+    } catch (error) {
+      // ignore
+    }
+    var offset = (seed * 37) % 120;
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">' +
+      '<rect width="400" height="400" fill="#141414"/>' +
+      '<rect x="18" y="18" width="364" height="364" fill="' +
+      theme +
+      '"/>' +
+      '<rect x="' +
+      (50 + offset) +
+      '" y="50" width="180" height="180" fill="#ffffff" opacity="0.92"/>' +
+      '<rect x="' +
+      (170 - offset / 2) +
+      '" y="180" width="180" height="140" fill="#101010" opacity="0.72"/>' +
+      '<rect x="48" y="318" width="210" height="10" fill="#ffffff" opacity="0.9"/>' +
+      '<rect x="48" y="340" width="140" height="6" fill="#ffffff" opacity="0.55"/>' +
+      "</svg>";
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  function handleDemoTrack() {
+    if (!isPreview || !els.np) return;
+    np.demoCounter += 1;
+    np.demoActive = true;
+    clearDemoTimer();
+    stopMarquee();
+    resetNowPlayingRuntime();
+    applyExpanded(false);
+    np.activeTrackId = null;
+    np.activeArtworkUrl = null;
+    var state = {
+      available: true,
+      supported: true,
+      trackId: "demo-" + Date.now() + "-" + np.demoCounter,
+      title: "这是一个用于预览滚动效果的特别长的歌曲标题 Demo Track",
+      artist: "演示歌手 · Windows 10 Now Playing",
+      album: "Demo Album",
+      playbackStatus: "Playing",
+      artworkUrl: buildDemoArtwork(np.demoCounter),
+    };
+    np.lastState = state;
+    np.initialized = true;
+    applyNowPlayingState(state, { demo: true, initial: false });
+    var stayMs =
+      (np.config.mode === "popup" || np.config.mode === "flyout"
+        ? np.config.popupDuration + 5
+        : 9) * 1000;
+    np.demoExpireTimer = setTimeout(function () {
+      np.demoExpireTimer = null;
+      np.demoActive = false;
+      stopMarquee();
+      resetNowPlayingRuntime();
+      applyExpanded(false);
+      np.activeTrackId = null;
+      np.activeArtworkUrl = null;
+      np.initialized = false;
+      if (np.config.enabled) {
+        ensureNowPlayingUpdates();
+        if (np.liveState) {
+          np.lastState = np.liveState;
+          applyNowPlayingState(np.liveState, { initial: true });
+        } else {
+          np.lastState = null;
+          renderNowPlayingVisibility();
+        }
+      } else {
+        np.lastState = null;
+        renderNowPlayingVisibility();
+      }
+    }, stayMs);
+  }
+
+  /* ---------------- 配置入口 ---------------- */
+
+  function setConfig(widgets) {
+    ensureDom();
+    if (!els.layer) return;
+    initialized = true;
+    var previousNpSignature = nowPlayingSignature;
+    var previousTodoSignature = todoSignature;
+    var previousNpConfig = np.config;
+
+    widgetConfig = utils.normalizeWidgets(widgets);
+    todoSignature = JSON.stringify(widgetConfig.todo);
+    nowPlayingSignature = JSON.stringify(widgetConfig.nowPlaying);
+    np.config = widgetConfig.nowPlaying;
+
+    if (todoSignature !== previousTodoSignature) {
+      todo.pageIndex = 0;
+      todo.pageCount = 1;
+      renderTodo({ reason: "config" });
+    }
+
+    var nowPlayingChanged = nowPlayingSignature !== previousNpSignature;
+    if (nowPlayingChanged) {
+      configureNowPlaying(previousNpConfig);
+    } else {
+      applyNowPlayingPlacement(els.np, np.config);
+      renderNowPlayingVisibility();
+      if (np.config.enabled) {
+        ensureNowPlayingUpdates();
+      }
+    }
+  }
+
+  function init() {
+    isPreview = /[?&]preview=1(?:&|$)/.test(global.location.search || "");
+    global.addEventListener("pagehide", function () {
+      clearTodoPageTimer();
+      clearTodoLayoutTimer();
+      clearTodoHideTimers();
+      clearTodoConfettiDelay();
+      stopTodoConfetti();
+    });
+    global.addEventListener("message", function (event) {
+      if (event.origin !== global.location.origin) return;
+      var data = event.data;
+      if (!data || typeof data !== "object") return;
+      if (data.type === "obs-widget-demo-track") {
+        handleDemoTrack();
+      }
+    });
+  }
+
+  var api = {
+    init: init,
+    setConfig: setConfig,
+    handleNowPlayingState: function (state) {
+      handleLiveNowPlaying(state);
+    },
+    setEventStreamConnected: function (connected) {
+      var wasConnected = np.streamConnected;
+      np.streamConnected = !!connected;
+      if (wasConnected && !np.streamConnected && np.config.enabled) {
+        fetchNowPlayingState();
+      }
+    },
+  };
+
+  global.SceneWidgets = api;
+  init();
+})(typeof window !== "undefined" ? window : globalThis);

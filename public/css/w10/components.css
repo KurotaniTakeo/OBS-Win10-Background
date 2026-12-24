@@ -8,6 +8,7 @@
      packages/core/src/styles/animations.scss
      packages/core/src/components/W10Button/W10Button.vue
      packages/core/src/components/W10Input/W10Input.vue
+     packages/core/src/components/W10Slider/W10Slider.vue
      packages/core/src/components/W10NumberInput/W10NumberInput.vue
      packages/core/src/components/W10Select/W10Select.vue
      packages/core/src/components/W10Switch/W10Switch.vue
@@ -418,6 +419,204 @@
 }
 
 /* ==========================================================================
+   W10Slider
+   ========================================================================== */
+.w10-slider {
+  --w10-slider-thumb-width: 8px;
+  --w10-slider-thumb-height: 24px;
+  --w10-slider-track-height: 3px;
+
+  display: block;
+  width: 100%;
+  color: var(--w10-color-text-primary);
+  font-family: var(--w10-font-family);
+}
+
+.w10-slider [hidden] {
+  display: none !important;
+}
+
+.w10-slider__row {
+  display: flex;
+  align-items: center;
+  gap: var(--w10-space-3);
+}
+
+.w10-slider__body {
+  position: relative;
+  flex: 1 1 auto;
+  height: var(--w10-slider-thumb-height);
+  cursor: default;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.w10-slider__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  appearance: none;
+  white-space: nowrap;
+}
+
+.w10-slider__track {
+  position: absolute;
+  top: calc((var(--w10-slider-thumb-height) - var(--w10-slider-track-height)) / 2);
+  right: 0;
+  left: 0;
+  height: var(--w10-slider-track-height);
+  background-color: var(--w10-color-slider-track);
+}
+
+.w10-slider__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  background-color: var(--w10-color-slider-fill);
+  transform: scaleX(var(--w10-slider-ratio, 0));
+  transform-origin: left center;
+}
+
+.w10-slider__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--w10-slider-thumb-width);
+  height: var(--w10-slider-thumb-height);
+  margin-left: calc(var(--w10-slider-thumb-width) / -2);
+  border: var(--w10-stroke-width-thin) solid transparent;
+  border-radius: calc(var(--w10-slider-thumb-width) / 2);
+  background-color: var(--w10-color-slider-thumb);
+  transform: translate3d(var(--w10-slider-position, 0px), 0, 0);
+}
+
+.w10-slider__value {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  width: 72px;
+  min-height: 32px;
+  color: var(--w10-color-text-primary);
+  font-size: 24px;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.w10-slider__value-button,
+.w10-slider__editor-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 58px;
+  height: 32px;
+  padding: 0 var(--w10-space-1);
+  border: var(--w10-stroke-width-thin) solid transparent;
+  border-radius: var(--w10-radius-none);
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.w10-slider__value-button {
+  cursor: text;
+}
+
+.w10-slider__value-button:hover:not(:disabled) {
+  background-color: var(--w10-color-control-fill-hover);
+  color: var(--w10-color-text-primary);
+}
+
+.w10-slider__value-button:focus-visible {
+  outline: var(--w10-stroke-width) solid var(--w10-color-focus);
+  outline-offset: -2px;
+}
+
+.w10-slider__value-button:disabled {
+  color: var(--w10-color-text-disabled);
+}
+
+.w10-slider__value-suffix {
+  align-self: flex-end;
+  margin-bottom: 5px;
+  color: var(--w10-color-text-secondary);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.w10-slider__editor-wrap {
+  border-width: var(--w10-stroke-width);
+  border-color: var(--w10-color-accent);
+  background-color: var(--w10-color-input-bg-focus);
+  color: var(--w10-color-input-text-focus);
+}
+
+.w10-slider__editor {
+  width: 3ch;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 24px;
+  line-height: 32px;
+  text-align: right;
+  outline: none;
+}
+
+.w10-slider:hover:not(.w10-slider--disabled) .w10-slider__thumb {
+  border-color: var(--w10-color-slider-thumb-border);
+  background-color: var(--w10-color-slider-thumb-hover);
+}
+
+.w10-slider--dragging .w10-slider__thumb,
+.w10-slider:hover.w10-slider--dragging .w10-slider__thumb {
+  border-color: transparent;
+  background-color: var(--w10-color-slider-thumb-pressed);
+}
+
+.w10-slider:not(.w10-slider--pointer-focus)
+  .w10-slider__body:has(.w10-slider__input:focus-visible) {
+  outline: var(--w10-stroke-width) solid var(--w10-color-focus);
+  outline-offset: 2px;
+}
+
+.w10-slider--disabled .w10-slider__track {
+  background-color: var(--w10-color-slider-track-disabled);
+}
+
+.w10-slider--disabled .w10-slider__fill {
+  background-color: var(--w10-color-slider-fill-disabled);
+}
+
+.w10-slider--disabled .w10-slider__thumb {
+  background-color: var(--w10-color-slider-thumb-disabled);
+}
+
+.w10-slider--motion .w10-slider__fill,
+.w10-slider--motion .w10-slider__thumb {
+  transition:
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    border-color var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+.w10-slider--dragging .w10-slider__fill,
+.w10-slider--dragging .w10-slider__thumb {
+  will-change: transform;
+}
+
+/* ==========================================================================
    W10NumberInput
    ========================================================================== */
 .w10-number-input {
@@ -576,6 +775,21 @@
 /* ==========================================================================
    W10Select
    ========================================================================== */
+.w10-select-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .w10-select {
   --w10-select-arrow-width: 24px;
 
@@ -1411,4 +1625,138 @@
 .w10-tooltip-fade-enter-from,
 .w10-tooltip-fade-leave-to {
   opacity: 0;
+}
+
+/* ==========================================================================
+   W10Checkbox（参考 Windows10-UI W10Checkbox.vue）
+   复选框：20px 方角、2px 边框、选中填充强调色、150ms 状态过渡。
+   ========================================================================== */
+.w10-checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--w10-space-2, 8px);
+  color: var(--w10-color-text-primary);
+  font-family: var(--w10-font-family);
+  font-size: var(--w10-font-size-body);
+  line-height: var(--w10-line-height-body);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.w10-checkbox__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.w10-checkbox__box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: var(--w10-stroke-width-control, 2px) solid
+    var(--w10-color-selection-border-rest);
+  border-radius: var(--w10-radius-none, 0);
+  background-color: transparent;
+  color: transparent;
+}
+
+.w10-checkbox__box::before {
+  content: "\E73E";
+  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-size: 12px;
+  line-height: 1;
+  color: transparent;
+  transform: translateY(0.5px);
+}
+
+.w10-checkbox--indeterminate .w10-checkbox__box::before {
+  content: "\E738";
+  font-size: 10px;
+}
+
+.w10-checkbox:not(.w10-checkbox--static):hover
+  .w10-checkbox__box {
+  border-color: var(--w10-color-selection-border-hover);
+}
+
+.w10-checkbox:not(.w10-checkbox--static):active
+  .w10-checkbox__box {
+  border-color: var(--w10-color-control-pressed);
+  background-color: var(--w10-color-control-pressed);
+}
+
+.w10-checkbox--checked .w10-checkbox__box,
+.w10-checkbox--indeterminate .w10-checkbox__box {
+  border-color: var(--w10-color-selection-bg-checked);
+  background-color: var(--w10-color-selection-bg-checked);
+  color: var(--w10-color-selection-glyph);
+}
+
+.w10-checkbox--checked .w10-checkbox__box::before,
+.w10-checkbox--indeterminate .w10-checkbox__box::before {
+  color: var(--w10-color-selection-glyph);
+}
+
+.w10-checkbox--checked:not(.w10-checkbox--static):hover
+  .w10-checkbox__box,
+.w10-checkbox--indeterminate:not(.w10-checkbox--static):hover
+  .w10-checkbox__box {
+  border-color: var(--w10-color-selection-bg-checked-hover);
+  background-color: var(--w10-color-selection-bg-checked-hover);
+}
+
+.w10-checkbox--checked:not(.w10-checkbox--static):active
+  .w10-checkbox__box,
+.w10-checkbox--indeterminate:not(.w10-checkbox--static):active
+  .w10-checkbox__box {
+  border-color: var(--w10-color-control-pressed);
+  background-color: var(--w10-color-control-pressed);
+}
+
+.w10-checkbox__input:focus-visible + .w10-checkbox__box {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus);
+  outline-offset: 1px;
+}
+
+.w10-checkbox--motion .w10-checkbox__box,
+.w10-checkbox--motion .w10-checkbox__box::before {
+  transition:
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    border-color var(--w10-motion-duration-fast) var(--w10-ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease);
+}
+
+.w10-checkbox--disabled,
+.w10-checkbox--static {
+  cursor: default;
+}
+
+.w10-checkbox--disabled {
+  color: var(--w10-color-text-disabled);
+}
+
+.w10-checkbox--disabled .w10-checkbox__box {
+  border-color: var(--w10-color-selection-border-disabled);
+  background-color: transparent;
+  color: transparent;
+}
+
+.w10-checkbox--disabled.w10-checkbox--checked .w10-checkbox__box,
+.w10-checkbox--disabled.w10-checkbox--indeterminate .w10-checkbox__box {
+  border-color: var(--w10-color-selection-bg-checked-disabled);
+  background-color: var(--w10-color-selection-bg-checked-disabled);
 }

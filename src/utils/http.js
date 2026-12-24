@@ -5,6 +5,9 @@
 
 const https = require("https");
 const fs = require("fs");
+const { createLogger } = require("./logger");
+
+const log = createLogger("http");
 
 const MAX_JSON_BYTES = 1024 * 1024;
 const MAX_DOWNLOAD_BYTES = 100 * 1024 * 1024;
@@ -125,8 +128,8 @@ function downloadFile(url, destPath, redirects = 0) {
       headers["Accept"] = "application/octet-stream";
     }
 
-    console.log(
-      `📥 下载 ${target.split("/").pop()} (headers: ${JSON.stringify(headers)})`,
+    log.debug(
+      `下载 ${target.split("/").pop()} (headers: ${JSON.stringify(headers)})`,
     );
 
     let settled = false;
@@ -155,7 +158,7 @@ function downloadFile(url, destPath, redirects = 0) {
           return;
         }
         const nextUrl = new URL(res.headers.location, target).toString();
-        console.log(`↪️ 重定向到: ${nextUrl}`);
+        log.debug(`重定向到: ${nextUrl}`);
         settled = true;
         downloadFile(nextUrl, destPath, redirects + 1)
           .then(resolve)

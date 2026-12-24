@@ -1,20 +1,41 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-w10-theme="dark">
+<html lang="zh-CN" data-w10-theme="dark" class="config-pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>配置 - OBS Windows 10 Background</title>
-    <link rel="stylesheet" href="css/w10/tokens.css">
-    <link rel="stylesheet" href="css/w10/components.css">
-    <link rel="stylesheet" href="css/w10/bridge.css">
-    <link rel="stylesheet" href="css/config.css">
+    <style>
+        html.config-pending,
+        html.config-pending body {
+            background-color: #111111;
+        }
+        html.config-pending body {
+            visibility: hidden;
+        }
+    </style>
+    <link rel="stylesheet" href="/css/w10/tokens.css">
+    <link rel="stylesheet" href="/css/w10/components.css">
+    <link rel="stylesheet" href="/css/w10/bridge.css">
+    <link rel="stylesheet" href="/css/config.css">
     <script>
-        // 首帧前恢复右侧栏折叠状态，避免加载时闪烁或误播动画
+        // 首帧前恢复右侧栏折叠、宽度与左侧导航固定状态，避免加载时闪烁或误播动画
         try {
             if (window.localStorage.getItem("obs.config.asideHidden") === "1") {
                 document.documentElement.classList.add("aside-init-hidden");
             }
+            const storedAsideWidth = Number(window.localStorage.getItem("obs.config.asideWidth"));
+            if (Number.isFinite(storedAsideWidth) && storedAsideWidth > 0) {
+                const clampedAsideWidth = Math.min(960, Math.max(320, storedAsideWidth));
+                document.documentElement.style.setProperty("--aside-width", clampedAsideWidth + "px");
+            }
+            if (window.localStorage.getItem("obs.config.navPinned") === "1") {
+                document.documentElement.classList.add("nav-init-pinned");
+            }
         } catch (error) {}
+        // 初始化异常或接口长时间无响应时，保底放行页面显示默认配置
+        window.__configRevealTimer = window.setTimeout(function () {
+            document.documentElement.classList.remove("config-pending");
+        }, 6000);
     </script>
     <style>
         @font-face {
@@ -58,22 +79,33 @@
                 <span class="nav-icon nav-toggle-icon" aria-hidden="true">&#xE76C;</span>
                 <span class="nav-text">展开导航栏</span>
             </button>
-            <button type="button" class="config-nav-item active" data-page="page-appearance" aria-label="全局外观">
+            <a class="config-nav-item active" href="/config/appearance" data-route="appearance" data-page="page-appearance" aria-label="全局外观">
                 <span class="nav-icon" aria-hidden="true">&#xE2B1;</span>
                 <span class="nav-text">全局外观</span>
-            </button>
-            <button type="button" class="config-nav-item" data-page="page-sidebar" aria-label="侧栏设置">
+            </a>
+            <a class="config-nav-item" href="/config/sidebar" data-route="sidebar" data-page="page-sidebar" aria-label="侧栏设置">
                 <span class="nav-icon" aria-hidden="true">&#xEA49;</span>
                 <span class="nav-text">侧栏设置</span>
-            </button>
-            <button type="button" class="config-nav-item" data-page="page-titlebar" aria-label="标题栏设置">
+            </a>
+            <a class="config-nav-item" href="/config/titlebar" data-route="titlebar" data-page="page-titlebar" aria-label="标题栏设置">
                 <span class="nav-icon" aria-hidden="true">&#xE737;</span>
                 <span class="nav-text">标题栏设置</span>
-            </button>
-            <button type="button" class="config-nav-item" data-page="page-about" aria-label="关于">
+            </a>
+            <div class="config-nav-section">
+                <span class="nav-section-text">小组件</span>
+            </div>
+            <a class="config-nav-item" href="/config/widgets/todo" data-route="widget-todo" data-page="page-widget-todo" aria-label="Todolist 计划清单">
+                <span class="nav-icon" aria-hidden="true">&#xE73A;</span>
+                <span class="nav-text">Todolist</span>
+            </a>
+            <a class="config-nav-item" href="/config/widgets/now-playing" data-route="widget-now-playing" data-page="page-widget-now-playing" aria-label="Now Playing 正在播放">
+                <span class="nav-icon" aria-hidden="true">&#xE8D6;</span>
+                <span class="nav-text">Now Playing</span>
+            </a>
+            <a class="config-nav-item" href="/config/about" data-route="about" data-page="page-about" aria-label="关于">
                 <span class="nav-icon" aria-hidden="true">&#xE946;</span>
                 <span class="nav-text">关于</span>
-            </button>
+            </a>
         </nav>
 
         <!-- 右侧内容区 -->
@@ -129,12 +161,12 @@
                     </div>
 
                     <div class="config-section">
-                        <label class="config-label">
+                        <div class="config-label config-label--toggle">
                             <div class="config-toggle">
                                 <span>显示底部装饰条</span>
-                                <button class="toggle-switch active" type="button" id="toggle-footer-bar" aria-pressed="true" aria-label="显示底部装饰条"></button>
+                                <button class="toggle-switch" type="button" id="toggle-footer-bar" aria-pressed="false" aria-label="显示底部装饰条"></button>
                             </div>
-                        </label>
+                        </div>
                         <div class="config-hint">关闭后隐藏场景页底部的主题色渐变装饰条。</div>
                     </div>
                 </div>
@@ -155,22 +187,22 @@
                     </div>
 
                     <div class="config-section">
-                        <label class="config-label">
+                        <div class="config-label config-label--toggle">
                             <div class="config-toggle">
                                 <span>显示侧栏光晕</span>
                                 <button class="toggle-switch active" type="button" id="toggle-sidebar-glow" aria-pressed="true" aria-label="显示侧栏光晕"></button>
                             </div>
-                        </label>
+                        </div>
                         <div class="config-hint">关闭后侧栏仅保留纯色背景与细噪点，不显示主题色环境光。</div>
                     </div>
 
                     <div class="config-section">
-                        <label class="config-label">
+                        <div class="config-label config-label--toggle">
                             <div class="config-toggle">
                                 <span>顶部 Logo 图标</span>
                                 <button class="toggle-switch active" type="button" id="toggle-logo-icon" aria-pressed="true" aria-label="显示顶部 Logo 图标"></button>
                             </div>
-                        </label>
+                        </div>
                         <div class="collapsible-content" id="logo-icon-details">
                             <div class="collapsible-content-inner">
                                 <div id="logo-icon-picker"></div>
@@ -179,12 +211,12 @@
                     </div>
 
                     <div class="config-section">
-                        <label class="config-label">
+                        <div class="config-label config-label--toggle">
                             <div class="config-toggle">
                                 <span>导航栏图标</span>
                                 <button class="toggle-switch active" type="button" id="toggle-nav-icons" aria-pressed="true" aria-label="显示导航栏图标"></button>
                             </div>
-                        </label>
+                        </div>
                         <div class="collapsible-content" id="nav-icons-details">
                             <div class="collapsible-content-inner">
                                 <div id="nav-icons-arranger"></div>
@@ -194,12 +226,12 @@
                     </div>
 
                     <div class="config-section">
-                        <label class="config-label">
+                        <div class="config-label config-label--toggle">
                             <div class="config-toggle">
                                 <span>底部图标</span>
                                 <button class="toggle-switch active" type="button" id="toggle-bottom-icon" aria-pressed="true" aria-label="显示底部图标"></button>
                             </div>
-                        </label>
+                        </div>
                         <div class="collapsible-content" id="bottom-icon-details">
                             <div class="collapsible-content-inner">
                                 <div id="bottom-icon-picker"></div>
@@ -215,12 +247,12 @@
 
                 <div class="config-section-group">
                     <div class="config-section">
-                        <label class="config-label">
+                        <div class="config-label config-label--toggle">
                             <div class="config-toggle">
                                 <span>显示标题栏</span>
                                 <button class="toggle-switch active" type="button" id="toggle-titlebar" aria-pressed="true" aria-label="显示标题栏"></button>
                             </div>
-                        </label>
+                        </div>
                     </div>
 
                     <div class="collapsible-content" id="titlebar-details">
@@ -231,12 +263,12 @@
                             </div>
 
                             <div class="config-section">
-                                <label class="config-label">
+                                <div class="config-label config-label--toggle">
                                     <div class="config-toggle">
                                         <span>启用单独字体设置</span>
                                         <button class="toggle-switch" type="button" id="toggle-titlebar-font" aria-pressed="false" aria-label="启用单独字体设置"></button>
                                     </div>
-                                </label>
+                                </div>
                             </div>
 
                             <div class="collapsible-content" id="titlebar-font-details">
@@ -275,6 +307,289 @@
                                 <div class="config-hint">点击右侧开关显示或隐藏按钮，顺序固定；点击“最大化 / 还原”卡片可切换当前状态。</div>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== 小组件：Todolist ========== -->
+            <div class="config-page" id="page-widget-todo">
+                <h2 class="config-page-title">Todolist 计划清单</h2>
+
+                <div class="config-section-group">
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>启用 Todolist</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-todo" aria-pressed="false" aria-label="启用 Todolist"></button>
+                            </div>
+                        </div>
+                        <div class="config-hint">在场景页显示手动维护的计划清单。</div>
+                    </div>
+                </div>
+
+                <div class="config-section-group">
+                    <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE70F;</span><span>内容</span></div>
+
+                    <div class="config-section">
+                        <div class="config-label">清单标题</div>
+                        <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-title" maxlength="60" placeholder="例如：今日计划" autocomplete="off" aria-label="清单标题">
+                        <div class="config-hint">留空则不显示标题。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="widget-items-heading">
+                            <div class="config-label">计划条目</div>
+                            <div class="widget-items-actions">
+                                <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-todo-clear" disabled><span class="btn-icon">&#xE74D;</span><span>清除条目</span></button>
+                                <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-todo-add"><span class="btn-icon">&#xE710;</span><span>添加条目</span></button>
+                            </div>
+                        </div>
+                        <div class="widget-todo-items" id="widget-todo-items"></div>
+                        <div class="config-hint">拖动左侧手柄调整顺序；场景页仅展示。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">已完成条目</div>
+                        <select class="config-input" id="widget-todo-show-completed" aria-label="已完成条目">
+                            <option value="keep">保留并划线</option>
+                            <option value="hide">隐藏</option>
+                        </select>
+                        <div class="config-hint">“隐藏”会淡出并收起行高。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>显示完成进度</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-todo-progress" aria-pressed="true" aria-label="显示完成进度"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>已完成条目置底</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-todo-bottom" aria-pressed="true" aria-label="已完成条目置底"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="config-section">
+                        <label class="w10-checkbox w10-checkbox--motion" id="label-widget-todo-confetti">
+                            <input type="checkbox" class="w10-checkbox__input" id="checkbox-widget-todo-confetti" checked>
+                            <span class="w10-checkbox__box" aria-hidden="true"></span>
+                            <span>全部完成时播放彩带</span>
+                        </label>
+                        <div class="config-hint">全部完成时播放一次彩带。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">每页显示条数</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-max-visible" min="1" max="10" step="1" value="6" aria-label="每页显示条数">
+                        <div class="config-hint">超出后自动分页显示。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">自动翻页间隔（秒）</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-page-duration" min="3" max="60" step="1" value="8" aria-label="自动翻页间隔（秒）">
+                    </div>
+                </div>
+
+                <div class="config-section-group">
+                    <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE7B3;</span><span>外观与位置</span></div>
+
+                    <div class="config-section">
+                        <div class="config-label">背景不透明度</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-opacity" min="0" max="100" step="1" value="100" aria-label="背景不透明度（%）" data-w10-slider data-w10-slider-suffix="%">
+                        <div class="config-hint">仅影响卡片背景，文字和图标保持不透明。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">对齐位置</div>
+                        <select class="config-input" id="widget-todo-anchor" aria-label="对齐位置">
+                            <option value="top-left">左上角</option>
+                            <option value="top-right">右上角</option>
+                            <option value="bottom-left">左下角</option>
+                            <option value="bottom-right">右下角</option>
+                        </select>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">缩放</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-scale" min="0.5" max="2" step="0.05" value="1" aria-label="缩放">
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">水平边距（1080p 像素）</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-margin-x" min="0" max="240" step="1" value="20" aria-label="水平边距（1080p 像素）">
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">垂直边距（1080p 像素）</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-margin-y" min="0" max="240" step="1" value="20" aria-label="垂直边距（1080p 像素）">
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== 小组件：Now Playing ========== -->
+            <div class="config-page" id="page-widget-now-playing">
+                <h2 class="config-page-title">Now Playing 正在播放</h2>
+
+                <div class="config-section-group">
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>启用 Now Playing</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-now-playing" aria-pressed="false" aria-label="启用 Now Playing"></button>
+                            </div>
+                        </div>
+                        <div class="config-hint" id="widget-np-platform-hint">读取本机正在播放的歌曲信息。</div>
+                        <div class="np-runtime" id="widget-np-runtime" hidden>
+                            <div class="np-runtime-status">
+                                <span class="np-runtime-icon" id="widget-np-runtime-icon" aria-hidden="true">&#xE946;</span>
+                                <div class="np-runtime-content">
+                                    <div class="np-runtime-text" id="widget-np-runtime-text"></div>
+                                    <div class="np-runtime-detail" id="widget-np-runtime-detail" hidden></div>
+                                </div>
+                                <button type="button" class="about-btn w10-button w10-button--standard w10-button--medium w10-button--motion np-runtime-retry" id="btn-widget-np-recheck" hidden>重新检测</button>
+                            </div>
+                            <div class="np-runtime-guide" id="widget-np-runtime-guide" hidden>
+                                <p class="np-runtime-desc" id="widget-np-runtime-desc"></p>
+                                <div class="np-runtime-command">
+                                    <code id="widget-np-install-command">brew install nowplaying-cli</code>
+                                    <button type="button" class="about-btn w10-button w10-button--standard w10-button--medium w10-button--motion np-runtime-copy" id="btn-widget-np-copy" aria-label="复制安装命令">复制</button>
+                                </div>
+                                <div class="np-runtime-links">
+                                    <a class="about-link" id="widget-np-download-link" href="https://github.com/kirtan-shah/nowplaying-cli/releases" target="_blank" rel="noopener">下载 nowplaying-cli</a>
+                                    <a class="about-link" id="widget-np-docs-link" href="https://github.com/kirtan-shah/nowplaying-cli#installation" target="_blank" rel="noopener">安装说明</a>
+                                </div>
+                                <div class="config-hint">安装后会自动检测并恢复。</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">展示方式</div>
+                        <select class="config-input" id="widget-np-mode" aria-label="展示方式">
+                            <option value="popup">换歌时展开，随后收缩为迷你条</option>
+                            <option value="flyout">仅弹窗（浮出，不显示迷你条）</option>
+                            <option value="always">常驻展开卡片</option>
+                            <option value="strip">仅显示迷你条（永不展开）</option>
+                        </select>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>显示播放器按钮</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-np-controls" aria-pressed="true" aria-label="显示播放器按钮"></button>
+                            </div>
+                        </div>
+                        <div class="config-hint">仅作展示，不控制播放。</div>
+                    </div>
+
+                    <div class="config-section" id="widget-np-scroll-section">
+                        <div class="config-label">迷你条滚动节奏</div>
+                        <select class="config-input" id="widget-np-scroll-preset" aria-label="迷你条滚动节奏">
+                            <option value="calm">舒缓</option>
+                            <option value="standard">标准</option>
+                            <option value="brisk">轻快</option>
+                        </select>
+                    </div>
+
+                    <div class="config-section" id="widget-np-expanded-scroll-section">
+                        <div class="config-label">展开卡片滚动节奏</div>
+                        <select class="config-input" id="widget-np-expanded-scroll-preset" aria-label="展开卡片滚动节奏">
+                            <option value="calm">舒缓</option>
+                            <option value="standard">标准</option>
+                            <option value="brisk">轻快</option>
+                        </select>
+                    </div>
+
+                    <div class="config-section" id="widget-np-duration-section">
+                        <div class="config-label">弹出停留时长（秒）</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-duration" min="2" max="30" step="1" value="8" aria-label="弹出停留时长（秒）">
+                        <div class="config-hint">歌名过长时自动延长停留时间。</div>
+                    </div>
+
+                    <div class="config-section" id="widget-np-flyout-direction-section">
+                        <div class="config-label">浮出方向</div>
+                        <select class="config-input" id="widget-np-flyout-direction" aria-label="浮出方向">
+                            <option value="vertical">向上 / 向下</option>
+                            <option value="horizontal">向左 / 向右</option>
+                        </select>
+                        <div class="config-hint">从所在角落向画面内部展开；不改变卡片最终位置。</div>
+                    </div>
+
+                    <div class="config-section" id="widget-np-flyout-trigger-section">
+                        <div class="config-label">弹出时机</div>
+                        <select class="config-input" id="widget-np-flyout-trigger" aria-label="弹出时机">
+                            <option value="both">播放和暂停时都弹出</option>
+                            <option value="playing">仅播放时弹出</option>
+                            <option value="paused">仅暂停时弹出</option>
+                        </select>
+                        <div class="config-hint">换歌或播放 / 暂停切换时，按所选状态重新弹出。</div>
+                    </div>
+
+                    <div class="config-section" id="widget-np-pause-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>暂停后自动隐藏</span>
+                                <button class="toggle-switch" type="button" id="toggle-widget-np-pause-hide" aria-pressed="true" aria-label="暂停后自动隐藏"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="config-section" id="widget-np-pause-delay-section">
+                        <div class="config-label">暂停隐藏延迟（秒）</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-pause-delay" min="3" max="300" step="1" value="20" aria-label="暂停隐藏延迟（秒）">
+                        <div class="config-hint">继续播放时，常驻形态会恢复显示。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <button type="button" class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-widget-np-demo" style="width: 100%;"><span class="btn-icon">&#xE768;</span><span>在实时预览中演示弹出效果</span></button>
+                    </div>
+                </div>
+
+                <div class="config-section-group">
+                    <div class="config-group-title"><span class="group-title-icon" aria-hidden="true">&#xE7B3;</span><span>外观与位置</span></div>
+
+                    <div class="config-section" id="widget-np-opacity-section">
+                        <div class="config-label">迷你条背景不透明度</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-opacity" min="0" max="100" step="1" value="70" aria-label="迷你条背景不透明度（%）" data-w10-slider data-w10-slider-suffix="%">
+                        <div class="config-hint">同时影响专辑封面。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">展开卡片背景不透明度</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-expanded-opacity" min="0" max="100" step="1" value="100" aria-label="展开卡片背景不透明度（%）" data-w10-slider data-w10-slider-suffix="%">
+                        <div class="config-hint">不影响专辑封面。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">对齐位置</div>
+                        <select class="config-input" id="widget-np-anchor" aria-label="对齐位置">
+                            <option value="top-left">左上角</option>
+                            <option value="top-right">右上角</option>
+                            <option value="bottom-left">左下角</option>
+                            <option value="bottom-right">右下角</option>
+                        </select>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">缩放</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-scale" min="0.5" max="2" step="0.05" value="1" aria-label="缩放">
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">水平边距（1080p 像素）</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-margin-x" min="0" max="240" step="1" value="20" aria-label="水平边距（1080p 像素）">
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label">垂直边距（1080p 像素）</div>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-margin-y" min="0" max="240" step="1" value="20" aria-label="垂直边距（1080p 像素）">
                     </div>
                 </div>
             </div>
@@ -369,6 +684,15 @@
 
         </div>
 
+        <!-- 右侧栏宽度拖动手柄 -->
+        <div class="aside-resizer" id="aside-resizer" role="separator" aria-orientation="vertical" aria-label="调整右侧栏宽度" aria-controls="config-aside" aria-valuemin="320" aria-valuemax="960" aria-valuenow="460" tabindex="0">
+            <span class="aside-resizer-handle" aria-hidden="true">
+                <svg width="14" height="22" viewBox="0 0 14 22" fill="none" focusable="false">
+                    <path d="M5 2V20M9 2V20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </span>
+        </div>
+
         <!-- 右侧预览与状态栏 -->
         <aside class="config-aside" id="config-aside" aria-label="实时预览与状态">
             <div class="config-aside-inner">
@@ -430,10 +754,6 @@
                             <dd><span class="summary-swatch" id="summary-theme-swatch"></span><span class="summary-mono" id="summary-theme-color">#006ECA</span></dd>
                         </div>
                         <div class="summary-row">
-                            <dt>侧栏背景</dt>
-                            <dd><span class="summary-swatch" id="summary-sidebar-swatch"></span><span class="summary-mono" id="summary-sidebar-color">#1A1A1A</span></dd>
-                        </div>
-                        <div class="summary-row">
                             <dt>全局字体</dt>
                             <dd id="summary-font" class="summary-ellipsis">默认字体</dd>
                         </div>
@@ -444,6 +764,14 @@
                         <div class="summary-row">
                             <dt>标题栏</dt>
                             <dd id="summary-titlebar">—</dd>
+                        </div>
+                        <div class="summary-row">
+                            <dt>Todolist</dt>
+                            <dd id="summary-todo">未启用</dd>
+                        </div>
+                        <div class="summary-row">
+                            <dt>Now Playing</dt>
+                            <dd id="summary-now-playing">未启用</dd>
                         </div>
                     </dl>
                 </section>
@@ -474,19 +802,24 @@
     </div>
 
     <!-- 按正确的依赖顺序加载所有脚本模块 -->
-    <script src="js/utils/w10-popup.js"></script>
-    <script src="js/utils/w10-tooltip.js"></script>
-    <script src="js/utils/w10-select.js"></script>
-    <script src="js/utils/w10-number-input.js"></script>
-    <script src="js/utils/color-utils.js"></script>
-    <script src="js/utils/w10-color-picker.js"></script>
-    <script src="js/utils/notification-manager.js"></script>
-    <script src="js/utils/dialog-manager.js"></script>
-    <script src="js/utils/api-service.js"></script>
-    <script src="js/utils/config-applier.js"></script>
-    <script src="js/utils/icon-picker.js"></script>
-    <script src="js/utils/event-binder.js"></script>
-    <script src="js/utils/preview-panel.js"></script>
-    <script src="js/config-manager.js"></script>
+    <script src="/js/utils/logger.js"></script>
+    <script src="/js/utils/w10-popup.js"></script>
+    <script src="/js/utils/w10-tooltip.js"></script>
+    <script src="/js/utils/w10-select.js"></script>
+    <script src="/js/utils/w10-slider.js"></script>
+    <script src="/js/utils/w10-number-input.js"></script>
+    <script src="/js/utils/color-utils.js"></script>
+    <script src="/js/utils/widget-utils.js"></script>
+    <script src="/js/utils/w10-color-picker.js"></script>
+    <script src="/js/utils/notification-manager.js"></script>
+    <script src="/js/utils/dialog-manager.js"></script>
+    <script src="/js/utils/api-service.js"></script>
+    <script src="/js/utils/config-applier.js"></script>
+    <script src="/js/utils/icon-picker.js"></script>
+    <script src="/js/utils/page-router.js"></script>
+    <script src="/js/utils/event-binder.js"></script>
+    <script src="/js/utils/preview-panel.js"></script>
+    <script src="/js/widgets-config.js"></script>
+    <script src="/js/config-manager.js"></script>
 </body>
 </html>

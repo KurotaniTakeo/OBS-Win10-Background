@@ -5,7 +5,9 @@
 
 const fs = require("fs");
 const path = require("path");
+const { createLogger } = require("../utils/logger");
 
+const log = createLogger("app");
 const ROOT_DIR = path.dirname(path.dirname(__dirname));
 
 /**
@@ -22,7 +24,7 @@ function readAppVersion() {
         return parsed.version;
       }
     } catch (error) {
-      console.warn("⚠️ 读取版本信息失败:", error.message);
+      log.warn("读取版本信息失败:", error.message);
     }
   }
   return "0.0.0";
@@ -56,7 +58,7 @@ function readRepo() {
               return repoPath;
             }
           } catch (error) {
-            console.warn("⚠️ 解析仓库地址失败:", error.message);
+            log.warn("解析仓库地址失败:", error.message);
           }
         }
 
@@ -67,7 +69,7 @@ function readRepo() {
         }
       }
     } catch (error) {
-      console.warn("⚠️ 读取仓库信息失败:", error.message);
+      log.warn("读取仓库信息失败:", error.message);
     }
   }
 
@@ -128,15 +130,15 @@ function updatePackageVersion(version) {
           changed = true;
         }
       } catch (lockError) {
-        console.warn("⚠️ 更新 package-lock.json 版本号失败:", lockError.message);
+        log.warn("更新 package-lock.json 版本号失败:", lockError.message);
       }
     }
 
     if (changed) {
-      console.log(`📝 版本号已更新: ${normalized}`);
+      log.info(`版本号已更新: ${normalized}`);
     }
   } catch (error) {
-    console.warn("⚠️ 更新版本号失败:", error.message);
+    log.warn("更新版本号失败:", error.message);
   }
 }
 

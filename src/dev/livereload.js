@@ -6,7 +6,9 @@
 
 const fs = require("fs");
 const path = require("path");
+const { createLogger } = require("../utils/logger");
 
+const log = createLogger("dev");
 const ROOT_DIR = path.resolve(__dirname, "..", "..");
 const PUBLIC_DIR = path.join(ROOT_DIR, "public");
 const CLIENT_SCRIPT_PATH = path.join(__dirname, "client.js");
@@ -114,11 +116,11 @@ function watchDirectoryRecursive(dir) {
       handleFileChange(filename.toString());
     });
     watcher.on("error", (error) => {
-      console.error(`⚠️  监听目录失败: ${dir}`, error.message);
+      log.error(`监听目录失败: ${dir}`, error.message);
     });
     watchers.push(watcher);
   } catch (error) {
-    console.warn(`⚠️  无法监听目录: ${dir}`, error.message);
+    log.warn(`无法监听目录: ${dir}`, error.message);
   }
 
   let entries = [];
@@ -145,7 +147,7 @@ function start() {
   started = true;
 
   if (!fs.existsSync(PUBLIC_DIR)) {
-    console.warn("⚠️  未找到 public 目录，开发热重载未启动");
+    log.warn("未找到 public 目录，开发热重载未启动");
     return;
   }
 
@@ -161,7 +163,7 @@ function start() {
       },
     );
     watcher.on("error", (error) => {
-      console.error("⚠️  文件监听出错:", error.message);
+      log.error("文件监听出错:", error.message);
     });
     watchers.push(watcher);
   } catch (error) {
@@ -248,7 +250,7 @@ function serveClientScript(req, res) {
     });
     res.end(content);
   } catch (error) {
-    console.error("❌ 读取热重载客户端脚本失败:", error);
+    log.error("读取热重载客户端脚本失败", error);
     res.writeHead(500);
     res.end("Internal Server Error");
   }

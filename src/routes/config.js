@@ -3,6 +3,7 @@
  * 处理配置文件相关的请求
  */
 
+const widgetEvents = require("../widgets/events");
 const {
   getCurrentConfig,
   getCurrentProfileId,
@@ -17,10 +18,16 @@ const {
   deleteProfile,
 } = require("../config/manager");
 
+const { createLogger } = require("../utils/logger");
+
+const log = createLogger("config");
 const MAX_BODY_BYTES = 1024 * 1024;
 
 function sendJson(res, statusCode, payload) {
-  res.writeHead(statusCode, { "Content-Type": "application/json; charset=utf-8" });
+  res.writeHead(statusCode, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+  });
   res.end(JSON.stringify(payload));
 }
 
@@ -97,7 +104,7 @@ function handleGetConfig(req, res) {
     res.setHeader("X-Profile-Id", profileId);
     sendJson(res, 200, config);
   } catch (error) {
-    console.error("❌ 配置读取失败:", error);
+    log.error("配置读取失败", error);
     sendJson(res, 500, {
       success: false,
       message: "配置读取失败: " + error.message,
@@ -116,6 +123,7 @@ function handleGetConfig(req, res) {
 async function handleSaveConfig(req, res) {
   try {
     const payload = await readJsonBody(req);
+    let savedProfileId = getCurrentProfileId();
     if (
       payload &&
       typeof payload === "object" &&
@@ -126,13 +134,15 @@ async function handleSaveConfig(req, res) {
       !Array.isArray(payload.config)
     ) {
       saveProfileConfig(payload.profileId, payload.config);
+      savedProfileId = payload.profileId;
     } else {
       saveCurrentConfig(payload);
     }
-    console.log("✅ 配置已保存到 config.json");
+    widgetEvents.broadcastConfigUpdated({ profileId: savedProfileId });
+    log.debug(`配置已保存: ${savedProfileId}`);
     sendJson(res, 200, { success: true, message: "配置保存成功" });
   } catch (error) {
-    console.error("❌ 配置保存失败:", error);
+    log.error("配置保存失败", error);
     sendJson(res, getErrorStatus(error), {
       success: false,
       message: "配置保存失败: " + error.message,
@@ -148,14 +158,15 @@ async function handleSaveConfig(req, res) {
 function handleResetConfig(req, res) {
   try {
     const defaultConfig = resetConfig();
-    console.log("🔄 配置已恢复为默认值");
+    widgetEvents.broadcastConfigUpdated({ profileId: getCurrentProfileId() });
+    log.info("配置已恢复为默认值");
     sendJson(res, 200, {
       success: true,
       message: "配置已恢复为默认值",
       config: defaultConfig,
     });
   } catch (error) {
-    console.error("❌ 恢复配置失败:", error);
+    log.error("恢复配置失败", error);
     sendJson(res, 500, {
       success: false,
       message: "恢复配置失败: " + error.message,
@@ -173,7 +184,7 @@ function handleGetProfiles(req, res) {
     const profiles = getProfileList();
     sendJson(res, 200, { success: true, profiles });
   } catch (error) {
-    console.error("❌ 获取配置列表失败:", error);
+    log.error("获取配置列表失败", error);
     sendJson(res, 500, {
       success: false,
       message: "获取配置列表失败: " + error.message,
@@ -190,7 +201,8 @@ async function handleSwitchProfile(req, res) {
   try {
     const { profileId } = await readJsonBody(req);
     const config = switchProfile(profileId);
-    console.log(`✅ 已切换到配置: ${profileId}`);
+    widgetEvents.broadcastConfigUpdated({ profileId });
+    log.info(`已切换到配置: ${profileId}`);
     sendJson(res, 200, {
       success: true,
       message: "配置切换成功",
@@ -198,7 +210,7 @@ async function handleSwitchProfile(req, res) {
       config,
     });
   } catch (error) {
-    console.error("❌ 配置切换失败:", error);
+    log.error("配置切换失败", error);
     sendJson(res, getErrorStatus(error), {
       success: false,
       message: "配置切换失败: " + error.message,
@@ -215,14 +227,14 @@ async function handleCreateProfile(req, res) {
   try {
     const { name } = await readJsonBody(req);
     const profile = createProfile(name);
-    console.log(`✅ 已创建配置: ${profile.name}`);
+    log.info(`已创建配置: ${profile.name}`);
     sendJson(res, 200, {
       success: true,
       message: "配置创建成功",
       profile,
     });
   } catch (error) {
-    console.error("❌ 配置创建失败:", error);
+    log.error("配置创建失败", error);
     sendJson(res, getErrorStatus(error), {
       success: false,
       message: "配置创建失败: " + error.message,
@@ -239,10 +251,10 @@ async function handleRenameProfile(req, res) {
   try {
     const { profileId, newName } = await readJsonBody(req);
     renameProfile(profileId, newName);
-    console.log(`✅ 配置已重命名: ${newName}`);
+    log.info(`配置已重命名: ${newName}`);
     sendJson(res, 200, { success: true, message: "配置重命名成功" });
   } catch (error) {
-    console.error("❌ 配置重命名失败:", error);
+    log.error("配置重命名失败", error);
     sendJson(res, getErrorStatus(error), {
       success: false,
       message: "配置重命名失败: " + error.message,
@@ -259,14 +271,14 @@ async function handleDuplicateProfile(req, res) {
   try {
     const { profileId } = await readJsonBody(req);
     const profile = duplicateProfile(profileId);
-    console.log(`✅ 配置已复制: ${profile.name}`);
+    log.info(`配置已复制: ${profile.name}`);
     sendJson(res, 200, {
       success: true,
       message: "配置复制成功",
       profile,
     });
   } catch (error) {
-    console.error("❌ 配置复制失败:", error);
+    log.error("配置复制失败", error);
     sendJson(res, getErrorStatus(error), {
       success: false,
       message: "配置复制失败: " + error.message,
@@ -283,10 +295,11 @@ async function handleDeleteProfile(req, res) {
   try {
     const { profileId } = await readJsonBody(req);
     deleteProfile(profileId);
-    console.log(`✅ 配置已删除: ${profileId}`);
+    widgetEvents.broadcastConfigUpdated({ profileId: getCurrentProfileId() });
+    log.info(`配置已删除: ${profileId}`);
     sendJson(res, 200, { success: true, message: "配置删除成功" });
   } catch (error) {
-    console.error("❌ 配置删除失败:", error);
+    log.error("配置删除失败", error);
     sendJson(res, getErrorStatus(error), {
       success: false,
       message: "配置删除失败: " + error.message,

@@ -1,0 +1,980 @@
+/**
+ * 配置页：小组件（Todolist / Now Playing）
+ */
+class WidgetsConfigUI {
+  constructor(configManager) {
+    this.configManager = configManager;
+    this.draggingId = null;
+    this.bound = false;
+    this.npStatusTimer = null;
+    this.npStatusRequestId = 0;
+    this.npInstallCommand = "brew install nowplaying-cli";
+    this.npCopyResetTimer = null;
+    this.npDependencyIssue = null;
+  }
+
+  init() {
+    if (this.bound) return;
+    this.bound = true;
+    this.bindTodoControls();
+    this.bindNowPlayingControls();
+    this.syncFromConfig();
+    this.initNowPlayingStatus();
+  }
+
+  get widgets() {
+    if (!this.configManager.config.widgets) {
+      this.configManager.config.widgets = WidgetUtils.createDefaultWidgets();
+    }
+    return this.configManager.config.widgets;
+  }
+
+  commit() {
+    this.configManager.scheduleSaveConfig();
+  }
+
+  setToggle(toggleId, active) {
+    const toggle = document.getElementById(toggleId);
+    if (!toggle) return;
+    toggle.classList.toggle("active", !!active);
+    toggle.setAttribute("aria-pressed", String(!!active));
+  }
+
+  setCheckbox(inputId, checked) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.checked = !!checked;
+    const label = input.closest(".w10-checkbox");
+    if (label) label.classList.toggle("w10-checkbox--checked", !!checked);
+  }
+
+  /* ---------------- Todolist ---------------- */
+
+  bindTodoControls() {
+    const todo = () => this.widgets.todo;
+
+    const toggle = document.getElementById("toggle-widget-todo");
+    if (toggle) {
+      toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        todo().enabled = !todo().enabled;
+        this.setToggle("toggle-widget-todo", todo().enabled);
+        this.commit();
+      });
+    }
+
+    const title = document.getElementById("widget-todo-title");
+    if (title) {
+      title.addEventListener("input", () => {
+        todo().title = title.value.slice(0, 60);
+        this.commit();
+      });
+    }
+
+    const showCompleted = document.getElementById(
+      "widget-todo-show-completed",
+    );
+    if (showCompleted) {
+      showCompleted.addEventListener("change", () => {
+        todo().showCompleted = showCompleted.value === "hide" ? "hide" : "keep";
+        this.commit();
+      });
+    }
+
+    const progressToggle = document.getElementById(
+      "toggle-widget-todo-progress",
+    );
+    if (progressToggle) {
+      progressToggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        todo().showProgress = !todo().showProgress;
+        this.setToggle("toggle-widget-todo-progress", todo().showProgress);
+        this.commit();
+      });
+    }
+
+    const bottomToggle = document.getElementById("toggle-widget-todo-bottom");
+    if (bottomToggle) {
+      bottomToggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        todo().completedToBottom = !todo().completedToBottom;
+        this.setToggle("toggle-widget-todo-bottom", todo().completedToBottom);
+        this.commit();
+      });
+    }
+
+    const confettiCheckbox = document.getElementById(
+      "checkbox-widget-todo-confetti",
+    );
+    if (confettiCheckbox) {
+      confettiCheckbox.addEventListener("change", () => {
+        todo().confetti = confettiCheckbox.checked;
+        this.setCheckbox("checkbox-widget-todo-confetti", todo().confetti);
+        this.commit();
+      });
+    }
+
+    this.bindTodoNumberField("widget-todo-max-visible", "maxVisible");
+    this.bindTodoNumberField("widget-todo-page-duration", "pageDuration");
+    this.bindTodoNumberField("widget-todo-scale", "scale");
+    this.bindTodoNumberField("widget-todo-margin-x", "marginX");
+    this.bindTodoNumberField("widget-todo-margin-y", "marginY");
+    this.bindTodoNumberField(
+      "widget-todo-opacity",
+      "backgroundOpacity",
+    );
+
+    const anchor = document.getElementById("widget-todo-anchor");
+    if (anchor) {
+      anchor.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeTodoWidget({
+          ...todo(),
+          anchor: anchor.value,
+        });
+        this.widgets.todo = normalized;
+        this.commit();
+      });
+    }
+
+    const addButton = document.getElementById("btn-widget-todo-add");
+    const clearButton = document.getElementById("btn-widget-todo-clear");
+    if (clearButton) {
+      clearButton.addEventListener("click", async () => {
+        const items = todo().items;
+        if (items.length === 0) return;
+        const confirmed = await DialogManager.showConfirmDialog({
+          anchor: clearButton,
+          title: "清除全部条目？",
+          message: `清除全部条目？\n将删除 Todolist 中的 ${items.length} 个条目。`,
+          detail: "此操作无法撤销。",
+          confirmText: "清除条目",
+          cancelText: "取消",
+          danger: true,
+        });
+        if (!confirmed) return;
+        todo().items = [];
+        this.commit();
+        this.renderTodoItems();
+        if (addButton) addButton.focus();
+      });
+    }
+
+    if (addButton) {
+      addButton.addEventListener("click", () => {
+        const items = todo().items;
+        items.push({
+          id: WidgetUtils.createWidgetId("task"),
+          text: "",
+          done: false,
+        });
+        this.commit();
+        this.renderTodoItems();
+        const rows = document.querySelectorAll(
+          "#widget-todo-items .widget-todo-row",
+        );
+        const lastRow = rows[rows.length - 1];
+        const input = lastRow
+          ? lastRow.querySelector(".widget-todo-text")
+          : null;
+        if (input) input.focus();
+      });
+    }
+  }
+
+  bindTodoNumberField(inputId, field) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.addEventListener("change", () => {
+      const normalized = WidgetUtils.normalizeTodoWidget({
+        ...this.widgets.todo,
+        [field]: input.value,
+      });
+      this.widgets.todo = normalized;
+      input.value = String(normalized[field]);
+      this.commit();
+    });
+  }
+
+  renderTodoItems() {
+    const container = document.getElementById("widget-todo-items");
+    if (!container) return;
+    const items = this.widgets.todo.items;
+    const clearButton = document.getElementById("btn-widget-todo-clear");
+    if (clearButton) clearButton.disabled = items.length === 0;
+    container.innerHTML = "";
+
+    if (items.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "widget-todo-empty";
+      empty.textContent = "还没有计划条目，点击右上方“添加条目”。";
+      container.appendChild(empty);
+      return;
+    }
+
+    items.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.className = "widget-todo-row";
+      row.dataset.id = item.id;
+      row.draggable = true;
+
+      const handle = document.createElement("span");
+      handle.className = "widget-todo-handle";
+      handle.title = "拖动排序";
+      handle.setAttribute("aria-hidden", "true");
+      handle.innerHTML = "&#xE700;";
+
+      const checkboxLabel = document.createElement("label");
+      checkboxLabel.className =
+        "w10-checkbox w10-checkbox--motion" +
+        (item.done ? " w10-checkbox--checked" : "");
+      checkboxLabel.title = item.done ? "标记为未完成" : "标记为已完成";
+      const checkboxInput = document.createElement("input");
+      checkboxInput.type = "checkbox";
+      checkboxInput.className = "w10-checkbox__input";
+      checkboxInput.checked = item.done;
+      checkboxInput.setAttribute("aria-label", "标记任务完成状态");
+      const checkboxBox = document.createElement("span");
+      checkboxBox.className = "w10-checkbox__box";
+      checkboxBox.setAttribute("aria-hidden", "true");
+      checkboxLabel.appendChild(checkboxInput);
+      checkboxLabel.appendChild(checkboxBox);
+
+      checkboxInput.addEventListener("change", () => {
+        item.done = checkboxInput.checked;
+        checkboxLabel.classList.toggle("w10-checkbox--checked", item.done);
+        checkboxLabel.title = item.done ? "标记为未完成" : "标记为已完成";
+        this.commit();
+      });
+
+      const textInput = document.createElement("input");
+      textInput.type = "text";
+      textInput.className =
+        "config-input w10-input w10-input--medium w10-input--motion widget-todo-text";
+      textInput.maxLength = 200;
+      textInput.placeholder = "输入计划内容";
+      textInput.value = item.text;
+      textInput.setAttribute("aria-label", "计划内容");
+      textInput.addEventListener("input", () => {
+        item.text = textInput.value.slice(0, 200);
+        this.commit();
+      });
+
+      const actions = document.createElement("div");
+      actions.className = "widget-todo-row-actions";
+
+      const makeButton = (icon, label, handler) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className =
+          "widget-icon-btn w10-button w10-button--subtle w10-button--medium w10-button--motion";
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        button.innerHTML = icon;
+        button.addEventListener("click", handler);
+        return button;
+      };
+
+      actions.appendChild(
+        makeButton("&#xE74D;", "删除", () => {
+          items.splice(index, 1);
+          this.commit();
+          this.renderTodoItems();
+        }),
+      );
+
+      row.appendChild(handle);
+      row.appendChild(checkboxLabel);
+      row.appendChild(textInput);
+      row.appendChild(actions);
+
+      row.addEventListener("dragstart", (event) => {
+        this.draggingId = item.id;
+        row.classList.add("is-dragging");
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", item.id);
+        }
+      });
+      row.addEventListener("dragend", () => {
+        this.draggingId = null;
+        row.classList.remove("is-dragging");
+        container
+          .querySelectorAll(".widget-todo-row")
+          .forEach((node) => node.classList.remove("is-drag-over"));
+      });
+      row.addEventListener("dragover", (event) => {
+        if (!this.draggingId || this.draggingId === item.id) return;
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+        row.classList.add("is-drag-over");
+      });
+      row.addEventListener("dragleave", () => {
+        row.classList.remove("is-drag-over");
+      });
+      row.addEventListener("drop", (event) => {
+        event.preventDefault();
+        row.classList.remove("is-drag-over");
+        if (!this.draggingId || this.draggingId === item.id) return;
+        const fromIndex = items.findIndex(
+          (entry) => entry.id === this.draggingId,
+        );
+        const toIndex = items.findIndex((entry) => entry.id === item.id);
+        if (fromIndex < 0 || toIndex < 0) return;
+        this.moveTodoItem(fromIndex, toIndex);
+      });
+
+      container.appendChild(row);
+    });
+  }
+
+  moveTodoItem(fromIndex, toIndex) {
+    const items = this.widgets.todo.items;
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= items.length ||
+      toIndex >= items.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+    const moved = items.splice(fromIndex, 1)[0];
+    items.splice(toIndex, 0, moved);
+    this.commit();
+    this.renderTodoItems();
+  }
+
+  /* ---------------- Now Playing ---------------- */
+
+  bindNowPlayingControls() {
+    const np = () => this.widgets.nowPlaying;
+
+    const toggle = document.getElementById("toggle-widget-now-playing");
+    if (toggle) {
+      toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        np().enabled = !np().enabled;
+        this.setToggle("toggle-widget-now-playing", np().enabled);
+        this.commit();
+        if (np().enabled) {
+          this.refreshNowPlayingStatus({ notify: true });
+        }
+      });
+    }
+
+    const mode = document.getElementById("widget-np-mode");
+    if (mode) {
+      mode.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          mode: mode.value,
+        });
+        this.widgets.nowPlaying = normalized;
+        this.syncNowPlayingMode();
+        this.commit();
+      });
+    }
+
+    const duration = document.getElementById("widget-np-duration");
+    if (duration) {
+      duration.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          popupDuration: duration.value,
+        });
+        this.widgets.nowPlaying = normalized;
+        duration.value = String(normalized.popupDuration);
+        this.commit();
+      });
+    }
+
+    const flyoutDirection = document.getElementById(
+      "widget-np-flyout-direction",
+    );
+    if (flyoutDirection) {
+      flyoutDirection.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          flyoutDirection: flyoutDirection.value,
+        });
+        this.widgets.nowPlaying = normalized;
+        flyoutDirection.value = normalized.flyoutDirection;
+        this.commit();
+      });
+    }
+
+    const flyoutTrigger = document.getElementById("widget-np-flyout-trigger");
+    if (flyoutTrigger) {
+      flyoutTrigger.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          flyoutPlaybackTrigger: flyoutTrigger.value,
+        });
+        this.widgets.nowPlaying = normalized;
+        flyoutTrigger.value = normalized.flyoutPlaybackTrigger;
+        this.commit();
+      });
+    }
+
+    const pauseToggle = document.getElementById("toggle-widget-np-pause-hide");
+    if (pauseToggle) {
+      pauseToggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          pauseAutoHide: !np().pauseAutoHide,
+        });
+        this.widgets.nowPlaying = normalized;
+        this.setToggle("toggle-widget-np-pause-hide", normalized.pauseAutoHide);
+        this.syncNowPlayingMode();
+        this.commit();
+      });
+    }
+
+    this.bindNowPlayingNumberField(
+      "widget-np-pause-delay",
+      "pauseHideDelay",
+    );
+
+    const scrollPreset = document.getElementById("widget-np-scroll-preset");
+    if (scrollPreset) {
+      scrollPreset.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          scrollPreset: scrollPreset.value,
+        });
+        this.widgets.nowPlaying = normalized;
+        scrollPreset.value = normalized.scrollPreset;
+        this.commit();
+      });
+    }
+
+    const expandedScrollPreset = document.getElementById(
+      "widget-np-expanded-scroll-preset",
+    );
+    if (expandedScrollPreset) {
+      expandedScrollPreset.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          expandedScrollPreset: expandedScrollPreset.value,
+        });
+        this.widgets.nowPlaying = normalized;
+        expandedScrollPreset.value = normalized.expandedScrollPreset;
+        this.commit();
+      });
+    }
+
+    const controlsToggle = document.getElementById("toggle-widget-np-controls");
+    if (controlsToggle) {
+      controlsToggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          showControls: !np().showControls,
+        });
+        this.widgets.nowPlaying = normalized;
+        this.setToggle("toggle-widget-np-controls", normalized.showControls);
+        this.commit();
+      });
+    }
+
+    this.bindNowPlayingNumberField("widget-np-scale", "scale");
+    this.bindNowPlayingNumberField("widget-np-margin-x", "marginX");
+    this.bindNowPlayingNumberField("widget-np-margin-y", "marginY");
+    this.bindNowPlayingNumberField(
+      "widget-np-opacity",
+      "backgroundOpacity",
+    );
+    this.bindNowPlayingNumberField(
+      "widget-np-expanded-opacity",
+      "expandedBackgroundOpacity",
+    );
+
+    const anchor = document.getElementById("widget-np-anchor");
+    if (anchor) {
+      anchor.addEventListener("change", () => {
+        const normalized = WidgetUtils.normalizeNowPlayingWidget({
+          ...np(),
+          anchor: anchor.value,
+        });
+        this.widgets.nowPlaying = normalized;
+        this.syncNowPlayingMode();
+        this.commit();
+      });
+    }
+
+    const demoButton = document.getElementById("btn-widget-np-demo");
+    if (demoButton) {
+      demoButton.addEventListener("click", () => {
+        const frames = document.querySelectorAll(
+          "#preview-frame, #preview-frame-large",
+        );
+        frames.forEach((frame) => {
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage(
+              { type: "obs-widget-demo-track" },
+              window.location.origin,
+            );
+          }
+        });
+      });
+    }
+  }
+
+  initNowPlayingStatus() {
+    const runtime = document.getElementById("widget-np-runtime");
+    if (!runtime) return;
+
+    const recheck = document.getElementById("btn-widget-np-recheck");
+    if (recheck) {
+      recheck.addEventListener("click", () => this.recheckNowPlaying());
+    }
+
+    const copy = document.getElementById("btn-widget-np-copy");
+    if (copy) {
+      copy.addEventListener("click", () => this.copyInstallCommand());
+    }
+
+    this.refreshNowPlayingStatus();
+    if (!this.npStatusTimer) {
+      this.npStatusTimer = setInterval(() => {
+        if (document.hidden) return;
+        this.refreshNowPlayingStatus();
+      }, 3000);
+    }
+  }
+
+  async refreshNowPlayingStatus(options) {
+    if (!this.configManager.apiService) return null;
+    const opts = options || {};
+    const requestId = ++this.npStatusRequestId;
+    try {
+      const status = await this.configManager.apiService.getNowPlayingStatus();
+      if (requestId !== this.npStatusRequestId) return null;
+      this.renderNowPlayingStatus(status);
+      this.noteNowPlayingDependency(status, opts.notify === true);
+      return status;
+    } catch (error) {
+      // 状态接口不可用时保持默认提示，不影响其他配置
+      return null;
+    }
+  }
+
+  noteNowPlayingDependency(status, forceNotify) {
+    const data = status && typeof status === "object" ? status : {};
+    const state = data.state || {};
+    const reason = data.reason || state.reason || "";
+    const isIssue =
+      reason === "dependency-missing" || reason === "backend-error";
+    const previousIssue = this.npDependencyIssue;
+    const notificationManager = this.configManager.notificationManager;
+    const themeColor = this.configManager.config
+      ? this.configManager.config.themeColor
+      : "#006eca";
+
+    if (isIssue) {
+      const enabled = !!(this.widgets.nowPlaying && this.widgets.nowPlaying.enabled);
+      if (!enabled && !forceNotify) return;
+      if (previousIssue === reason && !forceNotify) return;
+      this.npDependencyIssue = reason;
+      if (notificationManager) {
+        notificationManager.showNowPlayingDependencyNotification(
+          reason === "backend-error" ? "error" : "missing",
+          themeColor,
+        );
+      }
+      return;
+    }
+
+    this.npDependencyIssue = null;
+    const isReady = data.supported !== false && reason !== "unsupported-platform";
+    if (isReady && (previousIssue || (forceNotify && reason !== "unsupported-platform"))) {
+      if (notificationManager) {
+        notificationManager.showNowPlayingDependencyNotification(
+          "ready",
+          themeColor,
+        );
+      }
+    }
+  }
+
+  async recheckNowPlaying() {
+    const api = this.configManager.apiService;
+    if (!api) return;
+    const button = document.getElementById("btn-widget-np-recheck");
+    const originalText = button ? button.textContent : "";
+    if (button) {
+      button.disabled = true;
+      button.textContent = "检测中…";
+    }
+    const requestId = ++this.npStatusRequestId;
+    try {
+      const status = await api.recheckNowPlaying();
+      if (requestId === this.npStatusRequestId) {
+        this.renderNowPlayingStatus(status);
+        this.noteNowPlayingDependency(status, true);
+      }
+    } catch (error) {
+      // 忽略网络错误，保留当前引导
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    }
+  }
+
+  copyInstallCommand() {
+    const command = this.npInstallCommand || "brew install nowplaying-cli";
+    const button = document.getElementById("btn-widget-np-copy");
+    const markCopied = () => {
+      if (!button) return;
+      button.textContent = "已复制";
+      if (this.npCopyResetTimer) clearTimeout(this.npCopyResetTimer);
+      this.npCopyResetTimer = setTimeout(() => {
+        button.textContent = "复制";
+        this.npCopyResetTimer = null;
+      }, 1800);
+    };
+
+    const fallbackCopy = () => {
+      try {
+        const textarea = document.createElement("textarea");
+        textarea.value = command;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textarea);
+        markCopied();
+      } catch (error) {
+        // 复制失败时保持按钮文案
+      }
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(command).then(markCopied, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
+
+  renderNowPlayingStatus(status) {
+    const runtime = document.getElementById("widget-np-runtime");
+    if (!runtime) return;
+    const data = status && typeof status === "object" ? status : {};
+    const platform = data.platform || "";
+    const dependency = data.dependency || null;
+    const state = data.state || {};
+    let reason = data.reason || state.reason || "";
+
+    this.applyNowPlayingPlatformHint(platform);
+
+    const icon = document.getElementById("widget-np-runtime-icon");
+    const text = document.getElementById("widget-np-runtime-text");
+    const detail = document.getElementById("widget-np-runtime-detail");
+    const retry = document.getElementById("btn-widget-np-recheck");
+    const guide = document.getElementById("widget-np-runtime-guide");
+    const desc = document.getElementById("widget-np-runtime-desc");
+    const commandEl = document.getElementById("widget-np-install-command");
+    const download = document.getElementById("widget-np-download-link");
+    const docs = document.getElementById("widget-np-docs-link");
+
+    const playbackIcons = {
+      "\uE768":
+        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.6v12.8a.75.75 0 0 0 1.14.64l10.1-6.4a.75.75 0 0 0 0-1.28L9.14 4.96A.75.75 0 0 0 8 5.6Z"/></svg>',
+      "\uE769":
+        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="7.5" y="5.5" width="3.4" height="13" rx="0.8"/><rect x="13.1" y="5.5" width="3.4" height="13" rx="0.8"/></svg>',
+    };
+    const setStatus = (className, glyph, heading, detailText) => {
+      runtime.classList.remove("is-ok", "is-warning", "is-info");
+      if (className) runtime.classList.add(className);
+      if (icon) {
+        const svg = playbackIcons[glyph];
+        if (svg) icon.innerHTML = svg;
+        else icon.textContent = glyph;
+      }
+      if (text) text.textContent = heading;
+      if (detail) {
+        detail.textContent = detailText || "";
+        detail.hidden = !detailText;
+      }
+    };
+    const setGuide = (visible) => {
+      if (guide) guide.hidden = !visible;
+    };
+    const setRetry = (visible) => {
+      if (retry) retry.hidden = !visible;
+    };
+    const setLinks = (dependencyInfo) => {
+      if (download && dependencyInfo && dependencyInfo.downloadUrl) {
+        download.href = dependencyInfo.downloadUrl;
+      }
+      if (docs && dependencyInfo && dependencyInfo.docsUrl) {
+        docs.href = dependencyInfo.docsUrl;
+      }
+    };
+
+    if (download) {
+      download.textContent = platform === "darwin" ? "下载 nowplaying-cli" : "查看安装说明";
+    }
+    setLinks(dependency);
+
+    if (!data.supported || reason === "unsupported-platform") {
+      setStatus(
+        "is-info",
+        "\uE946",
+        "当前系统暂不支持 Now Playing",
+        "Windows 使用系统媒体控件（SMTC），macOS 需要 nowplaying-cli。",
+      );
+      setGuide(false);
+      setRetry(false);
+      runtime.hidden = false;
+      return;
+    }
+
+    const installed = !!(dependency && dependency.installed);
+    if (reason === "dependency-missing" && installed) {
+      reason = "waiting";
+    }
+
+    if (reason === "dependency-missing") {
+      setStatus(
+        "is-warning",
+        "\uE7BA",
+        "未检测到 nowplaying-cli",
+        "暂时无法读取正在播放信息，请先完成安装。",
+      );
+      setGuide(true);
+      setRetry(true);
+      if (desc) {
+        desc.textContent =
+          "需要 nowplaying-cli 2.0 或更高版本，可通过 Homebrew 安装或从 GitHub 下载：";
+      }
+      this.npInstallCommand =
+        (dependency && dependency.installCommand) ||
+        "brew install nowplaying-cli";
+      if (commandEl) commandEl.textContent = this.npInstallCommand;
+      runtime.hidden = false;
+      return;
+    }
+
+    if (reason === "backend-error") {
+      setStatus(
+        "is-warning",
+        "\uE7BA",
+        "nowplaying-cli 运行异常",
+        "请检查版本或重新安装，然后重新检测。",
+      );
+      setGuide(true);
+      setRetry(true);
+      const diagnostic = state.diagnostic ? `（${state.diagnostic}）` : "";
+      if (desc) {
+        desc.textContent =
+          `请确认版本不低于 2.0，或尝试升级${diagnostic}：`;
+      }
+      this.npInstallCommand =
+        (dependency && dependency.upgradeCommand) ||
+        "brew upgrade nowplaying-cli";
+      if (commandEl) commandEl.textContent = this.npInstallCommand;
+      runtime.hidden = false;
+      return;
+    }
+
+    if (state.available) {
+      const playing = state.playbackStatus === "Playing";
+      const title = state.title || "未知曲目";
+      const artist = state.artist ? ` — ${state.artist}` : "";
+      setStatus(
+        "is-ok",
+        playing ? "\uE768" : "\uE769",
+        playing ? "正在播放" : "已暂停",
+        `${title}${artist}`,
+      );
+      setGuide(false);
+      setRetry(false);
+      runtime.hidden = false;
+      return;
+    }
+
+    if (reason === "no-session") {
+      setStatus(
+        "is-ok",
+        "\uE73E",
+        "已连接",
+        "当前没有正在播放的内容",
+      );
+    } else if (platform === "darwin" && installed) {
+      setStatus(
+        "is-ok",
+        "\uE73E",
+        "已检测到 nowplaying-cli",
+        "等待开始播放",
+      );
+    } else {
+      setStatus("is-ok", "\uE73E", "已就绪", "等待播放");
+    }
+    setGuide(false);
+    setRetry(false);
+    runtime.hidden = false;
+  }
+
+  applyNowPlayingPlatformHint(platform) {
+    const hint = document.getElementById("widget-np-platform-hint");
+    if (!hint) return;
+    if (platform === "darwin") {
+      hint.textContent = "读取 macOS 正在播放信息，需在同一台 Mac 上运行服务。";
+    } else if (platform === "win32") {
+      hint.textContent = "读取 Windows 媒体控件（SMTC）信息，需在同一台电脑上运行服务。";
+    } else if (platform) {
+      hint.textContent = "当前系统暂不支持 Now Playing。";
+    }
+  }
+
+  bindNowPlayingNumberField(inputId, field) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.addEventListener("change", () => {
+      const normalized = WidgetUtils.normalizeNowPlayingWidget({
+        ...this.widgets.nowPlaying,
+        [field]: input.value,
+      });
+      this.widgets.nowPlaying = normalized;
+      input.value = String(normalized[field]);
+      this.commit();
+    });
+  }
+
+  syncNowPlayingMode() {
+    const np = this.widgets.nowPlaying;
+    const mode = np.mode;
+    const isFlyout = mode === "flyout";
+    const durationSection = document.getElementById(
+      "widget-np-duration-section",
+    );
+    const duration = document.getElementById("widget-np-duration");
+    const directionSection = document.getElementById(
+      "widget-np-flyout-direction-section",
+    );
+    const direction = document.getElementById(
+      "widget-np-flyout-direction",
+    );
+    const triggerSection = document.getElementById(
+      "widget-np-flyout-trigger-section",
+    );
+    const trigger = document.getElementById("widget-np-flyout-trigger");
+    const scrollSection = document.getElementById("widget-np-scroll-section");
+    const scrollPreset = document.getElementById("widget-np-scroll-preset");
+    const expandedScrollSection = document.getElementById(
+      "widget-np-expanded-scroll-section",
+    );
+    const expandedScrollPreset = document.getElementById(
+      "widget-np-expanded-scroll-preset",
+    );
+    const opacitySection = document.getElementById("widget-np-opacity-section");
+    const opacity = document.getElementById("widget-np-opacity");
+    const pauseSection = document.getElementById("widget-np-pause-section");
+    const pauseToggle = document.getElementById(
+      "toggle-widget-np-pause-hide",
+    );
+    const pauseDelaySection = document.getElementById(
+      "widget-np-pause-delay-section",
+    );
+    const pauseDelay = document.getElementById("widget-np-pause-delay");
+    const usesPopup = mode === "popup" || isFlyout;
+    const usesMini = mode === "popup" || mode === "strip";
+    const usesExpandedScroll =
+      mode === "popup" || isFlyout || mode === "always";
+    const showPauseHide = !isFlyout;
+
+    if (durationSection) durationSection.hidden = !usesPopup;
+    if (duration) duration.disabled = !usesPopup;
+    if (directionSection) directionSection.hidden = !isFlyout;
+    if (direction) direction.disabled = !isFlyout;
+    if (triggerSection) triggerSection.hidden = !isFlyout;
+    if (trigger) trigger.disabled = !isFlyout;
+    if (scrollSection) scrollSection.hidden = !usesMini;
+    if (scrollPreset) scrollPreset.disabled = !usesMini;
+    if (expandedScrollSection) {
+      expandedScrollSection.hidden = !usesExpandedScroll;
+    }
+    if (expandedScrollPreset) {
+      expandedScrollPreset.disabled = !usesExpandedScroll;
+      expandedScrollPreset.value = np.expandedScrollPreset;
+    }
+    if (opacitySection) opacitySection.hidden = !usesMini;
+    if (opacity) opacity.disabled = !usesMini;
+    if (pauseSection) pauseSection.hidden = !showPauseHide;
+    if (pauseToggle) pauseToggle.disabled = !showPauseHide;
+    if (pauseDelaySection) {
+      pauseDelaySection.hidden = !showPauseHide || !np.pauseAutoHide;
+    }
+    if (pauseDelay) {
+      pauseDelay.disabled = !showPauseHide || !np.pauseAutoHide;
+    }
+    if (direction) {
+      const anchor = np.anchor || "bottom-left";
+      const verticalLabel = anchor.indexOf("top") === 0 ? "向下" : "向上";
+      const horizontalLabel = anchor.indexOf("left") >= 0 ? "向右" : "向左";
+      const verticalOption = direction.querySelector(
+        'option[value="vertical"]',
+      );
+      const horizontalOption = direction.querySelector(
+        'option[value="horizontal"]',
+      );
+      if (verticalOption) verticalOption.textContent = verticalLabel;
+      if (horizontalOption) horizontalOption.textContent = horizontalLabel;
+      direction.value = np.flyoutDirection;
+    }
+    if (trigger) trigger.value = np.flyoutPlaybackTrigger;
+  }
+
+  /* ---------------- 同步 ---------------- */
+
+  syncFromConfig() {
+    const widgets = WidgetUtils.normalizeWidgets(this.configManager.config.widgets);
+    this.configManager.config.widgets = widgets;
+    const todo = widgets.todo;
+    const np = widgets.nowPlaying;
+    const get = (id) => document.getElementById(id);
+    const setValue = (id, value) => {
+      const element = get(id);
+      if (element) element.value = value;
+    };
+
+    this.setToggle("toggle-widget-todo", todo.enabled);
+    setValue("widget-todo-title", todo.title || "");
+    setValue("widget-todo-show-completed", todo.showCompleted);
+    this.setToggle("toggle-widget-todo-progress", todo.showProgress);
+    this.setToggle("toggle-widget-todo-bottom", todo.completedToBottom);
+    this.setCheckbox("checkbox-widget-todo-confetti", todo.confetti);
+    setValue("widget-todo-max-visible", todo.maxVisible);
+    setValue("widget-todo-page-duration", todo.pageDuration);
+    setValue("widget-todo-anchor", todo.anchor);
+    setValue("widget-todo-scale", todo.scale);
+    setValue("widget-todo-margin-x", todo.marginX);
+    setValue("widget-todo-margin-y", todo.marginY);
+    setValue("widget-todo-opacity", todo.backgroundOpacity);
+    this.renderTodoItems();
+
+    this.setToggle("toggle-widget-now-playing", np.enabled);
+    setValue("widget-np-mode", np.mode);
+    setValue("widget-np-scroll-preset", np.scrollPreset);
+    setValue("widget-np-expanded-scroll-preset", np.expandedScrollPreset);
+    setValue("widget-np-duration", np.popupDuration);
+    setValue("widget-np-flyout-direction", np.flyoutDirection);
+    setValue("widget-np-flyout-trigger", np.flyoutPlaybackTrigger);
+    this.setToggle("toggle-widget-np-pause-hide", np.pauseAutoHide);
+    setValue("widget-np-pause-delay", np.pauseHideDelay);
+    this.setToggle("toggle-widget-np-controls", np.showControls);
+    setValue("widget-np-anchor", np.anchor);
+    setValue("widget-np-scale", np.scale);
+    setValue("widget-np-margin-x", np.marginX);
+    setValue("widget-np-margin-y", np.marginY);
+    setValue("widget-np-opacity", np.backgroundOpacity);
+    setValue("widget-np-expanded-opacity", np.expandedBackgroundOpacity);
+    this.syncNowPlayingMode();
+  }
+}
