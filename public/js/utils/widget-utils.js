@@ -61,6 +61,16 @@
   var DANMAKU_PROVIDERS = ["blivechat"];
   var OOPZ_PROVIDERS = ["oopz"];
   var DANMAKU_DEFAULT_URL = "ws://127.0.0.1:12450/api/chat";
+  var PLATFORM_LABELS = { win32: "Windows", darwin: "macOS", linux: "Linux" };
+
+  function isOopzSupportedPlatform(platform) {
+    return platform === "win32";
+  }
+
+  function getPlatformDisplayName(platform) {
+    if (!platform) return "当前系统";
+    return PLATFORM_LABELS[platform] || String(platform);
+  }
 
   function clampNumber(value, fallback, min, max) {
     var number = Number(value);
@@ -823,6 +833,8 @@
     DANMAKU_PROVIDERS: DANMAKU_PROVIDERS,
     OOPZ_PROVIDERS: OOPZ_PROVIDERS,
     DANMAKU_DEFAULT_URL: DANMAKU_DEFAULT_URL,
+    isOopzSupportedPlatform: isOopzSupportedPlatform,
+    getPlatformDisplayName: getPlatformDisplayName,
     createWidgetId: createWidgetId,
     createDefaultWidgets: createDefaultWidgets,
     createDefaultTodoWidget: createDefaultTodoWidget,

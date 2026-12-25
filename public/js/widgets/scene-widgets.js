@@ -1957,7 +1957,7 @@
     var target = String(op.config.selfName || "").trim();
     var muted = false;
     var ambiguous = false;
-    if (target && op.state && op.state.voice) {
+    if (target && op.state && op.state.supported !== false && op.state.voice) {
       var matches = op.state.members.filter(function (member) {
         return member.name === target;
       });
@@ -1974,7 +1974,8 @@
 
   function normalizeOopzIncomingState(raw) {
     var source = raw && typeof raw === "object" ? raw : {};
-    var connected = source.connected === true;
+    var supported = source.supported !== false;
+    var connected = supported && source.connected === true;
     var voice = connected && source.voice === true;
     var rawMembers =
       voice && Array.isArray(source.members) ? source.members : [];
@@ -2004,6 +2005,7 @@
       });
     });
     return {
+      supported: supported,
       connected: connected,
       voice: voice,
       members: members,
@@ -2387,6 +2389,7 @@
     if (
       !config.enabled ||
       !op.state ||
+      op.state.supported === false ||
       !op.state.connected ||
       !op.state.voice
     ) {
@@ -2494,6 +2497,7 @@
     var need =
       op.config.enabled &&
       op.state &&
+      op.state.supported !== false &&
       op.state.connected &&
       op.state.voice &&
       op.config.inactiveMode === "dim" &&
@@ -2578,6 +2582,7 @@
   function handleOopzToast(payload) {
     ensureDom();
     if (!op.config.enabled) return;
+    if (op.state && op.state.supported === false) return;
     if (!payload || typeof payload !== "object") return;
     var action = payload.action;
     if (action !== "join" && action !== "leave") return;
@@ -2641,7 +2646,7 @@
     if (!els.oopz) return;
     applyWidgetPlacement(els.oopz, op.config);
     applyOopzToastPlacement();
-    if (!op.config.enabled) {
+    if (!op.config.enabled || (op.state && op.state.supported === false)) {
       clearOopzPanel();
       clearOopzToasts();
       updateOopzIdleTimer();

@@ -86,6 +86,11 @@ class OopzVoiceService {
   constructor(options) {
     const opts = options || {};
     this.url = opts.url || DEFAULT_URL;
+    this.platform =
+      typeof opts.platform === "string" && opts.platform
+        ? opts.platform
+        : process.platform;
+    this.supported = this.platform === "win32";
     this.ws = null;
     this.started = false;
     this.reconnectTimer = null;
@@ -140,24 +145,33 @@ class OopzVoiceService {
   }
 
   getState() {
+    const supported = this.supported;
     return {
       source: "oopz-local",
-      state: this.connectionState,
-      connected: this.connectionState === "connected",
-      voice: this.voice,
-      members: this.members.map((member) => ({
-        key: member.key,
-        name: member.name,
-        avatarUrl: member.avatarUrl,
-        talking: member.talking,
-        muted: member.muted,
-      })),
+      platform: this.platform,
+      supported: supported,
+      state: supported ? this.connectionState : "unsupported",
+      connected: supported && this.connectionState === "connected",
+      voice: supported && this.voice,
+      members: supported
+        ? this.members.map((member) => ({
+            key: member.key,
+            name: member.name,
+            avatarUrl: member.avatarUrl,
+            talking: member.talking,
+            muted: member.muted,
+          }))
+        : [],
       updatedAt: this.updatedAt,
-      lastError: this.lastError,
+      lastError: supported ? this.lastError : "",
     };
   }
 
   setConfig(config) {
+    if (!this.supported) {
+      this.stop();
+      return;
+    }
     const widgets =
       config && typeof config === "object" && config.widgets
         ? config.widgets
@@ -178,6 +192,7 @@ class OopzVoiceService {
   }
 
   start() {
+    if (!this.supported) return;
     if (this.started) return;
     this.started = true;
     this.lastError = "";
@@ -203,6 +218,7 @@ class OopzVoiceService {
   }
 
   recheck() {
+    if (!this.supported) return this.getState();
     this.started = true;
     this.clearReconnectTimer();
     this.closeSocket();
@@ -247,7 +263,7 @@ class OopzVoiceService {
   }
 
   scheduleReconnect() {
-    if (!this.started || this.reconnectTimer) return;
+    if (!this.supported || !this.started || this.reconnectTimer) return;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       if (!this.started) return;
@@ -259,7 +275,7 @@ class OopzVoiceService {
   }
 
   connect() {
-    if (!this.started) return;
+    if (!this.supported || !this.started) return;
     this.clearReconnectTimer();
     this.closeSocket();
     if (!this.lastError && this.connectionState !== "connecting") {
@@ -510,6 +526,7 @@ class OopzVoiceService {
   }
 
   getAvatar(id) {
+    if (!this.supported) return null;
     if (!AVATAR_ID_RE.test(String(id || "").toLowerCase())) return null;
     const key = String(id).toLowerCase();
     const filePath = this.avatarPaths.get(key);

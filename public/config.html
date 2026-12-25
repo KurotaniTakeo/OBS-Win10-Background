@@ -900,6 +900,7 @@
             <div class="config-page" id="page-widget-voice">
                 <h2 class="config-page-title">语音面板</h2>
                 <div class="widget-overlap-notice" id="widget-overlap-oopz" role="status" hidden></div>
+                <div class="widget-overlap-notice" id="oopz-platform-notice" role="status" hidden></div>
 
                 <div class="config-section-group">
                     <div class="config-section">
@@ -909,7 +910,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-oopz" aria-pressed="false" aria-label="启用语音面板"></button>
                             </div>
                         </div>
-                        <div class="config-hint">读取当前语音频道成员；需在 Oopz 中开启“屏幕覆盖”。</div>
+                        <div class="config-hint">读取当前语音频道成员；需在 Oopz 中开启“屏幕覆盖”。仅 Windows 平台可用。</div>
                         <div class="config-hint">语音面板由本项目自行实现，与 Oopz 官方无关联，未获官方认可或支持；Oopz 名称及相关标识归其权利人所有。</div>
                         <div class="np-runtime" id="widget-oopz-runtime" hidden>
                             <div class="np-runtime-status">
@@ -952,7 +953,7 @@
                         <select class="config-input" id="widget-oopz-provider" aria-label="语音服务" disabled aria-disabled="true">
                             <option value="oopz">Oopz（Windows 本机）</option>
                         </select>
-                        <div class="config-hint">当前仅支持 Oopz，未来可能支持更多语音平台。</div>
+                        <div class="config-hint">当前仅支持 Oopz（仅 Windows 平台可用），未来可能支持更多语音平台。</div>
                     </div>
                 </div>
 
@@ -1135,7 +1136,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-oopz-mute-link" aria-pressed="false" aria-label="语音闭麦联动"></button>
                             </div>
                         </div>
-                        <div class="config-hint">在状态卡片中加入随本账号闭麦状态显示的锁定卡片。</div>
+                        <div class="config-hint">在状态卡片中加入随本账号闭麦状态显示的锁定卡片；仅 Windows 平台支持 Oopz 时可用。</div>
                     </div>
 
                     <div class="config-section">

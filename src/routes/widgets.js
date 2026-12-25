@@ -73,20 +73,33 @@ function createWidgetRoutes(providerManager, danmakuHistory, oopzVoice) {
     sendJson(res, 200, { success: true, cleared: cleared });
   }
 
+  function getOopzFallbackState() {
+    const supported = process.platform === "win32";
+    return {
+      source: "oopz-local",
+      platform: process.platform,
+      supported: supported,
+      state: supported ? "stopped" : "unsupported",
+      connected: false,
+      voice: false,
+      members: [],
+      updatedAt: Date.now(),
+      lastError: "",
+    };
+  }
+
   function handleOopzState(req, res) {
     if (oopzVoice) oopzVoice.start();
     sendJson(
       res,
       200,
-      oopzVoice
-        ? oopzVoice.getState()
-        : { source: "oopz-local", state: "stopped", connected: false, voice: false, members: [], updatedAt: Date.now(), lastError: "" },
+      oopzVoice ? oopzVoice.getState() : getOopzFallbackState(),
     );
   }
 
   function handleOopzRecheck(req, res) {
     if (!oopzVoice) {
-      sendJson(res, 200, { source: "oopz-local", state: "stopped", connected: false, voice: false, members: [], updatedAt: Date.now(), lastError: "" });
+      sendJson(res, 200, getOopzFallbackState());
       return;
     }
     sendJson(res, 200, oopzVoice.recheck());
@@ -113,9 +126,7 @@ function createWidgetRoutes(providerManager, danmakuHistory, oopzVoice) {
       { event: "danmaku-status", data: providerManager.getDanmakuStatus() },
       {
         event: "oopz-state",
-        data: oopzVoice
-          ? oopzVoice.getState()
-          : { source: "oopz-local", state: "stopped", connected: false, voice: false, members: [], updatedAt: Date.now(), lastError: "" },
+        data: oopzVoice ? oopzVoice.getState() : getOopzFallbackState(),
       },
     ];
     if (danmakuHistory) {

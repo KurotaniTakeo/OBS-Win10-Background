@@ -70,6 +70,7 @@ class ConfigManager {
       this.defaultConfig.widgets,
     );
     this.globalWidgets = WidgetUtils.normalizeGlobalWidgets(undefined);
+    this.platform = "";
     this.init();
   }
 
@@ -106,6 +107,7 @@ class ConfigManager {
       eventBinder.bindProfileEvents();
       this.preferencesManager.bindControls();
       this.bindManualSaveGuard();
+      await this.loadAppVersion();
       if (typeof WidgetsConfigUI !== "undefined") {
         this.widgetsUI = new WidgetsConfigUI(this);
         this.widgetsUI.init();
@@ -117,10 +119,7 @@ class ConfigManager {
       this.updateSaveUi();
       this.initConfigShortcut();
       window.addEventListener("pagehide", () => this.flushOnPageClose());
-      await Promise.allSettled([
-        this.loadProfileList(),
-        this.loadAppVersion(),
-      ]);
+      await Promise.allSettled([this.loadProfileList()]);
       if (typeof PreviewPanel !== "undefined") {
         this.previewPanel = new PreviewPanel(this);
         this.previewPanel.init();
@@ -141,14 +140,30 @@ class ConfigManager {
   async loadAppVersion() {
     try {
       const versionInfo = await this.apiService.getVersion();
-      if (versionInfo && versionInfo.version) {
-        const versionLabel = document.getElementById("app-version");
-        if (versionLabel) {
-          versionLabel.textContent = versionInfo.version;
-        }
-      }
+      this.applyVersionInfo(versionInfo);
     } catch (error) {
       configLog.warn("加载版本信息失败:", error.message);
+    }
+  }
+
+  applyVersionInfo(versionInfo) {
+    if (!versionInfo) return;
+    if (typeof versionInfo.platform === "string" && versionInfo.platform) {
+      const changed = versionInfo.platform !== this.platform;
+      this.platform = versionInfo.platform;
+      if (
+        changed &&
+        this.widgetsUI &&
+        typeof this.widgetsUI.applyOopzPlatform === "function"
+      ) {
+        this.widgetsUI.applyOopzPlatform(this.platform);
+      }
+    }
+    if (versionInfo.version) {
+      const versionLabel = document.getElementById("app-version");
+      if (versionLabel) {
+        versionLabel.textContent = versionInfo.version;
+      }
     }
   }
 
@@ -578,10 +593,7 @@ class ConfigManager {
         return;
       }
 
-      const versionLabel = document.getElementById("app-version");
-      if (versionLabel) {
-        versionLabel.textContent = versionInfo.version;
-      }
+      this.applyVersionInfo(versionInfo);
 
       const themeColor = this.getUiAccentColor();
 

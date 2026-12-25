@@ -93,6 +93,12 @@ class WidgetsConfigUI {
     this.oopzStatusRequestId = 0;
     this.oopzState = null;
     this.oopzRechecking = false;
+    this.oopzPlatform =
+      typeof configManager.platform === "string"
+        ? configManager.platform
+        : "";
+    this.oopzSupported = WidgetUtils.isOopzSupportedPlatform(this.oopzPlatform);
+    this.oopzPlatformResolved = !!this.oopzPlatform;
   }
 
   init() {
@@ -125,7 +131,15 @@ class WidgetsConfigUI {
   renderOverlapNotices() {
     if (typeof WidgetUtils.getOverlapConflicts !== "function") return;
     const widgets = WidgetUtils.normalizeWidgets(this.widgets);
-    const conflicts = WidgetUtils.getOverlapConflicts(widgets);
+    let conflictWidgets = widgets;
+    if (!this.isOopzSupported()) {
+      conflictWidgets = {
+        ...widgets,
+        oopz: { ...widgets.oopz, enabled: false },
+        statusCards: { ...widgets.statusCards, oopzMuteLink: false },
+      };
+    }
+    const conflicts = WidgetUtils.getOverlapConflicts(conflictWidgets);
     const pageIds = {
       todo: "widget-overlap-todo",
       nowPlaying: "widget-overlap-now-playing",
@@ -170,16 +184,45 @@ class WidgetsConfigUI {
     if (label) label.classList.toggle("w10-checkbox--checked", !!checked);
   }
 
+  isOopzSupported() {
+    return this.oopzSupported === true;
+  }
+
+  syncEnhancedControlDisabled(control) {
+    if (!control) return;
+    if (
+      control._w10Select &&
+      typeof control._w10Select._syncFromNative === "function"
+    ) {
+      control._w10Select._syncFromNative();
+    }
+    if (
+      control._w10NumberInput &&
+      typeof control._w10NumberInput._syncVisualState === "function"
+    ) {
+      control._w10NumberInput._syncVisualState();
+    }
+    if (
+      control._w10Slider &&
+      typeof control._w10Slider._syncStaticState === "function"
+    ) {
+      control._w10Slider._syncStaticState();
+    }
+  }
+
   /* ---------------- 全局设置共用控制 ---------------- */
 
   bindWidgetGlobalControls() {
     WIDGET_GLOBAL_CONTROLS.forEach(({ id, key, label }) => {
+      const platformBlocked = () =>
+        id === "oopz" && !this.isOopzSupported();
       const toggle = document.getElementById(
         `toggle-widget-${key}-use-global`,
       );
       if (toggle) {
         toggle.addEventListener("click", (event) => {
           event.preventDefault();
+          if (platformBlocked()) return;
           const next = !this.configManager.getWidgetUseGlobal(id);
           this.configManager.setWidgetUseGlobal(id, next);
           this.syncFromConfig();
@@ -190,6 +233,7 @@ class WidgetsConfigUI {
       const toGlobal = document.getElementById(`btn-widget-${key}-to-global`);
       if (toGlobal) {
         toGlobal.addEventListener("click", async () => {
+          if (platformBlocked()) return;
           if (this.configManager.getWidgetUseGlobal(id)) return;
           const confirmed = await DialogManager.showConfirmDialog({
             anchor: toGlobal,
@@ -213,6 +257,7 @@ class WidgetsConfigUI {
       );
       if (fromGlobal) {
         fromGlobal.addEventListener("click", async () => {
+          if (platformBlocked()) return;
           if (!this.configManager.getWidgetUseGlobal(id)) return;
           const confirmed = await DialogManager.showConfirmDialog({
             anchor: fromGlobal,
@@ -912,11 +957,13 @@ class WidgetsConfigUI {
     }
     container.innerHTML = "";
 
-    if (this.widgets.statusCards.oopzMuteLink) {
+    const showMuteLink =
+      this.isOopzSupported() && this.widgets.statusCards.oopzMuteLink;
+    if (showMuteLink) {
       this.renderOopzMuteLockedStatusRow(container);
     }
 
-    if (cards.length === 0 && !this.widgets.statusCards.oopzMuteLink) {
+    if (cards.length === 0 && !showMuteLink) {
       const empty = document.createElement("div");
       empty.className = "widget-list-empty";
       empty.textContent = "还没有状态卡片，点击右上方“添加卡片”开始创建。";
@@ -2117,7 +2164,134 @@ class WidgetsConfigUI {
 
   /* ---------------- Oopz 语音 ---------------- */
 
+  applyOopzPlatform(platform, supported) {
+    const nextPlatform =
+      typeof platform === "string" && platform ? platform : this.oopzPlatform;
+    const nextSupported =
+      typeof supported === "boolean"
+        ? supported
+        : WidgetUtils.isOopzSupportedPlatform(nextPlatform);
+    const changed =
+      nextPlatform !== this.oopzPlatform ||
+      nextSupported !== this.oopzSupported;
+    this.oopzPlatform = nextPlatform;
+    this.oopzSupported = nextSupported;
+    if (nextPlatform) {
+      this.oopzPlatformResolved = true;
+      this.configManager.platform = nextPlatform;
+    }
+    if (changed) {
+      this.applyOopzPlatformSupport();
+      this.renderStatusCards();
+      this.renderOverlapNotices();
+      if (
+        this.configManager.previewPanel &&
+        typeof this.configManager.previewPanel.refreshSummary === "function"
+      ) {
+        this.configManager.previewPanel.refreshSummary();
+      }
+    }
+    return changed;
+  }
+
+  applyOopzPlatformSupport() {
+    const supported = this.isOopzSupported();
+    const page = document.getElementById("page-widget-voice");
+    if (page) {
+      page.classList.toggle("is-platform-disabled", !supported);
+    }
+    const notice = document.getElementById("oopz-platform-notice");
+    if (notice) {
+      if (supported) {
+        notice.hidden = true;
+        notice.textContent = "";
+      } else {
+        const platformLabel = WidgetUtils.getPlatformDisplayName(
+          this.oopzPlatform,
+        );
+        notice.textContent =
+          `当前系统（${platformLabel}）不支持 Oopz 语音面板。Oopz 客户端仅支持 Windows，语音面板与语音闭麦联动已在此平台强制禁用。`;
+        notice.hidden = false;
+      }
+    }
+
+    if (page) {
+      page
+        .querySelectorAll("button, input, select, textarea")
+        .forEach((control) => {
+          if (control.classList.contains("config-group-title")) return;
+          if (!supported) {
+            if (control.dataset.oopzPlatformDisabled !== "1") {
+              control.dataset.oopzPrevDisabled = control.disabled ? "1" : "0";
+              control.dataset.oopzPlatformDisabled = "1";
+            }
+            control.disabled = true;
+            control.setAttribute("aria-disabled", "true");
+            this.syncEnhancedControlDisabled(control);
+          } else if (control.dataset.oopzPlatformDisabled === "1") {
+            const wasDisabled = control.dataset.oopzPrevDisabled === "1";
+            delete control.dataset.oopzPlatformDisabled;
+            delete control.dataset.oopzPrevDisabled;
+            control.disabled = wasDisabled;
+            if (!wasDisabled) control.removeAttribute("aria-disabled");
+            this.syncEnhancedControlDisabled(control);
+          }
+        });
+    }
+
+    const toggle = document.getElementById("toggle-widget-oopz");
+    if (toggle) {
+      this.setToggle(
+        "toggle-widget-oopz",
+        supported && !!this.widgets.oopz.enabled,
+      );
+      toggle.disabled = !supported;
+      if (supported) {
+        toggle.removeAttribute("aria-disabled");
+      } else {
+        toggle.setAttribute("aria-disabled", "true");
+      }
+    }
+
+    const linkToggle = document.getElementById("toggle-oopz-mute-link");
+    if (linkToggle) {
+      this.setToggle(
+        "toggle-oopz-mute-link",
+        supported &&
+          !!(this.widgets.statusCards && this.widgets.statusCards.oopzMuteLink),
+      );
+      linkToggle.disabled = !supported;
+      if (supported) {
+        linkToggle.removeAttribute("aria-disabled");
+      } else {
+        linkToggle.setAttribute("aria-disabled", "true");
+      }
+    }
+    const muteIconButton = document.getElementById("btn-oopz-mute-icon");
+    if (muteIconButton) {
+      muteIconButton.disabled = !supported;
+      if (supported) {
+        muteIconButton.removeAttribute("aria-disabled");
+      } else {
+        muteIconButton.setAttribute("aria-disabled", "true");
+      }
+    }
+    const muteText = document.getElementById("widget-oopz-mute-text");
+    if (muteText) {
+      muteText.disabled = !supported;
+      if (supported) {
+        muteText.removeAttribute("aria-disabled");
+      } else {
+        muteText.setAttribute("aria-disabled", "true");
+      }
+    }
+
+    this.syncOopzIdleControls();
+    this.renderOopzMemberPicker();
+  }
+
   applyOopzPatch(patch) {
+    if (!this.isOopzSupported()) return this.widgets.oopz;
     const normalized = WidgetUtils.normalizeOopzWidget({
       ...this.widgets.oopz,
       ...patch,
@@ -2130,6 +2304,7 @@ class WidgetsConfigUI {
     const input = document.getElementById(inputId);
     if (!input) return;
     input.addEventListener("change", () => {
+      if (!this.isOopzSupported()) return;
       const normalized = this.applyOopzPatch({ [field]: input.value });
       input.value = String(normalized[field]);
       this.syncOopzIdleControls();
@@ -2139,14 +2314,16 @@ class WidgetsConfigUI {
 
   syncOopzIdleControls() {
     const oopz = this.widgets.oopz;
+    const supported = this.isOopzSupported();
     const hideMode = oopz.inactiveMode === "hide";
     const idleToggle = document.getElementById("toggle-widget-oopz-idle-hide");
     const timeout = document.getElementById("widget-oopz-idle-timeout");
     if (idleToggle) {
-      idleToggle.disabled = hideMode;
+      idleToggle.disabled = !supported || hideMode;
     }
     if (timeout) {
-      timeout.disabled = hideMode || !oopz.idleHide;
+      timeout.disabled = !supported || hideMode || !oopz.idleHide;
+      this.syncEnhancedControlDisabled(timeout);
     }
   }
 
@@ -2175,6 +2352,7 @@ class WidgetsConfigUI {
     if (toggle) {
       toggle.addEventListener("click", (event) => {
         event.preventDefault();
+        if (!this.isOopzSupported()) return;
         const normalized = this.applyOopzPatch({ enabled: !oopz().enabled });
         this.setToggle("toggle-widget-oopz", normalized.enabled);
         this.commit();
@@ -2188,6 +2366,7 @@ class WidgetsConfigUI {
     if (avatarToggle) {
       avatarToggle.addEventListener("click", (event) => {
         event.preventDefault();
+        if (!this.isOopzSupported()) return;
         const normalized = this.applyOopzPatch({
           showAvatar: !oopz().showAvatar,
         });
@@ -2199,6 +2378,7 @@ class WidgetsConfigUI {
     const nameMode = document.getElementById("widget-oopz-name-mode");
     if (nameMode) {
       nameMode.addEventListener("change", () => {
+        if (!this.isOopzSupported()) return;
         const normalized = this.applyOopzPatch({
           nameMode: nameMode.value,
         });
@@ -2212,6 +2392,7 @@ class WidgetsConfigUI {
     );
     if (inactiveMode) {
       inactiveMode.addEventListener("change", () => {
+        if (!this.isOopzSupported()) return;
         const normalized = this.applyOopzPatch({
           inactiveMode: inactiveMode.value,
         });
@@ -2225,6 +2406,7 @@ class WidgetsConfigUI {
     if (idleToggle) {
       idleToggle.addEventListener("click", (event) => {
         event.preventDefault();
+        if (!this.isOopzSupported()) return;
         if (oopz().inactiveMode === "hide") return;
         const normalized = this.applyOopzPatch({
           idleHide: !oopz().idleHide,
@@ -2239,6 +2421,7 @@ class WidgetsConfigUI {
     if (toastJoin) {
       toastJoin.addEventListener("click", (event) => {
         event.preventDefault();
+        if (!this.isOopzSupported()) return;
         const normalized = this.applyOopzPatch({
           joinToastEnabled: !oopz().joinToastEnabled,
         });
@@ -2256,6 +2439,7 @@ class WidgetsConfigUI {
     if (toastLeave) {
       toastLeave.addEventListener("click", (event) => {
         event.preventDefault();
+        if (!this.isOopzSupported()) return;
         const normalized = this.applyOopzPatch({
           leaveToastEnabled: !oopz().leaveToastEnabled,
         });
@@ -2270,6 +2454,7 @@ class WidgetsConfigUI {
     const toastAnchor = document.getElementById("widget-oopz-toast-anchor");
     if (toastAnchor) {
       toastAnchor.addEventListener("change", () => {
+        if (!this.isOopzSupported()) return;
         const normalized = this.applyOopzPatch({
           toastAnchor: toastAnchor.value,
         });
@@ -2281,6 +2466,7 @@ class WidgetsConfigUI {
     const panelAnchor = document.getElementById("widget-oopz-anchor");
     if (panelAnchor) {
       panelAnchor.addEventListener("change", () => {
+        if (!this.isOopzSupported()) return;
         const normalized = this.applyOopzPatch({
           anchor: panelAnchor.value,
         });
@@ -2292,11 +2478,13 @@ class WidgetsConfigUI {
     const selfName = document.getElementById("widget-oopz-self-name");
     if (selfName) {
       selfName.addEventListener("input", () => {
+        if (!this.isOopzSupported()) return;
         oopz().selfName = selfName.value.slice(0, 80);
         this.commit();
         this.renderOopzMemberPicker();
       });
       selfName.addEventListener("blur", () => {
+        if (!this.isOopzSupported()) return;
         const normalized = this.applyOopzPatch({ selfName: selfName.value });
         selfName.value = normalized.selfName;
         this.commit();
@@ -2317,6 +2505,7 @@ class WidgetsConfigUI {
     if (linkToggle) {
       linkToggle.addEventListener("click", (event) => {
         event.preventDefault();
+        if (!this.isOopzSupported()) return;
         const next = !status().oopzMuteLink;
         this.widgets.statusCards = WidgetUtils.normalizeStatusCardsWidget({
           ...status(),
@@ -2334,6 +2523,7 @@ class WidgetsConfigUI {
     if (muteIconButton) {
       muteIconButton.addEventListener("click", (event) => {
         event.stopPropagation();
+        if (!this.isOopzSupported()) return;
         const iconPicker = this.configManager.iconPicker;
         if (!iconPicker || typeof iconPicker.openIconPicker !== "function") {
           return;
@@ -2362,6 +2552,7 @@ class WidgetsConfigUI {
     const muteText = document.getElementById("widget-oopz-mute-text");
     if (muteText) {
       muteText.addEventListener("input", () => {
+        if (!this.isOopzSupported()) return;
         this.widgets.statusCards = WidgetUtils.normalizeStatusCardsWidget({
           ...status(),
           oopzMuteLinkText: muteText.value.slice(
@@ -2373,6 +2564,7 @@ class WidgetsConfigUI {
         this.renderStatusCards();
       });
       muteText.addEventListener("blur", () => {
+        if (!this.isOopzSupported()) return;
         const trimmed = muteText.value.trim();
         if (trimmed !== muteText.value) {
           muteText.value = trimmed;
@@ -2391,12 +2583,19 @@ class WidgetsConfigUI {
   renderOopzMemberPicker() {
     const picker = document.getElementById("oopz-member-picker");
     if (!picker) return;
+    picker.innerHTML = "";
+    if (!this.isOopzSupported()) {
+      const unsupported = document.createElement("div");
+      unsupported.className = "widget-list-empty";
+      unsupported.textContent = "当前平台不支持";
+      picker.appendChild(unsupported);
+      return;
+    }
     const state = this.oopzState || null;
     const members =
       state && state.connected && state.voice && Array.isArray(state.members)
         ? state.members
         : [];
-    picker.innerHTML = "";
     if (members.length === 0) {
       const empty = document.createElement("div");
       empty.className = "widget-list-empty";
@@ -2443,6 +2642,7 @@ class WidgetsConfigUI {
     if (!this.oopzStatusTimer) {
       this.oopzStatusTimer = setInterval(() => {
         if (document.hidden) return;
+        if (this.oopzPlatformResolved && !this.isOopzSupported()) return;
         this.refreshOopzStatus();
       }, 3000);
     }
@@ -2455,6 +2655,7 @@ class WidgetsConfigUI {
       const status = await this.configManager.apiService.getOopzState();
       if (requestId !== this.oopzStatusRequestId) return null;
       this.oopzState = status;
+      this.applyOopzPlatform(status.platform, status.supported);
       this.renderOopzStatus(status);
       this.renderOopzMemberPicker();
       return status;
@@ -2479,7 +2680,7 @@ class WidgetsConfigUI {
   async recheckOopz() {
     const api = this.configManager.apiService;
     const button = document.getElementById("btn-widget-oopz-recheck");
-    if (!api || this.oopzRechecking) return;
+    if (!api || this.oopzRechecking || !this.isOopzSupported()) return;
     const originalText = button ? button.textContent : "";
     this.oopzRechecking = true;
     if (button) {
@@ -2491,6 +2692,7 @@ class WidgetsConfigUI {
       const status = await api.recheckOopz();
       if (requestId === this.oopzStatusRequestId) {
         this.oopzState = status;
+        this.applyOopzPlatform(status.platform, status.supported);
         this.renderOopzStatus(status);
         this.renderOopzMemberPicker();
       }
@@ -2511,7 +2713,7 @@ class WidgetsConfigUI {
     } finally {
       this.oopzRechecking = false;
       if (button) {
-        button.disabled = false;
+        button.disabled = !this.isOopzSupported();
         button.textContent = originalText;
       }
     }
@@ -2537,11 +2739,12 @@ class WidgetsConfigUI {
     const voice = connected && data.voice === true;
     const members =
       voice && Array.isArray(data.members) ? data.members : [];
+    const supported = this.isOopzSupported() && data.supported !== false;
     const enabled = !!(this.widgets.oopz && this.widgets.oopz.enabled);
     const linked = !!(
       this.widgets.statusCards && this.widgets.statusCards.oopzMuteLink
     );
-    const shouldShow = enabled || linked;
+    const shouldShow = !supported || enabled || linked;
     const icon = document.getElementById("widget-oopz-runtime-icon");
     const text = document.getElementById("widget-oopz-runtime-text");
     const detail = document.getElementById("widget-oopz-runtime-detail");
@@ -2562,6 +2765,21 @@ class WidgetsConfigUI {
 
     runtime.hidden = !shouldShow;
     if (!shouldShow) return;
+
+    if (!supported) {
+      const platformLabel = WidgetUtils.getPlatformDisplayName(
+        this.oopzPlatform,
+      );
+      setStatus(
+        "is-info",
+        "\uE946",
+        "当前平台不支持语音面板",
+        `Oopz 仅支持 Windows；当前系统：${platformLabel}。`,
+      );
+      if (guide) guide.hidden = true;
+      if (retry) retry.hidden = true;
+      return;
+    }
 
     if (connected && voice) {
       const names = members
@@ -2657,12 +2875,16 @@ class WidgetsConfigUI {
     setValue("widget-status-scale", statusCards.scale);
     setValue("widget-status-margin-x", statusCards.marginX);
     setValue("widget-status-margin-y", statusCards.marginY);
-    this.setToggle("toggle-oopz-mute-link", statusCards.oopzMuteLink);
+    const oopzSupported = this.isOopzSupported();
+    this.setToggle(
+      "toggle-oopz-mute-link",
+      oopzSupported && statusCards.oopzMuteLink,
+    );
     this.syncOopzMuteLinkControls();
     this.renderStatusCards();
 
     const oopz = widgets.oopz;
-    this.setToggle("toggle-widget-oopz", oopz.enabled);
+    this.setToggle("toggle-widget-oopz", oopzSupported && oopz.enabled);
     setValue("widget-oopz-provider", oopz.provider);
     setValue("widget-oopz-self-name", oopz.selfName || "");
     this.setToggle("toggle-widget-oopz-avatar", oopz.showAvatar);
@@ -2729,6 +2951,7 @@ class WidgetsConfigUI {
     setValue("widget-dm-margin-y", danmaku.marginY);
     this.syncClearHistoryButton();
     this.syncWidgetGlobalControls(widgets);
+    this.applyOopzPlatformSupport();
     this.renderOverlapNotices();
   }
 

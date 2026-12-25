@@ -130,7 +130,7 @@ class ApiService {
 
   /**
    * 获取当前版本信息
-   * @returns {Promise<{version: string, repo: string} | null>}
+   * @returns {Promise<{version: string, repo: string, platform: string} | null>}
    */
   async getVersion() {
     const response = await fetch(

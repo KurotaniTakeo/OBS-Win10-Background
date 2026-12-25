@@ -670,8 +670,8 @@ class PreviewPanel {
         : ""
     }`;
     const signature = `${saveSig}|${this.getProfileName()}|${
-      this.lastDraftJson || ""
-    }`;
+      this.configManager.platform || ""
+    }|${this.lastDraftJson || ""}`;
     if (signature === this.lastSummarySignature) return;
     this.lastSummarySignature = signature;
 
@@ -769,9 +769,17 @@ class PreviewPanel {
         danmakuEl.textContent = `已启用 · 房间 ${room}`;
       }
     }
+    const platform = this.configManager.platform || "";
+    const oopzSupported =
+      typeof WidgetUtils !== "undefined" &&
+      typeof WidgetUtils.isOopzSupportedPlatform === "function"
+        ? WidgetUtils.isOopzSupportedPlatform(platform)
+        : platform === "win32";
     const oopzEl = get("summary-oopz");
     if (oopzEl) {
-      if (!widgets || !widgets.oopz.enabled) {
+      if (!oopzSupported) {
+        oopzEl.textContent = "当前平台不可用（仅支持 Windows）";
+      } else if (!widgets || !widgets.oopz.enabled) {
         oopzEl.textContent = widgets && widgets.oopz.selfName
           ? "未启用 · 已设昵称"
           : "未启用";
@@ -793,9 +801,10 @@ class PreviewPanel {
         const shownCount = widgets.statusCards.cards.filter(
           (card) => card.enabled,
         ).length;
-        const linkLabel = widgets.statusCards.oopzMuteLink
-          ? "含语音联动"
-          : "";
+        const linkLabel =
+          oopzSupported && widgets.statusCards.oopzMuteLink
+            ? "含语音联动"
+            : "";
         if (shownCount && linkLabel) {
           statusCardsEl.textContent = `显示中 · ${shownCount} 张 · ${linkLabel}`;
         } else if (shownCount) {
