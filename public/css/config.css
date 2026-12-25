@@ -163,8 +163,9 @@ html.aside-init-hidden .config-topbar-copy {
   }
 }
 
-/* 首帧恢复已保存状态时不要误播顶栏按钮动画 */
+/* 首帧恢复已保存状态时不要误播顶栏按钮动画，同时避免顶栏按钮绕过加载遮罩提前显示 */
 html.config-pending .config-topbar-reveal {
+  visibility: hidden;
   transition: none;
 }
 
