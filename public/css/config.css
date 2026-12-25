@@ -129,7 +129,7 @@ code {
   transition:
     max-width var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
     margin-right var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    opacity var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
     visibility 0s linear var(--w10-motion-duration-normal, 250ms);
 }
 
@@ -1641,11 +1641,6 @@ html.aside-resizing * {
   width: 0;
   box-shadow: inset 1px 0 0 transparent;
   pointer-events: none;
-  transition:
-    width var(--w10-motion-duration-fast, 150ms)
-      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5)),
-    box-shadow var(--w10-motion-duration-fast, 150ms)
-      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5));
 }
 
 .config-aside::-webkit-scrollbar {
@@ -1682,11 +1677,6 @@ html.aside-resizing * {
 .aside-init-hidden .config-aside-inner {
   opacity: 0;
   transform: translateX(24px);
-  transition:
-    opacity var(--w10-motion-duration-fast, 150ms)
-      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5)),
-    transform var(--w10-motion-duration-fast, 150ms)
-      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5));
 }
 
 .aside-card {
@@ -2495,8 +2485,10 @@ html.performance-mode *,
 html.performance-mode *::before,
 html.performance-mode *::after {
   animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
 
