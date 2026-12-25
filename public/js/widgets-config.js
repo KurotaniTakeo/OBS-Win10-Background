@@ -2058,7 +2058,19 @@ class WidgetsConfigUI {
     const guide = document.getElementById("widget-dm-runtime-guide");
     const desc = document.getElementById("widget-dm-runtime-desc");
     const retry = document.getElementById("btn-widget-dm-recheck");
+    const download = document.getElementById("widget-dm-download-link");
     const state = data.state || "disabled";
+    const platform = this.configManager.platform || this.oopzPlatform || "";
+    const nonWindows = !!platform && platform !== "win32";
+    const retryGuide = nonWindows
+      ? "请确认本机 blivechat 已启动（macOS / Linux 可通过源码或 Docker 运行），且服务地址与端口一致。"
+      : "请确认本机 blivechat 已启动，且服务地址与端口一致。";
+    const needsConfigGuide = nonWindows
+      ? "本功能通过本机 blivechat 获取弹幕，服务默认监听 12450 端口；macOS / Linux 可通过源码或 Docker 运行。"
+      : "本功能通过本机 blivechat 获取弹幕，需要先下载并运行它；服务默认监听 12450 端口。";
+    if (download) {
+      download.textContent = nonWindows ? "下载 Windows 版" : "下载 blivechat";
+    }
 
     const apply = (tone, glyph, heading, detailText, guideText, showRetry) => {
       runtime.classList.remove("is-warning", "is-info");
@@ -2110,7 +2122,7 @@ class WidgetsConfigUI {
         "\uE7BA",
         "连接中断，正在重试",
         `${data.message || ""}${retryHint}`,
-        "请确认本机 blivechat 已启动，且服务地址与端口一致。",
+        retryGuide,
         true,
       );
       return;
@@ -2122,7 +2134,7 @@ class WidgetsConfigUI {
         "\uE7BA",
         "无法连接 blivechat",
         data.message || "请检查 blivechat 服务与房间号。",
-        "请确认本机 blivechat 已启动，且服务地址与端口一致。",
+        retryGuide,
         true,
       );
       return;
@@ -2146,7 +2158,7 @@ class WidgetsConfigUI {
         "\uE946",
         "等待填写直播间房间号",
         "填写房间号后会自动连接本机 blivechat。",
-        "本功能通过本机 blivechat 获取弹幕，需要先下载并运行它；服务默认监听 12450 端口。",
+        needsConfigGuide,
         false,
       );
       return;
