@@ -1331,7 +1331,7 @@
 }
 
 .w10-color-picker__presets-toggle-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 12px;
   line-height: 1;
 }

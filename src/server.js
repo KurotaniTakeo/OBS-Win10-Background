@@ -35,6 +35,8 @@ const { DanmakuHistory } = require("./widgets/danmaku-history");
 const { OopzVoiceService } = require("./widgets/oopz-voice");
 const widgetEvents = require("./widgets/events");
 const { createWidgetRoutes } = require("./routes/widgets");
+const { createPreferencesHandlers } = require("./routes/preferences");
+const { getPreferredPort } = require("./config/preferences");
 const {
   handleCheckUpdate,
   handleApplyUpdate,
@@ -55,8 +57,18 @@ const DEV_MODE =
 // 服务器配置
 const DEFAULT_PORT = 18080;
 const MAX_PORT_TRIES = 10;
-const BASE_PORT = Number(process.env.PORT) || DEFAULT_PORT;
+const ENV_PORT = Number(process.env.PORT) || 0;
+const BASE_PORT = ENV_PORT || getPreferredPort() || DEFAULT_PORT;
 let currentPort = BASE_PORT;
+let restartScheduled = false;
+
+const { handleGetPreferences, handleUpdatePreferences } =
+  createPreferencesHandlers({
+    getServerState: () => ({
+      port: currentPort,
+      portManagedByEnv: Boolean(ENV_PORT),
+    }),
+  });
 
 function isLoopbackHostname(hostname) {
   return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(
@@ -100,18 +112,25 @@ function isAllowedOrigin(req) {
 /**
  * 重启服务器
  */
-function scheduleServerRestart(server) {
+function scheduleServerRestart(server, options = {}) {
+  const { openBrowser = true } = options;
   setTimeout(() => {
     let launched = false;
     const launch = () => {
       if (launched) return;
       launched = true;
+      const childEnv = { ...process.env };
+      if (openBrowser) {
+        delete childEnv.OBS_NO_OPEN_BROWSER;
+      } else {
+        childEnv.OBS_NO_OPEN_BROWSER = "1";
+      }
       const child = spawn(
         process.execPath,
         [__filename, ...process.argv.slice(2)],
         {
           cwd: ROOT_DIR,
-          env: process.env,
+          env: childEnv,
           detached: true,
           stdio: "ignore",
         },
@@ -237,6 +256,35 @@ const server = http.createServer((req, res) => {
 
   if (pathname === "/api/config/reset" && req.method === "POST") {
     handleResetConfig(req, res);
+    return;
+  }
+
+  // 全局设置（配置页自身）
+  if (pathname === "/api/preferences" && req.method === "GET") {
+    handleGetPreferences(req, res);
+    return;
+  }
+
+  if (pathname === "/api/preferences" && req.method === "PATCH") {
+    void handleUpdatePreferences(req, res);
+    return;
+  }
+
+  if (pathname === "/api/server/restart" && req.method === "POST") {
+    if (restartScheduled) {
+      res.writeHead(409, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ success: false, message: "服务正在重启" }));
+      return;
+    }
+    restartScheduled = true;
+    res.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    res.end(JSON.stringify({ success: true }));
+    setTimeout(() => {
+      scheduleServerRestart(server, { openBrowser: false });
+    }, 150);
     return;
   }
 
@@ -412,7 +460,7 @@ function startServer(port, attempt = 0) {
       log.info("修改 public/ 自动刷新，修改 src/ 自动重启");
     }
 
-    if (DEV_MODE) {
+    if (DEV_MODE || process.env.OBS_NO_OPEN_BROWSER === "1") {
       return;
     }
 
@@ -446,6 +494,10 @@ function startServer(port, attempt = 0) {
       const nextPort = port + 1;
       const reason =
         error.code === "EADDRINUSE" ? "被占用" : "被系统保留或无权限";
+      if (nextPort > 65535) {
+        log.error(`端口 ${port} ${reason}，且已达到最大端口号 65535。`);
+        process.exit(1);
+      }
       log.warn(`端口 ${port} ${reason}，尝试切换到 ${nextPort}...`);
       currentPort = nextPort;
       startServer(nextPort, attempt + 1);

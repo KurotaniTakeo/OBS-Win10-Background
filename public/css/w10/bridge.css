@@ -289,7 +289,7 @@
   padding: 0;
   margin: 0 2px;
   box-sizing: border-box;
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 18px;
   line-height: 1;
   vertical-align: middle;

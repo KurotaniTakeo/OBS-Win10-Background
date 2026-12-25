@@ -18,8 +18,9 @@ class ConfigApplier {
    * @param {Object} config - 配置对象
    */
   static applyConfig(config) {
-    // 应用字体到全局及配置面板
-    if (config.fontFamily) {
+    // 应用字体到场景页；配置页字体由「应用设置 → 配置页字体」独立控制
+    const isConfigUi = typeof PreferencesManager !== "undefined";
+    if (config.fontFamily && !isConfigUi) {
       document.body.style.fontFamily = config.fontFamily;
 
       // 场景页图标的字体由 CSS 统一控制，这里只处理配置面板
@@ -165,6 +166,12 @@ class ConfigApplier {
    * @param {string} color - HEX颜色
    */
   static applyThemeColor(color) {
+    if (
+      typeof PreferencesManager !== "undefined" &&
+      typeof PreferencesManager.resolveAccentColor === "function"
+    ) {
+      color = PreferencesManager.resolveAccentColor(color);
+    }
     const style = document.getElementById("theme-style");
     if (!style) {
       const newStyle = document.createElement("style");
@@ -212,6 +219,12 @@ class ConfigApplier {
       }
     `;
 
+    if (
+      window.preferencesManager &&
+      typeof window.preferencesManager.updateThemeHint === "function"
+    ) {
+      window.preferencesManager.updateThemeHint();
+    }
   }
 
   /**

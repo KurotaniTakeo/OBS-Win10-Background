@@ -28,6 +28,39 @@
 - 版权声明：Copyright Node.js contributors. All rights reserved.
 - 完整许可：构建 Windows 便携包时，会将对应 Node.js 版本的 `LICENSE` 一并放入便携包 `licenses/Node.js-LICENSE.txt`；在线版本见 [Node.js LICENSE](https://github.com/nodejs/node/blob/main/LICENSE)
 
+### Fluent UI System Icons（配置页图标回退子集）
+
+- 用途：配置页界面图标在缺少 Segoe MDL2 Assets 时的回退显示；OBS 场景图标不使用该回退
+- 项目地址：[microsoft/fluentui-system-icons](https://github.com/microsoft/fluentui-system-icons)
+- 许可证：MIT
+- 版权声明：Copyright (c) Microsoft Corporation
+- 分发形式：`public/fonts/w10-config-icons-fallback.woff2`。该文件由本项目使用上述开源 SVG 图标中的配置页子集生成，不是 Microsoft 提供的字体文件；仅包含配置页界面所需的图标码位
+- 许可原文：[Fluent UI System Icons LICENSE](https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE)
+
+```text
+MIT License
+
+Copyright (c) Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ### MIT 许可证原文（adm-zip、ws）
 
 ```text
@@ -84,7 +117,8 @@ SOFTWARE.
 
 - “Windows”“Microsoft”“WinUI”“Segoe”等名称、标识与品牌归 Microsoft Corporation 或其关联公司所有
 - 界面风格是对 Windows 10 时期 Fluent Design / WinUI 风格的独立仿制，不代表 Microsoft 官方设计或产品
-- 本项目不包含 Microsoft 的源代码、字体文件、图标文件或其他专有资产；Segoe MDL2 Assets 仅在用户已安装该字体的系统上通过 CSS 字体族引用
+- 本项目不包含 Microsoft 的源代码、字体文件或其他专有资产；Segoe MDL2 Assets 仅在用户已安装该字体的系统上通过 CSS 字体族引用。配置页图标回退字体由按 MIT 许可证发布的开源 Fluent UI System Icons SVG 生成（见上文），不是 Microsoft 的字体或专有图标文件
+- Windows 便携包同样不包含 Segoe MDL2 Assets 字体文件；`public/fonts/w10-config-icons-fallback.woff2` 仅用于配置页，不参与 OBS 场景渲染
 
 ### Oopz
 
@@ -100,4 +134,8 @@ SOFTWARE.
 
 ### Segoe MDL2 Assets
 
-界面图标使用 Windows 内置的 Segoe MDL2 Assets 字体渲染。该字体由 Microsoft 提供并受其自身许可约束，本项目不随附或再分发字体文件；其他平台需由用户自行安装。
+场景与配置页界面图标优先使用 Windows 内置的 Segoe MDL2 Assets 字体渲染。该字体由 Microsoft 提供并受其自身许可约束，本项目不随附或再分发该字体文件；其他平台需由用户自行安装，才能完整显示 OBS 场景中的图标。
+
+### Fluent UI System Icons
+
+配置页界面图标在缺少 Segoe MDL2 Assets 时，回退到随项目内置的 Fluent UI System Icons 子集。该子集按 MIT 许可证使用 Microsoft 开源的 SVG 图标生成，不是 Microsoft 提供的字体文件；OBS 场景不使用该回退。设置项位于「全局设置 → 图标库」，可选择自动、Segoe 优先或 Fluent 优先。

@@ -444,6 +444,8 @@ class EventBinder {
     let pinned = readPinned();
     let hovered = false;
     let hoverTimer = null;
+    const isHoverExpandEnabled = () =>
+      this.configManager.preferencesManager.get("sidebarHoverExpand") !== false;
 
     const clearHoverTimer = () => {
       if (hoverTimer !== null) {
@@ -475,7 +477,7 @@ class EventBinder {
     };
 
     nav.addEventListener("mouseenter", () => {
-      if (pinned || hovered) return;
+      if (pinned || hovered || !isHoverExpandEnabled()) return;
       clearHoverTimer();
       hoverTimer = window.setTimeout(() => {
         hoverTimer = null;
@@ -487,6 +489,14 @@ class EventBinder {
     nav.addEventListener("mouseleave", () => {
       clearHoverTimer();
       if (pinned) return;
+      hovered = false;
+      render();
+    });
+
+    window.addEventListener("config:preferenceschange", () => {
+      if (isHoverExpandEnabled()) return;
+      clearHoverTimer();
+      if (!hovered) return;
       hovered = false;
       render();
     });
@@ -583,7 +593,7 @@ class EventBinder {
             if (copied) {
               this.configManager.notificationManager.showCopyUrlNotification(
                 obsUrl,
-                this.configManager.config?.themeColor || "#006eca",
+                this.configManager.getUiAccentColor(),
               );
             }
           } catch (e) {
@@ -598,7 +608,7 @@ class EventBinder {
             .then(() => {
               this.configManager.notificationManager.showCopyUrlNotification(
                 obsUrl,
-                this.configManager.config?.themeColor || "#006eca",
+                this.configManager.getUiAccentColor(),
               );
             })
             .catch(fallbackCopy);

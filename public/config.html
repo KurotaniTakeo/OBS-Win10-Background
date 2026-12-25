@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-w10-theme="dark" class="config-pending">
+<html lang="zh-CN" data-w10-theme="dark" class="config-pending config-ui">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -43,13 +43,13 @@
             src: local('Segoe MDL2 Assets');
         }
         .nav-icon {
-            font-family: 'Segoe MDL2 Assets', 'Segoe UI', sans-serif;
+            font-family: var(--config-icon-font, 'Segoe MDL2 Assets', 'Segoe UI', sans-serif);
         }
         .group-title-icon {
-            font-family: 'Segoe MDL2 Assets', 'Segoe UI', sans-serif;
+            font-family: var(--config-icon-font, 'Segoe MDL2 Assets', 'Segoe UI', sans-serif);
         }
         .btn-icon {
-            font-family: 'Segoe MDL2 Assets', 'Segoe UI', sans-serif;
+            font-family: var(--config-icon-font, 'Segoe MDL2 Assets', 'Segoe UI', sans-serif);
         }
     </style>
 </head>
@@ -61,6 +61,7 @@
             <span>OBS Windows 10 Background 配置</span>
         </div>
         <div class="config-topbar-actions">
+            <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-save-topbar" hidden><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span id="btn-save-topbar-text">保存</span></button>
             <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-copy-url"><span class="btn-icon">&#xE16D;</span><span>复制 OBS 浏览器源 URL</span></button>
             <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-toggle-aside" aria-label="隐藏右侧栏" aria-pressed="true"><span class="btn-icon" id="btn-toggle-aside-icon">&#xE890;</span><span id="btn-toggle-aside-text">隐藏右侧栏</span></button>
         </div>
@@ -108,6 +109,10 @@
             <a class="config-nav-item" href="/config/widgets/status-cards" data-route="widget-status-cards" data-page="page-widget-status-cards" aria-label="状态卡片">
                 <span class="nav-icon" aria-hidden="true">&#xE717;</span>
                 <span class="nav-text">状态卡片</span>
+            </a>
+            <a class="config-nav-item" href="/config/settings" data-route="settings" data-page="page-settings" aria-label="应用设置">
+                <span class="nav-icon" aria-hidden="true">&#xE713;</span>
+                <span class="nav-text">应用设置</span>
             </a>
             <a class="config-nav-item" href="/config/about" data-route="about" data-page="page-about" aria-label="关于">
                 <span class="nav-icon" aria-hidden="true">&#xE946;</span>
@@ -1233,6 +1238,137 @@
                 </div>
             </div>
 
+            <!-- ========== 应用设置 ========== -->
+            <div class="config-page" id="page-settings">
+                <h2 class="config-page-title">应用设置</h2>
+
+                <div class="config-section-group" data-collapse-key="settings-general">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-settings-general">
+                        <span class="group-title-icon" aria-hidden="true">&#xE70F;</span>
+                        <span class="config-group-title-text">编辑与导航</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
+
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>自动保存配置</span>
+                                <button class="toggle-switch active" type="button" id="pref-auto-save" aria-pressed="true" aria-label="自动保存配置"></button>
+                            </div>
+                        </div>
+                        <div class="config-hint">仅控制场景配置的自动保存；本页应用设置始终立即保存。关闭后请使用顶栏的“保存更改”或 Ctrl+S / Cmd+S。</div>
+                    </div>
+
+                    <div class="collapsible-content" id="pref-auto-save-delay-details">
+                        <div class="collapsible-content-inner">
+                            <div class="config-section" id="pref-auto-save-delay-wrap">
+                                <label class="config-label" for="pref-auto-save-delay">自动保存延迟（秒）</label>
+                                <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="pref-auto-save-delay" min="0.25" max="10" step="0.05" value="0.25" inputmode="decimal" aria-label="自动保存延迟（秒）">
+                                <div class="config-hint">停止编辑后等待多久自动保存，范围 0.25–10 秒。</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>悬停展开左侧导航</span>
+                                <button class="toggle-switch active" type="button" id="pref-sidebar-hover" aria-pressed="true" aria-label="悬停展开左侧导航"></button>
+                            </div>
+                        </div>
+                        <div class="config-hint">鼠标移入左侧导航时自动展开，点击固定后保持展开；关闭后仅通过按钮或键盘展开。</div>
+                    </div>
+                </div>
+
+                <div class="config-section-group" data-collapse-key="settings-appearance">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-settings-appearance">
+                        <span class="group-title-icon" aria-hidden="true">&#xE790;</span>
+                        <span class="config-group-title-text">界面与性能</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
+
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>配置页主题色跟随当前配置</span>
+                                <button class="toggle-switch active" type="button" id="pref-follow-theme" aria-pressed="true" aria-label="配置页主题色跟随当前配置"></button>
+                            </div>
+                        </div>
+                        <div class="config-hint" id="pref-follow-theme-hint">关闭后固定为 Windows 蓝 #006ECA。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <label class="config-label" for="pref-ui-font">配置页字体</label>
+                        <select class="config-input" id="pref-ui-font" aria-label="配置页字体">
+                            <option value="default">Windows 默认（Segoe UI）</option>
+                            <option value="yahei">微软雅黑 UI</option>
+                            <option value="system">系统无衬线</option>
+                            <option value="custom">自定义</option>
+                        </select>
+                        <div class="config-hint">只改变配置页文字，不影响 OBS 场景字体；使用本机已有字体，不下载字体文件。</div>
+                    </div>
+
+                    <div class="config-section" id="pref-ui-font-custom-section" hidden>
+                        <label class="config-label" for="pref-ui-font-custom">首选字体</label>
+                        <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="pref-ui-font-custom" maxlength="120" placeholder="例如：LXGW WenKai" autocomplete="off" spellcheck="false" aria-label="首选字体">
+                        <div class="config-hint">填写希望优先使用的本机字体名称；留空时直接使用下方的后备字体。</div>
+                    </div>
+
+                    <div class="config-section" id="pref-ui-font-fallback-section" hidden>
+                        <label class="config-label" for="pref-ui-font-fallback">后备字体</label>
+                        <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="pref-ui-font-fallback" maxlength="300" placeholder="例如：Microsoft YaHei UI, PingFang SC, sans-serif" autocomplete="off" spellcheck="false" aria-label="后备字体">
+                        <div class="config-hint">Fallback：多个字体用逗号分隔，靠前的优先；前面的字体不可用时会依次尝试后面的字体，末尾始终回退到 sans-serif。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <div class="config-label config-label--toggle">
+                            <div class="config-toggle">
+                                <span>精简界面效果</span>
+                                <button class="toggle-switch" type="button" id="pref-performance-mode" aria-pressed="false" aria-label="精简界面效果"></button>
+                            </div>
+                        </div>
+                        <div class="config-hint">减弱配置页的过渡、背景模糊、阴影和装饰性动效；浮层改用不透明底色，不影响 OBS 场景。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <label class="config-label" for="pref-icon-library">配置页图标</label>
+                        <select class="config-input" id="pref-icon-library" aria-label="配置页图标">
+                            <option value="auto">自动（优先 Segoe，缺失时回退）</option>
+                            <option value="segoe">Segoe MDL2 Assets</option>
+                            <option value="fluent">Fluent UI System Icons</option>
+                        </select>
+                        <div class="config-hint">仅影响配置页界面图标。自动模式优先使用 Windows 自带的 Segoe MDL2 Assets，不可用时回退到内置的 Fluent UI System Icons。</div>
+                    </div>
+                </div>
+
+                <div class="config-section-group" data-collapse-key="settings-service">
+                    <button type="button" class="config-group-title" aria-expanded="true" aria-controls="config-group-body-settings-service">
+                        <span class="group-title-icon" aria-hidden="true">&#xE774;</span>
+                        <span class="config-group-title-text">语言与服务</span>
+                        <svg class="group-title-chevron" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6l5 5 5-5"/></svg>
+                    </button>
+
+                    <div class="config-section">
+                        <label class="config-label" for="pref-language">语言 / Language</label>
+                        <select class="config-input" id="pref-language" aria-label="语言 / Language">
+                            <option value="zh-CN">简体中文</option>
+                        </select>
+                        <div class="config-hint">多语言支持将在后续版本提供，目前仅支持简体中文。</div>
+                    </div>
+
+                    <div class="config-section">
+                        <label class="config-label" for="pref-port">本地服务端口</label>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="pref-port" min="1024" max="65535" step="1" value="18080" inputmode="numeric" aria-label="本地服务端口">
+                        <div class="config-hint" id="pref-port-current">当前运行端口：—</div>
+                        <div class="config-hint" id="pref-port-hint">重启后生效；端口被占用时会自动向后顺延。</div>
+                        <div class="profile-actions">
+                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-apply-port"><span class="btn-icon" aria-hidden="true">&#xE72C;</span><span>保存并重启服务</span></button>
+                        </div>
+                        <div class="config-hint" id="pref-port-status" role="status" aria-live="polite"></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- ========== 关于 ========== -->
             <div class="config-page" id="page-about">
                 <h2 class="config-page-title">关于</h2>
@@ -1266,7 +1402,7 @@
 
                         <div class="config-section">
                             <div class="config-label">图标字体</div>
-                            <p class="about-desc">图标使用 Windows 内置 <strong>Segoe MDL2 Assets</strong> 字体渲染。macOS / Linux 上图标完整度取决于是否已安装该字体，非 Windows 平台界面以文字与功能可用为主。</p>
+                            <p class="about-desc">OBS 场景与配置页优先使用 Windows 内置 <strong>Segoe MDL2 Assets</strong> 字体渲染。配置页在缺少该字体时会自动回退到随项目内置的 <strong>Fluent UI System Icons</strong> 子集（可在“应用设置”中切换）；场景页在其他平台上仍建议安装 Segoe 字体。</p>
                             <div class="about-inline-links">
                                 <a href="https://aka.ms/SegoeFonts" target="_blank" rel="noopener" class="about-link">下载 Segoe 字体</a>
                                 <span class="about-link-sep" aria-hidden="true">·</span>
@@ -1309,6 +1445,10 @@
                                     <span class="about-spec-label">Node.js</span>
                                     <span class="about-spec-value">MIT · 配置服务运行环境（Windows 便携版随附） · <a href="https://github.com/nodejs/node" target="_blank" rel="noopener" class="about-link">项目地址</a></span>
                                 </li>
+                                <li>
+                                    <span class="about-spec-label">Fluent UI System Icons</span>
+                                    <span class="about-spec-value">MIT · 配置页界面图标的回退字体子集（由 SVG 图标生成，非 Microsoft 字体文件） · <a href="https://github.com/microsoft/fluentui-system-icons" target="_blank" rel="noopener" class="about-link">项目地址</a></span>
+                                </li>
                             </ul>
                         </div>
 
@@ -1331,7 +1471,7 @@
                             <ul class="about-property-list">
                                 <li>
                                     <span class="about-spec-label">Windows / Microsoft</span>
-                                    <span class="about-spec-value">本项目是独立的非官方项目，与 Microsoft Corporation 及 Windows 品牌无关联，未获 Microsoft 认可或支持；Windows、WinUI、Segoe 等名称与标识归 Microsoft Corporation 或其关联公司所有。界面风格为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产。</span>
+                                    <span class="about-spec-value">本项目是独立的非官方项目，与 Microsoft Corporation 及 Windows 品牌无关联，未获 Microsoft 认可或支持；Windows、WinUI、Segoe 等名称与标识归 Microsoft Corporation 或其关联公司所有。界面风格为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产；配置页图标回退子集仅按 MIT 许可证使用开源 Fluent UI System Icons 的 SVG 图标。</span>
                                 </li>
                                 <li>
                                     <span class="about-spec-label">Oopz</span>
@@ -1343,7 +1483,11 @@
                                 </li>
                                 <li>
                                     <span class="about-spec-label">Segoe MDL2 Assets</span>
-                                    <span class="about-spec-value">Windows 内置图标字体，由 Microsoft 提供并受其自身许可约束，本项目不随附或再分发字体文件。</span>
+                                    <span class="about-spec-value">Windows 内置图标字体，由 Microsoft 提供并受其自身许可约束，本项目不随附或再分发该字体文件。</span>
+                                </li>
+                                <li>
+                                    <span class="about-spec-label">Fluent UI System Icons</span>
+                                    <span class="about-spec-value">Microsoft 以 MIT 许可证发布的开源 SVG 图标集。本项目仅将其配置页所需的图标子集转换为内置回退字体，不包含 Microsoft 的字体文件；许可与版权声明见完整第三方许可。</span>
                                 </li>
                             </ul>
                         </div>
@@ -1534,6 +1678,8 @@
     <script src="/js/utils/dialog-manager.js"></script>
     <script src="/js/utils/api-service.js"></script>
     <script src="/js/utils/config-applier.js"></script>
+    <script src="/js/utils/icon-library.js"></script>
+    <script src="/js/utils/preferences-manager.js"></script>
     <script src="/js/utils/icon-picker.js"></script>
     <script src="/js/utils/page-router.js"></script>
     <script src="/js/utils/event-binder.js"></script>

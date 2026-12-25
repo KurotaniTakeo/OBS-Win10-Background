@@ -55,6 +55,12 @@ class PageRouter {
         title: "状态卡片",
       },
       {
+        key: "settings",
+        pageId: "page-settings",
+        path: "/config/settings",
+        title: "应用设置",
+      },
+      {
         key: "about",
         pageId: "page-about",
         path: "/config/about",

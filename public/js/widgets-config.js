@@ -199,7 +199,7 @@ class WidgetsConfigUI {
               "将覆盖全局设置；开启“使用全局设置”的其他配置会同步应用该设置。",
             confirmText: "确认作用",
             cancelText: "取消",
-            themeColor: this.configManager.config.themeColor,
+            themeColor: this.configManager.getUiAccentColor(),
           });
           if (!confirmed) return;
           this.configManager.applyCurrentWidgetToGlobal(id);
@@ -222,7 +222,7 @@ class WidgetsConfigUI {
               "将覆盖当前配置中该组件原本保存的独立配置；全局设置和“使用全局设置”开关保持不变。",
             confirmText: "确认保存",
             cancelText: "取消",
-            themeColor: this.configManager.config.themeColor,
+            themeColor: this.configManager.getUiAccentColor(),
           });
           if (!confirmed) return;
           this.configManager.applyGlobalWidgetToProfile(id);
@@ -355,7 +355,7 @@ class WidgetsConfigUI {
           showCancel: false,
           maxLength: 200,
           emptyMessage: "计划内容不能为空",
-          themeColor: this.configManager.config.themeColor,
+          themeColor: this.configManager.getUiAccentColor(),
         });
         if (!text) return;
         const items = todo().items;
@@ -603,7 +603,7 @@ class WidgetsConfigUI {
       anchor,
       title: "添加卡片",
       cancelValue: null,
-      themeColor: this.configManager.config.themeColor,
+      themeColor: this.configManager.getUiAccentColor(),
       isNestedTarget: (target) =>
         target instanceof Element && !!target.closest(".icon-picker-popover"),
       hasNestedOverlay: () => !!(iconPicker && iconPicker.activePicker),
@@ -1312,9 +1312,7 @@ class WidgetsConfigUI {
       reason === "dependency-missing" || reason === "backend-error";
     const previousIssue = this.npDependencyIssue;
     const notificationManager = this.configManager.notificationManager;
-    const themeColor = this.configManager.config
-      ? this.configManager.config.themeColor
-      : "#006eca";
+    const themeColor = this.configManager.getUiAccentColor();
 
     if (isIssue) {
       const enabled = !!(this.widgets.nowPlaying && this.widgets.nowPlaying.enabled);
@@ -1857,9 +1855,7 @@ class WidgetsConfigUI {
     const api = this.configManager.apiService;
     if (!api) return;
     const notificationManager = this.configManager.notificationManager;
-    const themeColor =
-      (this.configManager.config && this.configManager.config.themeColor) ||
-      "#006eca";
+    const themeColor = this.configManager.getUiAccentColor();
 
     const confirmed = await DialogManager.showConfirmDialog({
       anchor: anchor || null,
@@ -1879,7 +1875,10 @@ class WidgetsConfigUI {
     try {
       const saved = await this.configManager.flushPendingSave();
       if (!saved) {
-        if (notificationManager) {
+        if (
+          notificationManager &&
+          this.configManager.lastFlushReason !== "cancelled"
+        ) {
           notificationManager.showSaveNotification(
             false,
             "当前配置保存失败，已取消清除",

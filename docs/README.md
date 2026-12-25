@@ -4,7 +4,7 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 
 **非官方声明：** 本项目是独立的非官方项目，与 Microsoft Corporation 及其关联公司、OBS Project 均无关联，未获其认可、赞助或支持。“Windows”“Microsoft”“WinUI”“Segoe”“OBS”等名称、标识与品牌归各自权利人所有。界面风格为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产。
 
-运行服务端需要 **Node.js 18.11+**（推荐最新 LTS 版本）。Windows / macOS / Linux 均可启动；图标完整显示依赖 Windows 内置的 Segoe MDL2 Assets 字体。
+运行服务端需要 **Node.js 18.11+**（推荐最新 LTS 版本）。Windows / macOS / Linux 均可启动；配置页在缺少 Windows 内置的 Segoe MDL2 Assets 字体时会自动回退到内置的 Fluent UI System Icons 子集，OBS 场景图标仍建议安装 Segoe 字体。
 
 ## 快速开始
 
@@ -15,7 +15,7 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 - **Linux**：在终端中运行 `bash 启动服务器.sh`
 - **通用方式**：执行 `npm install` 后运行 `npm start`
 
-服务器启动后会自动打开浏览器进入配置页面，默认端口为 `18080`。如果端口被占用，会自动尝试 `18080`-`18089`（共 10 个端口），也可以通过环境变量指定端口：`PORT=8080 npm start`。
+服务器启动后会自动打开浏览器进入配置页面，默认端口为 `18080`。可在配置页「应用设置 → 本地服务端口」中修改首选端口；如果端口被占用，会从首选端口开始向后自动尝试，最多 10 个端口。也可以通过环境变量指定端口：`PORT=8080 npm start`（环境变量优先于页面设置）。
 
 ### 2. 在 OBS 中添加浏览器源
 
@@ -30,10 +30,32 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 ### 3. 页面说明
 
 - `/config`：配置页面，默认进入全局外观设置
-- `/config/appearance`、`/config/sidebar`、`/config/titlebar`、`/config/widgets/now-playing`、`/config/widgets/danmaku`、`/config/widgets/voice`、`/config/widgets/todo`、`/config/widgets/status-cards`、`/config/about`：各设置页的独立 URL
+- `/config/appearance`、`/config/sidebar`、`/config/titlebar`、`/config/widgets/now-playing`、`/config/widgets/danmaku`、`/config/widgets/voice`、`/config/widgets/todo`、`/config/widgets/status-cards`、`/config/settings`、`/config/about`：各设置页的独立 URL
 - `/`：场景页面，供 OBS 浏览器源使用，只显示背景效果
 
 ## 配置页面
+
+### 应用设置
+
+位于左侧导航底部、「关于」上方。设置保存在 `configs/preferences.json`，不随配置方案切换，只影响配置页和本地服务，不改变 OBS 场景画面（端口除外）。本页应用设置始终立即保存。
+
+**编辑与导航**
+
+- **自动保存配置**：仅控制场景配置的自动保存，默认开启。关闭后使用顶栏“保存更改”或 `Ctrl+S`（Mac `Cmd+S`）手动保存，切换配置或关闭页面前会提示未保存修改
+- **自动保存延迟（秒）**：停止编辑后等待多久自动保存，范围 `0.25`–`10` 秒，默认 `0.25` 秒；关闭自动保存配置时该项自动收起
+- **悬停展开左侧导航**：鼠标移入配置页左侧导航时自动展开，点击后可固定；关闭后仅通过按钮或键盘展开
+
+**界面与性能**
+
+- **配置页主题色跟随当前配置**：开启时配置页强调色随当前配置主题色变化；关闭后固定为 Windows 蓝 `#006ECA`
+- **配置页字体**：提供 Windows 默认、微软雅黑 UI、系统无衬线三种预设，以及“自定义”。自定义时可填写本机首选字体和逗号分隔的后备字体（Fallback）；仅影响配置页，不下载字体文件
+- **精简界面效果**：减弱配置页过渡、背景模糊、阴影和装饰性动效，并把浮层与通知切换为不透明回退底色；不影响 OBS 浏览器源
+- **配置页图标**：默认“自动”，优先 Segoe MDL2 Assets，缺失时回退到内置 Fluent UI System Icons；也可手动指定，不影响 OBS 场景图标
+
+**语言与服务**
+
+- **语言 / Language**：目前仅支持简体中文，为后续多语言预留
+- **本地服务端口**：输入 `1024`–`65535` 后点击“保存并重启服务”；实际端口会在重启后显示。更换端口会改变 OBS 浏览器源 URL，请重新复制地址
 
 ### 全局外观
 
@@ -164,9 +186,10 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 
 ### 保存配置
 
-- 修改设置后会自动保存
-- 也可以点击 **保存配置** 按钮，或按 `Ctrl+S`（Mac 为 `Cmd+S`）立即保存
-- 用户配置保存在 `configs/config.json`，默认配置在 `configs/config.default.json`
+- 默认开启自动保存；修改设置后会按计时器等待后自动保存
+- 也可以按 `Ctrl+S`（Mac 为 `Cmd+S`）立即保存
+- 关闭自动保存后，顶栏会出现 **保存更改** 按钮，切换配置或离开页面前会询问保存、不保存或取消
+- 用户配置保存在 `configs/config.json`，应用设置保存在 `configs/preferences.json`，默认配置在 `configs/config.default.json`
 - 旧版本的配置文件会在首次运行时自动迁移到新位置
 
 ## 16:9 直播区域对齐
@@ -186,9 +209,10 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 
 ## 图标字体
 
-图标使用 Windows 内置的 **Segoe MDL2 Assets** 字体渲染，每个图标对应一个 Unicode 码位，例如 `&#xE713;` 表示设置齿轮图标。
+场景页和配置页默认使用 Windows 内置的 **Segoe MDL2 Assets** 字体渲染图标，每个图标对应一个 Unicode 码位，例如 `&#xE713;` 表示设置齿轮图标。
 
-- **Mac 用户**需先[下载字体](https://aka.ms/SegoeFonts)后安装
+- 配置页在缺少 Segoe MDL2 Assets 时会自动回退到随项目内置的 **Fluent UI System Icons** 子集，可在「应用设置 → 配置页图标」切换；该回退不会改变 OBS 场景图标
+- **Mac 用户**可直接使用配置页；若要在 OBS 场景中完整显示图标，请[下载字体](https://aka.ms/SegoeFonts)后安装
 - 图标列表参考：[Microsoft Docs](https://learn.microsoft.com/zh-cn/windows/apps/design/iconography/segoe-ui-symbol-font)
 - 常用图标：<segoe_icon>E700</segoe_icon> 主页、<segoe_icon>E713</segoe_icon> 设置、<segoe_icon>E7FC</segoe_icon> 游戏、<segoe_icon>E8BD</sego_icon> 消息、<segoe_icon>E90B</segoe_icon> 音乐、<segoe_icon>E921</sego_icon> 最小化、<segoe_icon>E923</sego_icon> 最大化、<segoe_icon>E8BB</sego_icon> 关闭
 
@@ -200,25 +224,25 @@ OBS Windows 10 Background 是一个为 OBS Studio 设计的 Windows 10 Fluent De
 
 ### 如何在 Mac / Linux 上使用？
 
-运行对应的启动脚本（`启动服务器.command` 或 `启动服务器.sh`）。图标字体 Segoe MDL2 Assets 是 Windows 内置字体，Mac 用户需手动下载安装。
+运行对应的启动脚本（`启动服务器.command` 或 `启动服务器.sh`）。配置页会自动回退到内置的 Fluent 图标，可在「应用设置 → 配置页图标」确认；OBS 场景图标仍使用 Windows 内置的 Segoe MDL2 Assets，Mac 用户若需要完整场景图标需手动下载安装。
 
 ### 端口被占用怎么办？
 
-服务器会自动尝试下一个端口（最多 10 个）。也可以通过环境变量指定端口：`PORT=8080 npm start`。
+服务器会从首选端口开始向后自动尝试（最多 10 个）。可在配置页「应用设置 → 语言与服务」中修改首选端口并重启生效，也可以通过环境变量指定端口：`PORT=8080 npm start`。
 
 ### 配置保存在哪里？
 
-用户配置保存在 `configs/config.json`，默认配置在 `configs/config.default.json`。旧版本的配置文件会自动迁移到新位置。
+用户配置保存在 `configs/config.json`，应用设置保存在 `configs/preferences.json`，默认配置在 `configs/config.default.json`。旧版本的配置文件会在首次运行时自动迁移到新位置。
 
 ### 如何恢复默认配置？
 
-在配置页面的「关于」页中点击「恢复默认配置」。此操作会覆盖当前全部自定义配置且无法撤销。
+在配置页面的「关于」页中点击「恢复默认配置」。此操作会覆盖当前全部自定义配置且无法撤销，但不会重置「应用设置」中的偏好。
 
 ### 配置保存失败或图标不显示？
 
 - 确保服务器正在运行，并检查浏览器控制台（F12）是否有错误提示
-- 配置文件损坏时会自动尝试从 `configs/config.json.bak` 恢复；仍无法恢复时可检查该备份文件
-- 图标不显示时，请确认系统已安装 Segoe MDL2 Assets 字体（Windows 10/11 默认包含）
+- 配置文件损坏时会自动尝试从 `configs/config.json.bak` 恢复；应用设置会从 `configs/preferences.json.bak` 恢复
+- 配置页图标不显示时，在「应用设置 → 配置页图标」选择“自动”或“Fluent UI System Icons”；OBS 场景图标仍依赖 Segoe MDL2 Assets 字体（Windows 10/11 默认包含）
 - 不同屏幕和浏览器可能存在轻微色彩差异，建议使用颜色选择器获取准确色值
 
 ### 语音面板没有显示 / 检测不到 Oopz？

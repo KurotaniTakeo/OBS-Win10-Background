@@ -76,6 +76,59 @@ class ApiService {
   }
 
   /**
+   * 读取配置页全局设置
+   * @returns {Promise<{preferences: Object, server: Object}>}
+   */
+  async getPreferences() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/preferences?t=${Date.now()}`,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * 保存部分全局设置
+   * @param {Object} updates
+   * @returns {Promise<{preferences: Object, server: Object}>}
+   */
+  async updatePreferences(updates) {
+    const response = await fetch(`${this.apiBaseUrl}/preferences`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preferences: updates }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(
+        result.message || `HTTP ${response.status}: ${response.statusText}`,
+      );
+    }
+    return result;
+  }
+
+  /**
+   * 请求重启本地服务（用于应用新端口）
+   * @returns {Promise<Object>}
+   */
+  async restartServer() {
+    const response = await fetch(`${this.apiBaseUrl}/server/restart`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.success === false) {
+      throw new Error(
+        result.message || `HTTP ${response.status}: ${response.statusText}`,
+      );
+    }
+    return result;
+  }
+
+  /**
    * 获取当前版本信息
    * @returns {Promise<{version: string, repo: string} | null>}
    */

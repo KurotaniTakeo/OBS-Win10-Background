@@ -625,6 +625,9 @@ class PreviewPanel {
     const lastSavedAt = this.configManager.lastSavedAt;
 
     if (status === "pending") {
+      if (!this.configManager.isAutoSaveEnabled()) {
+        return { text: "未保存（自动保存已关闭）", className: "is-pending" };
+      }
       return { text: "等待自动保存…", className: "is-pending" };
     }
     if (status === "saving") {
@@ -660,6 +663,8 @@ class PreviewPanel {
     if (!config) return;
 
     const saveSig = `${this.configManager.saveStatus || ""}|${
+      this.configManager.isAutoSaveEnabled() ? "auto" : "manual"
+    }|${
       this.configManager.lastSavedAt instanceof Date
         ? this.configManager.lastSavedAt.getTime()
         : ""

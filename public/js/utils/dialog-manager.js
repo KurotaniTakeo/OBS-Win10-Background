@@ -245,7 +245,17 @@ class DialogManager {
       "- **侧栏设置**：侧栏背景色、侧栏光晕、顶部 Logo、导航栏图标、底部图标",
       "- **标题栏设置**：显示/隐藏、窗口标题、独立字体与字号、标题栏按钮开关",
       "- **实时预览**：右侧预览卡片可切换透明/黑色/绿幕/浅色背景，也可放大预览",
+      "- **应用设置**：自动保存配置与延迟、悬停展开左侧导航、配置页主题色与字体、精简界面效果、配置页图标、语言与服务端口",
       "- **关于**：版本信息、致谢与第三方许可、使用说明、更新说明、检测更新、恢复默认配置",
+      "",
+      "## 应用设置",
+      "",
+      "- 应用设置只作用于配置页和本地服务，保存在 `configs/preferences.json`，不会随配置方案切换；本页设置始终立即保存",
+      "- 关闭“自动保存配置”后，自动保存延迟设置会收起；用顶栏的“保存更改”或 `Ctrl+S`（Mac 为 `Cmd+S`）保存场景配置，切换或关闭页面前会提示未保存修改",
+      "- 配置页主题色默认跟随当前配置，也可固定为 Windows 蓝；配置页字体与图标只影响配置页，不改变 OBS 画面",
+      "- 配置页字体选择“自定义”后，可填写本机首选字体与逗号分隔的后备字体（Fallback）；首选字体不可用时按顺序回退，留空时使用项目默认字体",
+      "- 精简界面效果会减弱配置页过渡、背景模糊、阴影和装饰性动效，并把浮层与通知切换为不透明回退底色；不影响 OBS 浏览器源",
+      "- 本地服务端口修改后需点击“保存并重启服务”生效；若首选端口被占用会自动向后顺延，修改端口后请重新复制 OBS 浏览器源 URL",
       "",
       "## 配置管理",
       "",
@@ -266,15 +276,15 @@ class DialogManager {
       "",
       "## 图标字体",
       "",
-      "图标使用 Windows 内置的 **Segoe MDL2 Assets** 字体渲染（如 `&#xE713;` 表示设置齿轮）。",
-      "- **Mac 用户**请先[下载安装 Segoe 字体](https://aka.ms/SegoeFonts)",
+      "场景与配置页默认使用 Windows 内置的 **Segoe MDL2 Assets** 字体渲染图标（如 `&#xE713;` 表示设置齿轮）。配置页缺少该字体时会自动回退到内置的 **Fluent UI System Icons** 子集，无需手动安装；OBS 场景页仍建议安装 Segoe 字体。",
+      "- **Mac 用户**可直接使用配置页；若要在 OBS 场景中完整显示 Segoe 图标，请[下载安装 Segoe 字体](https://aka.ms/SegoeFonts)",
       "- 图标列表参考：[Microsoft Docs](https://learn.microsoft.com/zh-cn/windows/apps/design/iconography/segoe-ui-symbol-font)",
       "",
       "## 常见问题",
       "",
       "- **配置页面和 OBS 中显示的有区别？** `/config` 是配置页，`/` 是 OBS 浏览器源使用的场景页",
-      "- **端口被占用？** 服务器会自动尝试 `18080`-`18089`，也可用环境变量指定：`PORT=8080 npm start`",
-      "- **图标不显示？** 请确认系统已安装 Segoe MDL2 Assets 字体（Windows 10/11 默认包含）",
+      "- **端口被占用？** 服务器会从首选端口开始自动向后尝试（最多 10 个），可在「应用设置 → 本地服务端口」中修改，也可用环境变量指定：`PORT=8080 npm start`",
+      "- **配置页图标不显示？** 在「应用设置 → 配置页图标」选择“自动”或“Fluent UI System Icons”；Windows 10/11 默认包含 Segoe MDL2 Assets，OBS 场景图标仍依赖该字体",
     ].join("\n");
   }
 
@@ -334,6 +344,7 @@ class DialogManager {
       "- `adm-zip`：MIT，用于解压应用更新包",
       "- `ws`：MIT，用于连接本机 Oopz 浮层与 blivechat 弹幕服务",
       "- Node.js：MIT，配置服务运行环境；Windows 便携版随附 `node.exe`，其完整许可与第三方组件声明见包内 `licenses/Node.js-LICENSE.txt`",
+      "- Fluent UI System Icons：MIT（Copyright (c) Microsoft Corporation），配置页图标回退子集；由开源 SVG 图标生成，不是 Microsoft 提供的字体文件",
       "",
       "## 可选外部工具与服务（未随本项目分发）",
       "",
@@ -342,10 +353,11 @@ class DialogManager {
       "",
       "## 第三方服务与商标",
       "",
-      "- Windows / Microsoft：本项目是独立的非官方项目，与 Microsoft Corporation 及 Windows 品牌无关联，未获 Microsoft 认可或支持；Windows、WinUI、Segoe 等名称与标识归 Microsoft Corporation 或其关联公司所有。界面风格为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产。",
+      "- Windows / Microsoft：本项目是独立的非官方项目，与 Microsoft Corporation 及 Windows 品牌无关联，未获 Microsoft 认可或支持；Windows、WinUI、Segoe 等名称与标识归 Microsoft Corporation 或其关联公司所有。界面风格为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产；配置页图标回退子集仅按 MIT 许可证使用开源 Fluent UI System Icons 的 SVG 图标。",
       "- Oopz：语音面板由本项目自行实现，与 Oopz 官方无关联，未获官方认可或支持；Oopz 名称及相关标识归其权利人所有。",
       "- OBS Studio：独立的开源运行宿主（GPL-2.0），本项目与 OBS Project 无关联，未获其认可或支持，也不包含其代码或二进制文件。",
-      "- Segoe MDL2 Assets：Windows 内置图标字体，由 Microsoft 提供并受其自身许可约束，本项目不随附或再分发字体文件。",
+      "- Segoe MDL2 Assets：Windows 内置图标字体，由 Microsoft 提供并受其自身许可约束，本项目不随附或再分发该字体文件。",
+      "- Fluent UI System Icons：Microsoft 以 MIT 许可证发布的开源 SVG 图标集。本项目仅将配置页所需子集转换为内置回退字体，不包含 Microsoft 的字体文件。",
     ].join("\n");
   }
 
@@ -679,6 +691,101 @@ class DialogManager {
       window.requestAnimationFrame(() => {
         input.focus({ preventScroll: true });
         input.select();
+      });
+    });
+  }
+
+  /**
+   * 自动保存关闭时询问未保存修改如何处理
+   * @returns {Promise<"save"|"discard"|"cancel">}
+   */
+  static showUnsavedChangesDialog({ themeColor = null } = {}) {
+    return new Promise((resolve) => {
+      const previousActive =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      let settled = false;
+
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener("keydown", onKeyDown, true);
+        DialogManager.closeModal(modal);
+        window.setTimeout(() => {
+          if (previousActive && document.contains(previousActive)) {
+            try {
+              previousActive.focus({ preventScroll: true });
+            } catch (error) {
+              // ignore focus restore errors
+            }
+          }
+        }, 0);
+        resolve(value);
+      };
+
+      const onKeyDown = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          finish("cancel");
+        }
+      };
+
+      const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
+        title: "有尚未保存的更改",
+        maxWidth: "460px",
+        maxHeight: "60vh",
+        onCloseRequest: () => finish("cancel"),
+      });
+      if (themeColor) {
+        modal.style.setProperty("--theme-color", themeColor);
+      }
+
+      const message = document.createElement("p");
+      message.className = "app-modal-text";
+      message.textContent =
+        "自动保存已关闭。继续操作前，要先保存当前配置的更改吗？";
+      bodyDiv.appendChild(message);
+
+      const detail = document.createElement("p");
+      detail.className = "app-modal-text app-modal-text-small";
+      detail.textContent = "选择“不保存”会丢弃本次修改；选择“取消”则停留在当前配置。";
+      bodyDiv.appendChild(detail);
+
+      const button = (text, variant, value) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `app-modal-btn w10-button ${variant} w10-button--medium w10-button--motion`;
+        btn.textContent = text;
+        btn.addEventListener("click", () => finish(value));
+        return btn;
+      };
+
+      const cancelBtn = button(
+        "取消",
+        "w10-button--standard",
+        "cancel",
+      );
+      const discardBtn = button(
+        "不保存",
+        "w10-button--standard",
+        "discard",
+      );
+      const saveBtn = button(
+        "保存",
+        "w10-button--accent",
+        "save",
+      );
+
+      footerDiv.appendChild(cancelBtn);
+      footerDiv.appendChild(discardBtn);
+      footerDiv.appendChild(saveBtn);
+
+      document.addEventListener("keydown", onKeyDown, true);
+
+      window.requestAnimationFrame(() => {
+        saveBtn.focus({ preventScroll: true });
       });
     });
   }
