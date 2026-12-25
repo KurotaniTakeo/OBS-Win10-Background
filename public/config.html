@@ -62,7 +62,11 @@
         </div>
         <div class="config-topbar-actions">
             <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-save-topbar" hidden><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span id="btn-save-topbar-text">保存</span></button>
-            <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-copy-url"><span class="btn-icon">&#xE16D;</span><span>复制 OBS 浏览器源 URL</span></button>
+            <div class="config-topbar-copy" id="config-topbar-copy" aria-hidden="true">
+                <div class="config-topbar-copy-inner">
+                    <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-copy-url" tabindex="-1"><span class="btn-icon">&#xE16D;</span><span>复制 OBS 浏览器源 URL</span></button>
+                </div>
+            </div>
             <button class="config-topbar-btn w10-button w10-button--standard w10-button--medium w10-button--motion w10-button--on-accent" id="btn-toggle-aside" aria-label="隐藏右侧栏" aria-pressed="true"><span class="btn-icon" id="btn-toggle-aside-icon">&#xE890;</span><span id="btn-toggle-aside-text">隐藏右侧栏</span></button>
         </div>
     </div>

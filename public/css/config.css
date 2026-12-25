@@ -118,14 +118,43 @@ code {
   transform: translateY(0.5px);
 }
 
-/* 右侧栏展开时隐藏顶栏复制按钮，收起后显示 */
-#btn-copy-url {
-  display: none;
+/* 右侧栏展开时收起顶栏复制按钮，收起侧栏时平滑展开，避免顶栏按钮瞬间跳动 */
+.config-topbar-copy {
+  max-width: 0;
+  margin-right: -8px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    max-width var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+    margin-right var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
+    visibility 0s linear var(--w10-motion-duration-normal, 250ms);
 }
 
-html.aside-hidden #btn-copy-url,
-html.aside-init-hidden #btn-copy-url {
+.config-topbar-copy-inner {
+  display: flex;
+  width: max-content;
+}
+
+#btn-copy-url {
   display: inline-flex;
+  white-space: nowrap;
+}
+
+html.aside-hidden .config-topbar-copy,
+html.aside-init-hidden .config-topbar-copy {
+  max-width: 360px;
+  margin-right: 0;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    max-width var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+    margin-right var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+    opacity var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+    visibility 0s linear 0s;
 }
 
 /* ========== 主体布局 ========== */
@@ -1929,8 +1958,13 @@ html.aside-resizing * {
     display: none;
   }
 
-  #btn-copy-url {
-    display: inline-flex;
+  .config-topbar-copy {
+    max-width: 360px;
+    margin-right: 0;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: none;
   }
 }
 

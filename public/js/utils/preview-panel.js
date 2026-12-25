@@ -34,6 +34,9 @@ class PreviewPanel {
     this.toggleButton = document.getElementById("btn-toggle-aside");
     this.toggleButtonText = document.getElementById("btn-toggle-aside-text");
     this.toggleButtonIcon = document.getElementById("btn-toggle-aside-icon");
+    this.topbarCopyWrapper = document.getElementById("config-topbar-copy");
+    this.topbarCopyButton = document.getElementById("btn-copy-url");
+    this.copyMediaQuery = window.matchMedia("(max-width: 1200px)");
 
     this.previewCard = document.getElementById("preview-card");
     this.previewModal = document.getElementById("preview-modal");
@@ -315,6 +318,18 @@ class PreviewPanel {
 
     const hidden = this.readStorage(this.storageKeys.asideHidden) === "1";
     this.applyAsideVisibility(hidden);
+    if (this.copyMediaQuery) {
+      const syncCopyAccessibility = () => {
+        this.applyTopbarCopyAccessibility(
+          this.layout.classList.contains("aside-hidden"),
+        );
+      };
+      if (typeof this.copyMediaQuery.addEventListener === "function") {
+        this.copyMediaQuery.addEventListener("change", syncCopyAccessibility);
+      } else if (typeof this.copyMediaQuery.addListener === "function") {
+        this.copyMediaQuery.addListener(syncCopyAccessibility);
+      }
+    }
 
     this.toggleButton.addEventListener("click", () => {
       const currentlyHidden =
@@ -365,6 +380,15 @@ class PreviewPanel {
     if (this.toggleButtonIcon) {
       this.toggleButtonIcon.textContent = hidden ? "\uEA5B" : "\uE890";
     }
+    this.applyTopbarCopyAccessibility(hidden);
+  }
+
+  applyTopbarCopyAccessibility(hidden) {
+    if (!this.topbarCopyWrapper || !this.topbarCopyButton) return;
+    const narrow = this.copyMediaQuery ? this.copyMediaQuery.matches : false;
+    const available = hidden || narrow;
+    this.topbarCopyWrapper.setAttribute("aria-hidden", String(!available));
+    this.topbarCopyButton.tabIndex = available ? 0 : -1;
   }
 
   /* ---------- 预览草稿同步 ---------- */
