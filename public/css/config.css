@@ -118,31 +118,22 @@ code {
   transform: translateY(0.5px);
 }
 
-/* 右侧栏展开时收起顶栏复制按钮，收起侧栏时平滑展开，避免顶栏按钮瞬间跳动 */
-.config-topbar-copy {
+/* 顶栏按钮平滑展开 / 收起：保存按钮由自动保存开关控制，复制按钮由右侧栏状态控制 */
+.config-topbar-reveal {
   max-width: 0;
   margin-right: -8px;
   overflow: hidden;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition:
-    max-width var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    margin-right var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    opacity var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    visibility 0s linear var(--w10-motion-duration-normal, 250ms);
 }
 
-.config-topbar-copy-inner {
+.config-topbar-reveal-inner {
   display: flex;
   width: max-content;
 }
 
-#btn-copy-url {
-  display: inline-flex;
-  white-space: nowrap;
-}
-
+.config-topbar-reveal.is-visible,
 html.aside-hidden .config-topbar-copy,
 html.aside-init-hidden .config-topbar-copy {
   max-width: 360px;
@@ -150,11 +141,36 @@ html.aside-init-hidden .config-topbar-copy {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transition:
-    max-width var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    margin-right var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    opacity var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    visibility 0s linear 0s;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .config-topbar-reveal {
+    transition:
+      max-width var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+      margin-right var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+      opacity var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+      visibility 0s linear var(--w10-motion-duration-normal, 250ms);
+  }
+
+  .config-topbar-reveal.is-visible,
+  html.aside-hidden .config-topbar-copy,
+  html.aside-init-hidden .config-topbar-copy {
+    transition:
+      max-width var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+      margin-right var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+      opacity var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+      visibility 0s linear 0s;
+  }
+}
+
+/* 首帧恢复已保存状态时不要误播顶栏按钮动画 */
+html.config-pending .config-topbar-reveal {
+  transition: none;
+}
+
+#btn-copy-url {
+  display: inline-flex;
+  white-space: nowrap;
 }
 
 /* ========== 主体布局 ========== */
@@ -452,10 +468,6 @@ html[data-icon-rendering="fluent"] .btn-icon {
 
 #pref-port-status[data-tone="error"] {
   color: var(--w10-color-error-light, #ff99a4);
-}
-
-#btn-save-topbar[hidden] {
-  display: none !important;
 }
 
 #btn-save-topbar.is-dirty {

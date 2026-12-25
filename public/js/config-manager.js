@@ -372,11 +372,16 @@ class ConfigManager {
   }
 
   updateSaveUi() {
+    const wrapper = document.getElementById("config-topbar-save");
     const button = document.getElementById("btn-save-topbar");
     const label = document.getElementById("btn-save-topbar-text");
     if (!button) return;
     const manual = !this.isAutoSaveEnabled();
-    button.hidden = !manual;
+    if (wrapper) {
+      wrapper.classList.toggle("is-visible", manual);
+      wrapper.setAttribute("aria-hidden", String(!manual));
+    }
+    button.tabIndex = manual ? 0 : -1;
     const dirty = this.hasUnsavedChanges();
     const saving = this.saveStatus === "saving";
     button.disabled = saving;
