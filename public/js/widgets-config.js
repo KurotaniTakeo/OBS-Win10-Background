@@ -10,6 +10,13 @@ const WIDGET_GLOBAL_CONTROLS = [
   { id: "oopz", key: "oopz", label: "语音面板" },
   { id: "statusCards", key: "status-cards", label: "状态卡片" },
 ];
+const OVERLAP_WIDGET_ROUTE_KEYS = {
+  todo: "widget-todo",
+  nowPlaying: "widget-now-playing",
+  danmaku: "widget-danmaku",
+  statusCards: "widget-status-cards",
+  oopz: "widget-voice",
+};
 
 function prefersReducedMotionForHeight() {
   try {
@@ -93,16 +100,41 @@ function finishOverlapNoticeHide(notice) {
   if (!notice.classList.contains("collapsed")) return;
   notice.hidden = true;
   const textEl = notice.querySelector(".widget-overlap-notice-text");
-  if (textEl) textEl.textContent = "";
+  if (textEl) textEl.replaceChildren();
+  notice._overlapSignature = "";
 }
 
-function updateOverlapNotice(notice, message) {
+function buildOverlapNoticeFragment(parts) {
+  const fragment = document.createDocumentFragment();
+  parts.forEach((part) => {
+    if (part.type === "link") {
+      const link = document.createElement("a");
+      link.className = "widget-overlap-notice-link";
+      link.href = part.href;
+      link.dataset.overlapRoute = part.routeKey;
+      link.title = `前往「${part.label}」设置`;
+      link.setAttribute("aria-label", `前往「${part.label}」设置`);
+      link.textContent = part.label;
+      fragment.appendChild(link);
+      return;
+    }
+    fragment.appendChild(document.createTextNode(part.text));
+  });
+  return fragment;
+}
+
+function updateOverlapNotice(notice, parts) {
   if (!notice) return;
   const textEl = notice.querySelector(".widget-overlap-notice-text");
+  const hasContent = Array.isArray(parts) && parts.length > 0;
 
-  if (message) {
+  if (hasContent) {
     clearOverlapNoticeHide(notice);
-    if (textEl) textEl.textContent = message;
+    const signature = JSON.stringify(parts);
+    if (textEl && notice._overlapSignature !== signature) {
+      textEl.replaceChildren(buildOverlapNoticeFragment(parts));
+      notice._overlapSignature = signature;
+    }
     const wasCollapsed = notice.classList.contains("collapsed");
     if (notice.hidden) {
       notice.hidden = false;
@@ -161,6 +193,7 @@ class WidgetsConfigUI {
   init() {
     if (this.bound) return;
     this.bound = true;
+    this.bindOverlapNoticeLinks();
     this.bindWidgetGlobalControls();
     this.bindTodoControls();
     this.bindStatusCardsControls();
@@ -183,6 +216,52 @@ class WidgetsConfigUI {
   commit() {
     this.renderOverlapNotices();
     this.configManager.scheduleSaveConfig();
+  }
+
+  bindOverlapNoticeLinks() {
+    document.addEventListener("click", (event) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const target = event.target;
+      const link =
+        target instanceof Element
+          ? target.closest(".widget-overlap-notice-link")
+          : null;
+      if (!link) return;
+      const routeKey = link.dataset.overlapRoute;
+      const router = this.configManager.pageRouter;
+      if (!routeKey || !router || typeof router.navigate !== "function") {
+        return;
+      }
+      if (!router.navigate(routeKey)) return;
+      event.preventDefault();
+    });
+  }
+
+  getOverlapRoute(widgetId) {
+    const routeKey = OVERLAP_WIDGET_ROUTE_KEYS[widgetId];
+    if (!routeKey) return null;
+    const router = this.configManager.pageRouter;
+    const route =
+      router && typeof router.getRoute === "function"
+        ? router.getRoute(routeKey)
+        : null;
+    if (route && route.path) {
+      return { routeKey, href: route.path };
+    }
+    const navItem = document.querySelector(
+      `.config-nav-item[data-route="${routeKey}"]`,
+    );
+    const href = navItem ? navItem.getAttribute("href") : "";
+    return href ? { routeKey, href } : null;
   }
 
   renderOverlapNotices() {
@@ -209,20 +288,34 @@ class WidgetsConfigUI {
       if (!notice) return;
       const list = conflicts[id] || [];
       if (list.length === 0) {
-        updateOverlapNotice(notice, "");
+        updateOverlapNotice(notice, null);
         return;
       }
       const anchorLabel =
         WidgetUtils.ANCHOR_LABELS[widgets[id].anchor] || widgets[id].anchor;
-      const names = list.map((item) => item.label).join("、");
-      updateOverlapNotice(
-        notice,
-        "与 " +
-          names +
+      const parts = [{ type: "text", text: "与 " }];
+      list.forEach((item, index) => {
+        if (index > 0) parts.push({ type: "text", text: "、" });
+        const route = this.getOverlapRoute(item.id);
+        parts.push(
+          route
+            ? {
+                type: "link",
+                label: item.label,
+                href: route.href,
+                routeKey: route.routeKey,
+              }
+            : { type: "text", text: item.label },
+        );
+      });
+      parts.push({
+        type: "text",
+        text:
           " 同处" +
           anchorLabel +
           "，同时显示时可能互相遮挡。请调整对齐位置或关闭其中一个小组件的显示。",
-      );
+      });
+      updateOverlapNotice(notice, parts);
     });
   }
 

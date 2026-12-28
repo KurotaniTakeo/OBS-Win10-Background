@@ -517,6 +517,25 @@ html[data-icon-rendering="fluent"] .btn-icon {
   line-height: 20px;
 }
 
+.widget-overlap-notice-link {
+  color: var(--w10-color-accent, #006eca);
+  text-decoration: none;
+  transition: color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+}
+
+.widget-overlap-notice-link:hover {
+  color: var(--w10-color-accent-hover, #1a86d9);
+}
+
+.widget-overlap-notice-link:active {
+  color: var(--w10-color-accent-pressed, #005a9e);
+}
+
+.widget-overlap-notice-link:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 2px;
+}
+
 /* 冲突提示使用折叠容器平滑展开与收起，内层卡片保留原有提醒外观 */
 .widget-overlap-collapse.collapsible-content {
   margin-bottom: 0;
@@ -2110,7 +2129,8 @@ html.config-pending .preview-panel {
   .collapsible-content,
   .group-title-chevron,
   .widget-overlap-collapse.collapsible-content,
-  .widget-overlap-collapse .widget-overlap-notice {
+  .widget-overlap-collapse .widget-overlap-notice,
+  .widget-overlap-notice-link {
     transition-duration: 0.01ms;
   }
 }

@@ -106,6 +106,10 @@ class PageRouter {
     return this.routeByPath.get(canonical) || null;
   }
 
+  getRoute(routeKey) {
+    return this.routeByKey.get(routeKey) || null;
+  }
+
   buildUrl(path) {
     return `${path}${window.location.search}`;
   }
