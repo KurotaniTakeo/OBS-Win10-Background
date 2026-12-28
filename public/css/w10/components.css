@@ -355,7 +355,7 @@
   width: 100%;
   border: var(--w10-stroke-width) solid var(--w10-color-input-border-rest);
   border-radius: var(--w10-radius-none);
-  background-color: var(--w10-color-bg-base);
+  background-color: var(--w10-color-input-bg-rest);
   color: var(--w10-color-text-primary);
   font-family: var(--w10-font-family);
   margin: 0;
@@ -629,7 +629,7 @@
   width: 100%;
   border: var(--w10-stroke-width) solid var(--w10-color-input-border-rest);
   border-radius: var(--w10-radius-none);
-  background-color: var(--w10-color-bg-base);
+  background-color: var(--w10-color-input-bg-rest);
   color: var(--w10-color-text-primary);
   font-family: var(--w10-font-family);
 }
@@ -800,7 +800,7 @@
   width: 100%;
   border: var(--w10-stroke-width) solid var(--w10-color-combobox-border-rest);
   border-radius: var(--w10-radius-none);
-  background-color: transparent;
+  background-color: var(--w10-color-input-bg-rest);
   color: var(--w10-color-text-primary);
   font-family: var(--w10-font-family);
   cursor: default;
@@ -1145,7 +1145,7 @@
   padding: 4px;
   margin: 0;
   flex-shrink: 0;
-  background-color: var(--w10-color-bg-base);
+  background-color: var(--w10-color-input-bg-rest);
   border: var(--w10-stroke-width) solid var(--w10-color-input-border-rest);
   border-radius: var(--w10-radius-none);
   cursor: default;

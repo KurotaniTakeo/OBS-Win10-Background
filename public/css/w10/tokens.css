@@ -183,6 +183,7 @@
 
   --w10-color-input-border-rest: #767676;
   --w10-color-input-border-hover: #4d4d4d;
+  --w10-color-input-bg-rest: transparent;
   --w10-color-input-bg-focus: #ffffff;
   --w10-color-input-text-focus: #000000;
 
@@ -299,6 +300,7 @@
 
   --w10-color-input-border-rest: #999999;
   --w10-color-input-border-hover: #cccccc;
+  --w10-color-input-bg-rest: transparent;
   --w10-color-input-bg-focus: #ffffff;
   --w10-color-input-text-focus: #000000;
 
