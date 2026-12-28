@@ -4,6 +4,8 @@
  * 与同目录 spec；定位复用 w10-popup.js 的 W10Popup.positionAnchored。
  *
  * 设计：
+ *   - 仅承载简短标签（纯图标按钮名称、缩写全称、被截断文本）：
+ *     不承载操作说明、规则限制、错误、链接或按钮；操作说明交给 .config-hint 描述文本。
  *   - 事件委托接管配置页内带 title 的元素（以及 data-w10-tooltip 显式内容），
  *     动态创建 / 动态修改 title 的元素都生效。
  *   - 首次悬停 / 聚焦时把 title 转入 data-w10-tooltip-title 并移除 title，

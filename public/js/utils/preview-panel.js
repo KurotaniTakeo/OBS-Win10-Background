@@ -389,7 +389,6 @@ class PreviewPanel {
 
     const label = hidden ? "显示右侧栏" : "隐藏右侧栏";
     this.toggleButton.setAttribute("aria-pressed", String(!hidden));
-    this.toggleButton.title = label;
     this.toggleButton.setAttribute("aria-label", label);
     if (this.toggleButtonText) {
       this.toggleButtonText.textContent = label;

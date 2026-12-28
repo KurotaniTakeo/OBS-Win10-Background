@@ -154,7 +154,7 @@
                     <button class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-copy-url-appearance" style="width: 100%;">
                         <span class="btn-icon">&#xE16D;</span><span>复制 OBS 浏览器源 URL</span>
                     </button>
-                    <div class="config-hint">1. 复制 URL<br>2. 在 OBS 中添加浏览器源并粘贴<br>3. 宽高设为 OBS 画布分辨率</div>
+                    <div class="config-hint">复制 URL，在 OBS 添加浏览器源并粘贴，宽高设为画布分辨率。</div>
                 </div>
 
                 <!-- ========== 配置管理 ========== -->
@@ -190,7 +190,7 @@
                             <input type="text" class="color-picker-value w10-input w10-input--medium w10-input--motion" id="theme-color-value" value="#006eca" placeholder="#000000" autocomplete="off" spellcheck="false" aria-label="十六进制颜色值">
                             <button class="color-format-toggle w10-button w10-button--standard w10-button--small w10-button--motion" id="theme-color-toggle" data-format="hex" aria-label="切换颜色格式">HEX</button>
                         </div>
-                        <div class="config-hint">不建议使用过浅或比背景色更深的颜色；点击 HEX 切换颜色格式。</div>
+                        <div class="config-hint">避免过浅或深于背景的颜色；点击 HEX 切换格式。</div>
                     </div>
 
                     <div class="config-section">
@@ -205,7 +205,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-footer-bar" aria-pressed="false" aria-label="显示底部装饰条"></button>
                             </div>
                         </div>
-                        <div class="config-hint">位于场景页底部。</div>
+                        <div class="config-hint">显示在场景页底部。</div>
                     </div>
                 </div>
             </div>
@@ -222,7 +222,7 @@
                             <input type="text" class="color-picker-value w10-input w10-input--medium w10-input--motion" id="sidebar-bg-color-value" value="#1a1a1a" placeholder="#000000" autocomplete="off" spellcheck="false" aria-label="十六进制颜色值">
                             <button class="color-format-toggle w10-button w10-button--standard w10-button--small w10-button--motion" id="sidebar-bg-color-toggle" data-format="hex" aria-label="切换颜色格式">HEX</button>
                         </div>
-                        <div class="config-hint">点击 HEX 切换颜色格式。</div>
+                        <div class="config-hint">点击 HEX 切换格式。</div>
                     </div>
 
                     <div class="config-section">
@@ -259,7 +259,7 @@
                         <div class="collapsible-content" id="nav-icons-details">
                             <div class="collapsible-content-inner">
                                 <div id="nav-icons-arranger"></div>
-                                <div class="config-hint">点击设高亮，再次点击取消；拖动排序；右上角 × 移除，建议不超过 7 个。</div>
+                                <div class="config-hint">点击高亮，拖动排序，× 移除；建议最多 7 个。</div>
                             </div>
                         </div>
                     </div>
@@ -343,7 +343,7 @@
                                         <button class="toggle-switch titlebar-button-toggle active" type="button" data-button="close" aria-label="显示关闭按钮" aria-pressed="true"></button>
                                     </div>
                                 </div>
-                                <div class="config-hint">右侧开关控制按钮显隐，顺序固定；点击“最大化 / 还原”卡片切换状态。</div>
+                                <div class="config-hint">开关控制显隐，顺序固定；“最大化 / 还原”卡片可点击切换。</div>
                             </div>
                         </div>
                     </div>
@@ -369,7 +369,6 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-todo" aria-pressed="false" aria-label="启用待办清单"></button>
                             </div>
                         </div>
-                        <div class="config-hint">手动维护的计划清单。</div>
                     </div>
                     <div class="config-section">
                         <div class="config-label config-label--toggle">
@@ -382,7 +381,7 @@
                             <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-todo-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
                             <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-todo-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
                         </div>
-                        <div class="config-hint">开启后，除启用开关外的设置由全局设置提供，修改会作用于全局；关闭后恢复当前配置自己的设置。</div>
+                        <div class="config-hint">开启后跟随全局设置；关闭后使用当前配置。</div>
                     </div>
                 </div>
 
@@ -408,7 +407,7 @@
                             </div>
                         </div>
                         <div class="widget-todo-items" id="widget-todo-items"></div>
-                        <div class="config-hint">拖动左侧手柄排序；点击复选框标记完成。</div>
+                        <div class="config-hint">拖动手柄排序；点击复选框标记完成。</div>
                     </div>
 
                     <div class="config-section">
@@ -452,7 +451,7 @@
                     <div class="config-section">
                         <div class="config-label">每页显示条数</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-max-visible" min="1" max="10" step="1" value="6" aria-label="每页显示条数">
-                        <div class="config-hint">超出后自动分页显示。</div>
+                        <div class="config-hint">超出后自动分页。</div>
                     </div>
 
                     <div class="config-section">
@@ -471,7 +470,7 @@
                     <div class="config-section">
                         <div class="config-label">背景不透明度</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-todo-opacity" min="0" max="100" step="1" value="100" aria-label="背景不透明度（%）" data-w10-slider>
-                        <div class="config-hint">仅影响卡片背景；点击数值可输入。</div>
+                        <div class="config-hint">仅影响卡片背景。</div>
                     </div>
 
                     <div class="config-section">
@@ -520,7 +519,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-now-playing" aria-pressed="false" aria-label="启用正在播放"></button>
                             </div>
                         </div>
-                        <div class="config-hint" id="widget-np-platform-hint">读取本机正在播放的歌曲信息。</div>
+                        <div class="config-hint" id="widget-np-platform-hint">读取本机正在播放信息。</div>
                         <div class="np-runtime" id="widget-np-runtime" hidden>
                             <div class="np-runtime-status">
                                 <span class="np-runtime-icon" id="widget-np-runtime-icon" aria-hidden="true">&#xE946;</span>
@@ -540,7 +539,7 @@
                                     <a class="about-link" id="widget-np-download-link" href="https://github.com/kirtan-shah/nowplaying-cli/releases" target="_blank" rel="noopener">下载 nowplaying-cli</a>
                                     <a class="about-link" id="widget-np-docs-link" href="https://github.com/kirtan-shah/nowplaying-cli#installation" target="_blank" rel="noopener">安装说明</a>
                                 </div>
-                                <div class="config-hint">安装后会自动检测并恢复。</div>
+                                <div class="config-hint">安装后自动检测并恢复。</div>
                             </div>
                         </div>
                     </div>
@@ -555,7 +554,7 @@
                             <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-now-playing-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
                             <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-now-playing-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
                         </div>
-                        <div class="config-hint">开启后，除启用开关外的设置由全局设置提供，修改会作用于全局；关闭后恢复当前配置自己的设置。</div>
+                        <div class="config-hint">开启后跟随全局设置；关闭后使用当前配置。</div>
                     </div>
                 </div>
 
@@ -607,7 +606,7 @@
                     <div class="config-section" id="widget-np-duration-section">
                         <div class="config-label">弹出停留时长（秒）</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-duration" min="2" max="30" step="1" value="8" aria-label="弹出停留时长（秒）">
-                        <div class="config-hint">歌名过长时自动延长停留时间。</div>
+                        <div class="config-hint">歌名过长时自动延长停留。</div>
                     </div>
 
                     <div class="config-section" id="widget-np-flyout-direction-section">
@@ -626,7 +625,7 @@
                             <option value="playing">仅播放时弹出</option>
                             <option value="paused">仅暂停时弹出</option>
                         </select>
-                        <div class="config-hint">换歌或播放 / 暂停切换时，按所选状态重新弹出。</div>
+                        <div class="config-hint">换歌或播放 / 暂停切换时，按所选状态弹出。</div>
                     </div>
 
                     <div class="config-section" id="widget-np-pause-section">
@@ -641,7 +640,7 @@
                     <div class="config-section" id="widget-np-pause-delay-section">
                         <div class="config-label">暂停隐藏延迟（秒）</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-pause-delay" min="3" max="300" step="1" value="20" aria-label="暂停隐藏延迟（秒）">
-                        <div class="config-hint">继续播放时，常驻形态会恢复显示。</div>
+                        <div class="config-hint">继续播放时常驻形态恢复显示。</div>
                     </div>
 
                     <div class="config-section">
@@ -659,13 +658,13 @@
                     <div class="config-section" id="widget-np-opacity-section">
                         <div class="config-label">迷你条背景不透明度</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-opacity" min="0" max="100" step="1" value="70" aria-label="迷你条背景不透明度（%）" data-w10-slider>
-                        <div class="config-hint">同时影响专辑封面；点击数值可输入。</div>
+                        <div class="config-hint">同时影响专辑封面。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">展开卡片背景不透明度</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-np-expanded-opacity" min="0" max="100" step="1" value="100" aria-label="展开卡片背景不透明度（%）" data-w10-slider>
-                        <div class="config-hint">不影响专辑封面；点击数值可输入。</div>
+                        <div class="config-hint">不影响专辑封面。</div>
                     </div>
 
                     <div class="config-section">
@@ -714,7 +713,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-danmaku" aria-pressed="false" aria-label="启用直播弹幕"></button>
                             </div>
                         </div>
-                        <div class="config-hint">在画面指定方位显示弹幕、礼物、上舰与醒目留言，不显示滚动弹幕。</div>
+                        <div class="config-hint">显示弹幕、礼物、上舰与醒目留言，不含滚动弹幕。</div>
                         <div class="np-runtime" id="widget-dm-runtime" hidden>
                             <div class="np-runtime-status">
                                 <span class="np-runtime-icon" id="widget-dm-runtime-icon" aria-hidden="true">&#xE946;</span>
@@ -744,7 +743,7 @@
                             <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-danmaku-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
                             <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-danmaku-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
                         </div>
-                        <div class="config-hint">开启后，除启用开关外的设置由全局设置提供，修改会作用于全局；关闭后恢复当前配置自己的设置。</div>
+                        <div class="config-hint">开启后跟随全局设置；关闭后使用当前配置。</div>
                     </div>
                 </div>
 
@@ -760,8 +759,8 @@
                         <select class="config-input" id="widget-dm-provider" aria-label="弹幕服务" disabled aria-disabled="true">
                             <option value="blivechat">blivechat（本机服务）</option>
                         </select>
-                        <div class="config-hint">当前仅支持 blivechat，未来可能支持更多弹幕机。</div>
-                        <div class="config-hint">blivechat 官方本地分发版仅提供 Windows x64；macOS / Linux 可通过源码或 Docker 运行本机服务。</div>
+                        <div class="config-hint">当前仅支持 blivechat。</div>
+                        <div class="config-hint">官方本地版仅提供 Windows x64；macOS / Linux 可用源码或 Docker 运行。</div>
                     </div>
 
                     <div class="config-section">
@@ -800,7 +799,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-dm-merge-gifts" aria-pressed="true" aria-label="合并相似礼物"></button>
                             </div>
                         </div>
-                        <div class="config-hint">同一用户连续赠送同一礼物时合并数量。</div>
+                        <div class="config-hint">同一用户连续赠送同一礼物时合并。</div>
                     </div>
 
                     <div class="config-section">
@@ -828,7 +827,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-dm-hide-username" aria-pressed="true" aria-label="隐藏用户名"></button>
                             </div>
                         </div>
-                        <div class="config-hint">昵称仅显示首尾字符，中间以 *** 代替；头像、徽章与礼物标记不受影响。</div>
+                        <div class="config-hint">昵称仅显示首尾字符，中间以 *** 代替；其他元素不变。</div>
                     </div>
 
                     <div class="config-section">
@@ -838,24 +837,24 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-dm-persist-history" aria-pressed="false" aria-label="保存弹幕记录"></button>
                             </div>
                         </div>
-                        <div class="config-hint">仅保存真实消息；刷新或重启后恢复未到期记录，关闭时清除已保存记录。</div>
+                        <div class="config-hint">仅保存真实消息；刷新或重启后恢复未到期记录，关闭即清除。</div>
                     </div>
 
                     <div class="config-section">
                         <button type="button" class="profile-action-btn profile-action-btn-danger w10-button w10-button--danger w10-button--medium w10-button--motion" id="btn-widget-dm-clear-history" disabled><span class="btn-icon" aria-hidden="true">&#xE74D;</span><span>清除弹幕记录</span></button>
-                        <div class="config-hint">仅清除当前档案与房间的已保存记录，不影响正在显示的消息。</div>
+                        <div class="config-hint">仅清除当前档案与房间的记录，不影响正在显示的消息。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">最大显示条数</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-dm-max-visible" min="1" max="20" step="1" value="8" aria-label="最大显示条数">
-                        <div class="config-hint">超出条数时移除最早的普通弹幕；可用高度不足时优先折叠展开中的长消息，仍不足再移除；礼物与醒目留言不占额度。长消息默认完整展开。</div>
+                        <div class="config-hint">超出时移除最早普通弹幕，优先折叠长消息；礼物与醒目留言不占额度。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">普通弹幕留存时长（秒）</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-dm-chat-duration" min="0" max="3600" step="1" value="0" aria-label="普通弹幕留存时长（秒）">
-                        <div class="config-hint">设为 0 不自动到期；超限时仍会清理。</div>
+                        <div class="config-hint">0 为不自动到期；超限时仍会清理。</div>
                     </div>
 
                     <div class="config-section">
@@ -867,12 +866,12 @@
                     <div class="config-section">
                         <div class="config-label">礼物停留时长（秒）</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-dm-gift-duration" min="3" max="120" step="1" value="15" aria-label="礼物停留时长（秒）">
-                        <div class="config-hint">到期移除；合并礼物时刷新停留时间。</div>
+                        <div class="config-hint">到期移除；合并礼物时刷新时长。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">醒目留言时长</div>
-                        <div class="config-hint">置顶显示至到期或撤回；时长优先取上游数据，缺失时按金额推算，最高 7200 秒。</div>
+                        <div class="config-hint">置顶至到期或撤回；缺失时长时按金额推算，最高 7200 秒。</div>
                     </div>
 
                     <div class="config-section">
@@ -890,19 +889,19 @@
                     <div class="config-section">
                         <div class="config-label">字号</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-dm-font-size" min="12" max="28" step="1" value="16" aria-label="字号">
-                        <div class="config-hint">按 1080p 画布像素计算，随缩放变化。</div>
+                        <div class="config-hint">按 1080p 画布像素计算。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">不透明度</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-dm-opacity" min="0" max="100" step="1" value="90" aria-label="不透明度（%）" data-w10-slider>
-                        <div class="config-hint">影响普通弹幕卡片的背景、头像与文字；点击数值可输入。</div>
+                        <div class="config-hint">影响普通弹幕卡片的背景、头像与文字。</div>
                     </div>
 
                     <div class="config-section">
                         <div class="config-label">Toast 不透明度</div>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-dm-toast-opacity" min="0" max="100" step="1" value="90" aria-label="Toast 不透明度（%）" data-w10-slider>
-                        <div class="config-hint">同时作用于礼物、上舰与醒目留言卡片的背景、头像与文字。</div>
+                        <div class="config-hint">同时作用于礼物、上舰与醒目留言卡片。</div>
                     </div>
 
                     <div class="config-section">
@@ -917,7 +916,7 @@
                             <option value="center-left">正左侧</option>
                             <option value="center-right">正右侧</option>
                         </select>
-                        <div class="config-hint">正上 / 正下：水平居中，使用垂直边距定位；正左 / 正右：垂直居中，使用水平边距定位。</div>
+                        <div class="config-hint">正上 / 正下用垂直边距，正左 / 正右用水平边距，另一轴居中。</div>
                     </div>
 
                     <div class="config-section">
@@ -957,7 +956,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-widget-oopz" aria-pressed="false" aria-label="启用语音面板"></button>
                             </div>
                         </div>
-                        <div class="config-hint">读取当前语音频道成员；需在 Oopz 中开启“屏幕覆盖”。仅 Windows 平台可用。</div>
+                        <div class="config-hint">读取当前频道成员；需在 Oopz 开启“屏幕覆盖”。仅 Windows 可用。</div>
                         <div class="config-hint">语音面板由本项目自行实现，与 Oopz 官方无关联，未获官方认可或支持；Oopz 名称及相关标识归其权利人所有。</div>
                         <div class="np-runtime" id="widget-oopz-runtime" hidden>
                             <div class="np-runtime-status">
@@ -984,7 +983,7 @@
                             <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-oopz-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
                             <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-oopz-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
                         </div>
-                        <div class="config-hint">开启后，除启用开关外的设置由全局设置提供，修改会作用于全局；关闭后恢复当前配置自己的设置。</div>
+                        <div class="config-hint">开启后跟随全局设置；关闭后使用当前配置。</div>
                     </div>
                 </div>
 
@@ -1000,7 +999,7 @@
                         <select class="config-input" id="widget-oopz-provider" aria-label="语音服务" disabled aria-disabled="true">
                             <option value="oopz">Oopz（Windows 本机）</option>
                         </select>
-                        <div class="config-hint">当前仅支持 Oopz（仅 Windows 平台可用），未来可能支持更多语音平台。</div>
+                        <div class="config-hint">当前仅支持 Oopz（仅 Windows）。</div>
                     </div>
                 </div>
 
@@ -1065,7 +1064,7 @@
                     <div class="config-section">
                         <div class="config-label">我的语音昵称</div>
                         <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="widget-oopz-self-name" maxlength="80" placeholder="填写你的语音昵称" autocomplete="off" aria-label="我的语音昵称">
-                        <div class="config-hint">用于识别本账号闭麦；存在同名成员时不会联动。</div>
+                        <div class="config-hint">识别本账号闭麦；同名成员不联动。</div>
                     </div>
 
                     <div class="config-section">
@@ -1183,7 +1182,7 @@
                                 <button class="toggle-switch" type="button" id="toggle-oopz-mute-link" aria-pressed="false" aria-label="语音闭麦联动"></button>
                             </div>
                         </div>
-                        <div class="config-hint">在状态卡片中加入随本账号闭麦状态显示的锁定卡片；仅 Windows 平台支持 Oopz 时可用。</div>
+                        <div class="config-hint">在状态卡片中显示闭麦锁定卡片；仅 Windows 版 Oopz 可用。</div>
                     </div>
 
                     <div class="config-section">
@@ -1229,7 +1228,7 @@
                             <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-status-cards-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
                             <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-status-cards-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
                         </div>
-                        <div class="config-hint">开启后，状态卡片的全部设置由全局设置提供，修改会作用于全局；关闭后恢复当前配置自己的设置。</div>
+                        <div class="config-hint">开启后跟随全局设置；关闭后使用当前配置。</div>
                     </div>
                 </div>
 
@@ -1248,7 +1247,7 @@
                             </div>
                         </div>
                         <div class="widget-status-cards" id="widget-status-cards"></div>
-                        <div class="config-hint">拖动调整顺序，最多 8 张；打开开关后显示。</div>
+                        <div class="config-hint">拖动排序，最多 8 张；开启后显示。</div>
                     </div>
                 </div>
 
@@ -1310,7 +1309,7 @@
                                 <button class="toggle-switch active" type="button" id="pref-auto-save" aria-pressed="true" aria-label="自动保存配置"></button>
                             </div>
                         </div>
-                        <div class="config-hint">仅控制场景配置的自动保存；本页应用设置始终立即保存。关闭后请使用顶栏的“保存更改”或 Ctrl+S / Cmd+S。</div>
+                        <div class="config-hint">仅控制场景配置；应用设置始终保存。关闭后用“保存更改”或 Ctrl+S / Cmd+S。</div>
                     </div>
 
                     <div class="collapsible-content" id="pref-auto-save-delay-details">
@@ -1318,7 +1317,7 @@
                             <div class="config-section" id="pref-auto-save-delay-wrap">
                                 <label class="config-label" for="pref-auto-save-delay">自动保存延迟（秒）</label>
                                 <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="pref-auto-save-delay" min="0.25" max="10" step="0.05" value="0.25" inputmode="decimal" aria-label="自动保存延迟（秒）">
-                                <div class="config-hint">停止编辑后等待多久自动保存，范围 0.25–10 秒。</div>
+                                <div class="config-hint">0.25–10 秒；停止编辑后计时。</div>
                             </div>
                         </div>
                     </div>
@@ -1330,7 +1329,7 @@
                                 <button class="toggle-switch active" type="button" id="pref-sidebar-hover" aria-pressed="true" aria-label="悬停展开左侧导航"></button>
                             </div>
                         </div>
-                        <div class="config-hint">鼠标移入左侧导航时自动展开，点击固定后保持展开；关闭后仅通过按钮或键盘展开。</div>
+                        <div class="config-hint">移入时展开，点击可固定；关闭后仅用按钮或键盘展开。</div>
                     </div>
                 </div>
 
@@ -1348,7 +1347,7 @@
                                 <button class="toggle-switch active" type="button" id="pref-follow-theme" aria-pressed="true" aria-label="配置页主题色跟随当前配置"></button>
                             </div>
                         </div>
-                        <div class="config-hint" id="pref-follow-theme-hint">关闭后固定为 Windows 蓝 #006ECA。</div>
+                        <div class="config-hint" id="pref-follow-theme-hint">关闭后固定为 #006ECA。</div>
                     </div>
 
                     <div class="config-section">
@@ -1359,19 +1358,19 @@
                             <option value="system">系统无衬线</option>
                             <option value="custom">自定义</option>
                         </select>
-                        <div class="config-hint">只改变配置页文字，不影响 OBS 场景字体；使用本机已有字体，不下载字体文件。</div>
+                        <div class="config-hint">仅影响配置页；使用本机字体，不下载文件。</div>
                     </div>
 
                     <div class="config-section" id="pref-ui-font-custom-section" hidden>
                         <label class="config-label" for="pref-ui-font-custom">首选字体</label>
                         <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="pref-ui-font-custom" maxlength="120" placeholder="例如：LXGW WenKai" autocomplete="off" spellcheck="false" aria-label="首选字体">
-                        <div class="config-hint">填写希望优先使用的本机字体名称；留空时直接使用下方的后备字体。</div>
+                        <div class="config-hint">留空时直接使用下方后备字体。</div>
                     </div>
 
                     <div class="config-section" id="pref-ui-font-fallback-section" hidden>
                         <label class="config-label" for="pref-ui-font-fallback">后备字体</label>
                         <input type="text" class="config-input w10-input w10-input--medium w10-input--motion" id="pref-ui-font-fallback" maxlength="300" placeholder="例如：Microsoft YaHei UI, PingFang SC, sans-serif" autocomplete="off" spellcheck="false" aria-label="后备字体">
-                        <div class="config-hint">Fallback：多个字体用逗号分隔，靠前的优先；前面的字体不可用时会依次尝试后面的字体，末尾始终回退到 sans-serif。</div>
+                        <div class="config-hint">多个字体用逗号分隔，靠前优先；末尾回退 sans-serif。</div>
                     </div>
 
                     <div class="config-section">
@@ -1381,7 +1380,7 @@
                                 <button class="toggle-switch" type="button" id="pref-performance-mode" aria-pressed="false" aria-label="精简界面效果"></button>
                             </div>
                         </div>
-                        <div class="config-hint">减弱配置页的过渡、背景模糊、阴影和装饰性动效，并默认暂停实时预览；浮层改用不透明底色，不影响 OBS 场景。</div>
+                        <div class="config-hint">减弱配置页动效并默认暂停实时预览，浮层改用不透明底色；不影响场景。</div>
                     </div>
 
                     <div class="config-section">
@@ -1400,7 +1399,7 @@
                             <option value="segoe">Segoe MDL2 Assets</option>
                             <option value="fluent">Fluent UI System Icons</option>
                         </select>
-                        <div class="config-hint">仅影响配置页界面图标。自动模式优先使用 Windows 自带的 Segoe MDL2 Assets，不可用时回退到内置的 Fluent UI System Icons。</div>
+                        <div class="config-hint">仅影响配置页图标。</div>
                     </div>
                 </div>
 
@@ -1416,14 +1415,14 @@
                         <select class="config-input" id="pref-language" aria-label="语言 / Language">
                             <option value="zh-CN">简体中文</option>
                         </select>
-                        <div class="config-hint">多语言支持将在后续版本提供，目前仅支持简体中文。</div>
+                        <div class="config-hint">目前仅支持简体中文。</div>
                     </div>
 
                     <div class="config-section">
                         <label class="config-label" for="pref-port">本地服务端口</label>
                         <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="pref-port" min="1024" max="65535" step="1" value="18080" inputmode="numeric" aria-label="本地服务端口">
                         <div class="config-hint" id="pref-port-current">当前运行端口：—</div>
-                        <div class="config-hint" id="pref-port-hint">重启后生效；端口被占用时会自动向后顺延。</div>
+                        <div class="config-hint" id="pref-port-hint">重启后生效；被占用时自动顺延。</div>
                         <div class="profile-actions">
                             <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-apply-port"><span class="btn-icon" aria-hidden="true">&#xE72C;</span><span>保存并重启服务</span></button>
                         </div>

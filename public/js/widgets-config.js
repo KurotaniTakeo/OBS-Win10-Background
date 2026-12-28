@@ -112,7 +112,6 @@ function buildOverlapNoticeFragment(parts) {
       link.className = "widget-overlap-notice-link";
       link.href = part.href;
       link.dataset.overlapRoute = part.routeKey;
-      link.title = `前往「${part.label}」设置`;
       link.setAttribute("aria-label", `前往「${part.label}」设置`);
       link.textContent = part.label;
       fragment.appendChild(link);
@@ -848,7 +847,6 @@ class WidgetsConfigUI {
           button.type = "button";
           button.className = "status-preset-tile";
           button.setAttribute("aria-pressed", "false");
-          button.title = "使用预设：" + preset.label;
 
           const glyph = document.createElement("span");
           glyph.className = "status-preset-glyph";
@@ -1777,11 +1775,11 @@ class WidgetsConfigUI {
     const hint = document.getElementById("widget-np-platform-hint");
     if (!hint) return;
     if (platform === "darwin") {
-      hint.textContent = "读取 macOS 正在播放信息，需在同一台 Mac 上运行服务。";
+      hint.textContent = "读取 macOS 正在播放信息，需在本机运行服务。";
     } else if (platform === "win32") {
-      hint.textContent = "读取 Windows 媒体控件（SMTC）信息，需在同一台电脑上运行服务。";
+      hint.textContent = "读取 Windows 媒体控件（SMTC）信息，需在本机运行服务。";
     } else if (platform) {
-      hint.textContent = "当前系统暂不支持正在播放。";
+      hint.textContent = "当前系统不支持正在播放。";
     }
   }
 

@@ -45,6 +45,8 @@ node --check <file.js> # 单个 JS 语法检查
 - 圆角默认直角（`--w10-radius-none`），仅滑块、开关等几何必需才用圆形。
 - 描边：交互控件 `2px`（`--w10-stroke-width` / `--w10-stroke-width-control`）；`w10-card`、浮层、提示 `1px`（`--w10-stroke-width-thin`）；场景页小组件卡片 `2px * --scene-scale`。状态变化只改颜色/图标/文字，不改边框粗细、圆角与底色；焦点用 `2px --w10-color-focus`。
 - 动效：曲线只用 `--w10-ease`/`--w10-ease-out`（`cubic-bezier(0.1, 0.9, 0.2, 1)`）和 `--w10-ease-in`（`cubic-bezier(0.7, 0, 1, 0.5)`）；时长 `80/150/250/350ms`（`faster/fast/normal/slow`），交互反馈用 `fast + --w10-ease`，浮层展开用 `normal + --w10-ease-out`；不写裸 `ease` 或自定义曲线，保留 `prefers-reduced-motion` 降级。
+- Tooltip 与描述文本分工：Tooltip（`title` / `data-w10-tooltip`）仅用于纯图标按钮名称、缩写全称、被截断文本等简短标签，不承载操作说明、规则限制、错误、链接或按钮；已有可见文字标签的控件不加 Tooltip；操作说明交给描述文本。默认隐藏、悬停与键盘聚焦触发并支持触屏兜底，统一延迟并自动避让边缘。
+- 描述文本（`.config-hint`）常驻显示，尽可能简洁：只保留完成操作必须知道的规则、格式限制与后果，优先一句话；删去重复标签、默认行为和自明操作；保留法律声明与明确数字边界，放在操作前并紧贴关联控件；校验出错时用错误提示临时替换常规描述。
 
 ## 详细文档
 

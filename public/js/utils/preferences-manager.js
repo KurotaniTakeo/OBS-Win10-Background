@@ -292,8 +292,8 @@ class PreferencesManager {
       PreferencesManager.FIXED_ACCENT;
     hint.textContent =
       this.preferences.followThemeColor !== false
-        ? `当前跟随配置主题色 ${String(sceneAccent).toUpperCase()}；关闭后固定为 Windows 蓝 #006ECA。`
-        : "已固定为 Windows 蓝 #006ECA，不随配置主题色变化。";
+        ? `当前跟随 ${String(sceneAccent).toUpperCase()}；关闭后固定为 #006ECA。`
+        : "已固定为 #006ECA。";
   }
 
   syncPortControls() {
@@ -323,10 +323,10 @@ class PreferencesManager {
     if (hint) {
       const preferred = Number(this.preferences.port) || 18080;
       hint.textContent = managed
-        ? "环境变量优先于此处设置；修改环境变量后重启服务。"
+        ? "环境变量优先，修改后需重启。"
         : preferred !== this.serverInfo.port
-          ? `首选端口 ${preferred} 尚未应用；重启后若被占用会向后顺延。修改端口会改变 OBS 浏览器源 URL。`
-          : "重启后生效；端口被占用时会自动向后顺延，仍会显示实际运行端口。";
+          ? `首选 ${preferred} 尚未应用；重启后生效，被占用时顺延。修改端口会改变 OBS 源 URL。`
+          : "重启后生效；被占用时自动顺延，并显示实际端口。";
     }
   }
 
