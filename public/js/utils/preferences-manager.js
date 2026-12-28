@@ -20,9 +20,12 @@ class PreferencesManager {
       "Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, sans-serif",
     iconLibrary: "auto",
     performanceMode: false,
+    toastPosition: "bottom-right",
   });
 
   static FIXED_ACCENT = "#006eca";
+
+  static TOAST_POSITIONS = new Set(["bottom-right", "top-right"]);
 
   static GENERIC_FONT_FAMILIES = new Set([
     "serif",
@@ -163,6 +166,12 @@ class PreferencesManager {
     return PreferencesManager.resolveAccentColor(sceneAccent);
   }
 
+  static normalizeToastPosition(value) {
+    return PreferencesManager.TOAST_POSITIONS.has(value)
+      ? value
+      : "bottom-right";
+  }
+
   apply() {
     const root = document.documentElement;
     root.style.setProperty("--config-ui-font", this.getUiFontStack());
@@ -172,6 +181,19 @@ class PreferencesManager {
       "performance-mode",
       this.preferences.performanceMode === true,
     );
+
+    const notificationManager =
+      this.configManager && this.configManager.notificationManager;
+    if (
+      notificationManager &&
+      typeof notificationManager.setPosition === "function"
+    ) {
+      notificationManager.setPosition(
+        PreferencesManager.normalizeToastPosition(
+          this.preferences.toastPosition,
+        ),
+      );
+    }
 
     if (typeof ConfigApplier !== "undefined" && this.configManager.config) {
       ConfigApplier.applyThemeColor(this.configManager.config.themeColor);
@@ -228,6 +250,12 @@ class PreferencesManager {
     if (icons) icons.value = this.preferences.iconLibrary || "auto";
     const language = get("pref-language");
     if (language) language.value = this.preferences.language || "zh-CN";
+    const toastPosition = get("pref-toast-position");
+    if (toastPosition) {
+      toastPosition.value = PreferencesManager.normalizeToastPosition(
+        this.preferences.toastPosition,
+      );
+    }
 
     this.syncPortControls();
   }
@@ -461,6 +489,33 @@ class PreferencesManager {
     if (language) {
       language.addEventListener("change", () => {
         void this.update({ language: language.value });
+      });
+    }
+
+    const toastPosition = document.getElementById("pref-toast-position");
+    if (toastPosition) {
+      toastPosition.addEventListener("change", async () => {
+        const value = PreferencesManager.normalizeToastPosition(
+          toastPosition.value,
+        );
+        const current = PreferencesManager.normalizeToastPosition(
+          this.preferences.toastPosition,
+        );
+        if (value === current) return;
+        const saved = await this.update({ toastPosition: value });
+        if (!saved) return;
+        const notificationManager =
+          this.configManager && this.configManager.notificationManager;
+        if (
+          notificationManager &&
+          typeof notificationManager.showToastPositionNotification ===
+            "function"
+        ) {
+          notificationManager.showToastPositionNotification(
+            value,
+            this.getUiAccentColor(),
+          );
+        }
       });
     }
 

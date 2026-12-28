@@ -27,6 +27,7 @@ const DEFAULT_PREFERENCES = Object.freeze({
     "Microsoft YaHei UI, PingFang SC, Noto Sans CJK SC, sans-serif",
   iconLibrary: "auto",
   performanceMode: false,
+  toastPosition: "bottom-right",
 });
 
 const BOOLEAN_KEYS = [
@@ -38,6 +39,7 @@ const BOOLEAN_KEYS = [
 const UI_FONTS = new Set(["default", "yahei", "system", "custom"]);
 const ICON_LIBRARIES = new Set(["auto", "segoe", "fluent"]);
 const LANGUAGES = new Set(["zh-CN"]);
+const TOAST_POSITIONS = new Set(["bottom-right", "top-right"]);
 const MIN_AUTO_SAVE_DELAY_MS = 250;
 const MAX_AUTO_SAVE_DELAY_MS = 10000;
 const MIN_PORT = 1024;
@@ -51,6 +53,7 @@ const ALLOWED_KEYS = new Set([
   "uiFontCustom",
   "uiFontFallback",
   "iconLibrary",
+  "toastPosition",
 ]);
 
 function isPlainObject(value) {
@@ -117,6 +120,13 @@ function validatePreferenceValue(key, value) {
   if (key === "iconLibrary") {
     if (typeof value !== "string" || !ICON_LIBRARIES.has(value)) {
       throw createValidationError("不支持的图标库");
+    }
+    return value;
+  }
+
+  if (key === "toastPosition") {
+    if (typeof value !== "string" || !TOAST_POSITIONS.has(value)) {
+      throw createValidationError("Toast 通知位置仅支持右下角或右上角");
     }
     return value;
   }

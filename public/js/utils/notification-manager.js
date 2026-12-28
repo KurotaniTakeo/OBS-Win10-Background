@@ -1,10 +1,22 @@
 /**
- * 通知系统 - 处理所有提示和通知（toast 风格，右下角弹出）
+ * 通知系统 - 处理所有提示和通知（toast 风格，支持右下角 / 右上角弹出）
  * 使用 DialogManager.ensureModalStyles() 中的统一 .app-toast 样式
  */
 class NotificationManager {
+  static POSITIONS = new Set(["bottom-right", "top-right"]);
+  static EDGE_OFFSET = 20;
+  static GAP = 10;
+
   constructor() {
     this.notificationContainer = [];
+    this.position = "bottom-right";
+  }
+
+  setPosition(position) {
+    this.position = NotificationManager.POSITIONS.has(position)
+      ? position
+      : "bottom-right";
+    this.updateNotificationPositions();
   }
 
   _escapeHtml(value) {
@@ -117,6 +129,17 @@ class NotificationManager {
     });
   }
 
+  showToastPositionNotification(position, themeColor = "#006eca") {
+    const label = position === "top-right" ? "右上角" : "右下角";
+    this._createToast({
+      accentColor: themeColor,
+      icon: "✓",
+      title: "Toast 通知位置已更新",
+      message: `之后的 Toast 通知会显示在${label}。`,
+      duration: 3000,
+    });
+  }
+
   showCopyUrlNotification(url, themeColor = "#006eca") {
     this._createToast({
       accentColor: themeColor,
@@ -190,10 +213,17 @@ class NotificationManager {
 
   updateNotificationPositions() {
     if (!this.notificationContainer) return;
-    let topOffset = 20;
+    const isTop = this.position === "top-right";
+    let offset = NotificationManager.EDGE_OFFSET;
     this.notificationContainer.forEach((notif) => {
-      notif.element.style.top = `${topOffset}px`;
-      topOffset += notif.element.offsetHeight + 10;
+      if (isTop) {
+        notif.element.style.top = `${offset}px`;
+        notif.element.style.bottom = "auto";
+      } else {
+        notif.element.style.top = "auto";
+        notif.element.style.bottom = `${offset}px`;
+      }
+      offset += notif.element.offsetHeight + NotificationManager.GAP;
     });
   }
 

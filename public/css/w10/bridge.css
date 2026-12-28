@@ -512,7 +512,7 @@
    ========================================================================== */
 .app-toast {
   position: fixed;
-  top: 20px;
+  bottom: 20px;
   right: -420px;
   width: 380px;
   max-width: calc(100vw - 40px);
@@ -535,7 +535,8 @@
   font-family: var(--w10-font-family);
   transition:
     right var(--w10-motion-duration-normal) var(--w10-ease-out),
-    top var(--w10-motion-duration-normal) var(--w10-ease-out);
+    top var(--w10-motion-duration-normal) var(--w10-ease-out),
+    bottom var(--w10-motion-duration-normal) var(--w10-ease-out);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
