@@ -30,7 +30,10 @@ body {
   padding: 0;
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   font-family: var(
     --config-ui-font,
     "Segoe UI Variable Text",
@@ -54,6 +57,12 @@ body {
   user-select: none;
 }
 
+/* Safari 26+ 从 body 的 background-color 取浏览器顶栏颜色：body 不随交互锁定，
+   更换主题色后可实时跟随；加载遮罩阶段仍由 html.config-pending body 覆盖为深色 */
+body {
+  background-color: var(--theme-color, #006eca);
+}
+
 /* 界面标签默认不可选中；仅保留输入、文档正文与代码等需要复制的区域 */
 input,
 textarea,
@@ -68,9 +77,13 @@ code {
 
 /* ========== 顶部栏 ========== */
 .config-topbar {
+  box-sizing: border-box;
+  width: 100%;
   height: 56px;
   padding: 0 24px;
-  background: linear-gradient(
+  /* 渐变拆分声明，保留纯色背景作为不支持渐变时的兜底 */
+  background-color: var(--theme-color, #006eca);
+  background-image: linear-gradient(
     135deg,
     var(--theme-color, #006eca) 0%,
     var(--theme-color-dark, #005ab6) 100%
@@ -178,6 +191,7 @@ html.config-pending .config-topbar-reveal {
 .config-layout {
   display: flex;
   height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
   overflow: hidden;
   background-color: #1a1a1a;
 }
@@ -528,6 +542,7 @@ html[data-icon-rendering="fluent"] .btn-icon {
   padding: 0 0 10px 0;
   border: 0;
   border-radius: 0;
+  -webkit-appearance: none;
   appearance: none;
   font-family: inherit;
   font-size: 20px;
@@ -1925,6 +1940,7 @@ html.aside-resizing * {
   flex-direction: column;
   gap: 12px;
   width: min(1600px, calc((100vh - 170px) * 16 / 9), 92vw);
+  width: min(1600px, calc((100dvh - 170px) * 16 / 9), 92vw);
   padding: 16px;
   box-sizing: border-box;
   background-color: #1f1f1f;

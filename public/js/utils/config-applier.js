@@ -219,11 +219,31 @@ class ConfigApplier {
       }
     `;
 
+    ConfigApplier.syncThemeColorMeta(color);
+
     if (
       window.preferencesManager &&
       typeof window.preferencesManager.updateThemeHint === "function"
     ) {
       window.preferencesManager.updateThemeHint();
+    }
+  }
+
+  /**
+   * 同步浏览器顶栏主题色（Safari 15–25 的 theme-color，Safari 26+ 由 CSS 顶栏取色）
+   * @param {string} color - 已解析的 HEX 颜色
+   */
+  static syncThemeColorMeta(color) {
+    if (typeof document === "undefined" || !document.head) return;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const normalized = String(color || "").trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(normalized)) return;
+    meta.setAttribute("content", normalized);
+    try {
+      window.localStorage.setItem("obs.themeColor", normalized);
+    } catch (error) {
+      // 忽略隐私模式或存储不可用
     }
   }
 

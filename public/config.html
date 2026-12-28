@@ -3,6 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#006eca">
+    <script>
+        // Safari 浏览器顶栏取色：首帧先使用上次生效的主题色，减少刷新时闪回默认蓝
+        (function () {
+            try {
+                var cached = window.localStorage.getItem("obs.themeColor");
+                if (/^#[0-9a-f]{6}$/i.test(cached || "")) {
+                    var meta = document.querySelector('meta[name="theme-color"]');
+                    if (meta) meta.setAttribute("content", cached);
+                }
+            } catch (error) {}
+        })();
+    </script>
     <title>配置 - OBS Windows 10 Background</title>
     <style>
         html.config-pending,
