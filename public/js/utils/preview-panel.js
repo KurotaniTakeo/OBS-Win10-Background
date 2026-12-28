@@ -25,6 +25,16 @@ class PreviewPanel {
     this.syncedFrames = new Set();
     this.tickTimer = null;
     this.modalReturnFocus = null;
+    this.previewSyncReady = false;
+    this.performanceMode = false;
+    this.previewPaused = false;
+    this.asideHidden = false;
+    this.asideFrame = null;
+    this.largeFrame = null;
+    this.livePanel = null;
+    this.pausedPanel = null;
+    this.pauseButton = null;
+    this.enableButtons = [];
   }
 
   init() {
@@ -47,9 +57,14 @@ class PreviewPanel {
       ),
     );
 
-    this.frames = [
-      document.getElementById("preview-frame"),
-      document.getElementById("preview-frame-large"),
+    this.asideFrame = document.getElementById("preview-frame");
+    this.largeFrame = document.getElementById("preview-frame-large");
+    this.frames = [this.asideFrame, this.largeFrame].filter(Boolean);
+    this.livePanel = document.getElementById("preview-live-panel");
+    this.pausedPanel = document.getElementById("preview-paused-panel");
+    this.pauseButton = document.getElementById("btn-pause-preview");
+    this.enableButtons = [
+      document.getElementById("btn-preview-enable"),
     ].filter(Boolean);
     this.stages = Array.from(document.querySelectorAll(".preview-stage"));
     this.bgButtons = Array.from(
@@ -62,6 +77,7 @@ class PreviewPanel {
 
     this.initAsideResizer();
     this.initAsideToggle();
+    this.initPerformancePause();
     this.initPreviewSync();
     this.initBackground();
     this.initModal();
@@ -348,6 +364,7 @@ class PreviewPanel {
 
   applyAsideVisibility(hidden) {
     if (!this.layout) return;
+    this.asideHidden = !!hidden;
     document.documentElement.classList.remove("aside-init-hidden");
     document.documentElement.classList.toggle("aside-hidden", hidden);
     this.layout.classList.toggle("aside-hidden", hidden);
@@ -381,6 +398,7 @@ class PreviewPanel {
       this.toggleButtonIcon.textContent = hidden ? "\uEA5B" : "\uE890";
     }
     this.applyTopbarCopyAccessibility(hidden);
+    this.syncPreviewState();
   }
 
   applyTopbarCopyAccessibility(hidden) {
@@ -389,6 +407,124 @@ class PreviewPanel {
     const available = hidden || narrow;
     this.topbarCopyWrapper.setAttribute("aria-hidden", String(!available));
     this.topbarCopyButton.tabIndex = available ? 0 : -1;
+  }
+
+  /* ---------- 精简模式与预览按需挂载 ---------- */
+
+  initPerformancePause() {
+    const preferencesManager = this.configManager.preferencesManager;
+    this.performanceMode = !!(
+      preferencesManager && preferencesManager.get("performanceMode") === true
+    );
+    this.previewPaused = this.performanceMode;
+
+    if (this.pauseButton) {
+      this.pauseButton.addEventListener("click", () => {
+        this.setPreviewPaused(true);
+      });
+    }
+    this.enableButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        this.setPreviewPaused(false);
+      });
+    });
+    window.addEventListener("config:preferenceschange", () => {
+      const next = !!(
+        preferencesManager && preferencesManager.get("performanceMode") === true
+      );
+      if (next === this.performanceMode) return;
+      this.performanceMode = next;
+      this.previewPaused = next;
+      this.syncPreviewState();
+    });
+  }
+
+  setPreviewPaused(paused) {
+    this.previewPaused = !!paused;
+    this.syncPreviewState();
+  }
+
+  isAsidePreviewNarrow() {
+    return this.copyMediaQuery ? this.copyMediaQuery.matches : false;
+  }
+
+  isAboutPageActive() {
+    const activePage = document.querySelector(".config-page.active");
+    return !!activePage && activePage.id === "page-about";
+  }
+
+  setPreviewPanelCollapsed(panel, collapsed) {
+    if (!panel) return;
+    panel.classList.toggle("collapsed", collapsed);
+    panel.setAttribute("aria-hidden", String(collapsed));
+    if ("inert" in panel) panel.inert = collapsed;
+  }
+
+  syncPreviewState() {
+    if (!this.previewSyncReady) return;
+    this.setPreviewPanelCollapsed(this.livePanel, this.previewPaused);
+    this.setPreviewPanelCollapsed(this.pausedPanel, !this.previewPaused);
+    if (this.expandButton) {
+      this.expandButton.hidden = this.previewPaused;
+    }
+    if (this.pauseButton) {
+      this.pauseButton.hidden = this.previewPaused;
+    }
+    if (
+      this.previewPaused &&
+      this.previewModal &&
+      !this.previewModal.hidden
+    ) {
+      this.previewModal.hidden = true;
+      this.previewModal.setAttribute("aria-hidden", "true");
+      this.modalReturnFocus = null;
+    }
+
+    const isAboutPage = this.isAboutPageActive();
+    const modalOpen = !!this.previewModal && !this.previewModal.hidden;
+    const asideVisible =
+      !this.asideHidden &&
+      !isAboutPage &&
+      !modalOpen &&
+      !this.isAsidePreviewNarrow();
+    const largeVisible = modalOpen && !isAboutPage;
+
+    this.updateFrameMount(
+      this.asideFrame,
+      asideVisible && !this.previewPaused,
+    );
+    this.updateFrameMount(
+      this.largeFrame,
+      largeVisible && !this.previewPaused,
+    );
+  }
+
+  isFrameMounted(frame) {
+    return !!frame && frame.dataset.previewMounted === "1";
+  }
+
+  mountFrame(frame) {
+    if (!frame || this.isFrameMounted(frame)) return;
+    const src = frame.dataset.previewSrc || "/?preview=1";
+    this.syncedFrames.delete(frame);
+    frame.dataset.previewMounted = "1";
+    frame.src = src;
+  }
+
+  unmountFrame(frame) {
+    if (!frame || !this.isFrameMounted(frame)) return;
+    this.syncedFrames.delete(frame);
+    frame.dataset.previewMounted = "0";
+    frame.src = "about:blank";
+  }
+
+  updateFrameMount(frame, shouldMount) {
+    if (!frame) return;
+    if (shouldMount) {
+      this.mountFrame(frame);
+    } else {
+      this.unmountFrame(frame);
+    }
   }
 
   /* ---------- 预览草稿同步 ---------- */
@@ -408,25 +544,36 @@ class PreviewPanel {
         const sourceFrame = this.frames.find(
           (frame) => frame.contentWindow === event.source,
         );
-        if (sourceFrame) {
+        if (sourceFrame && this.isFrameMounted(sourceFrame)) {
           this.syncedFrames.add(sourceFrame);
         }
       }
     });
 
     this.frames.forEach((frame) => {
+      frame.dataset.previewMounted = "0";
       frame.addEventListener("load", () => {
+        if (!this.isFrameMounted(frame)) return;
         this.syncedFrames.delete(frame);
         this.syncFrame(frame);
       });
-      if (frame.contentWindow) {
-        this.syncFrame(frame);
-      }
     });
+
+    if (this.copyMediaQuery) {
+      const syncNarrowPreview = () => this.syncPreviewState();
+      if (typeof this.copyMediaQuery.addEventListener === "function") {
+        this.copyMediaQuery.addEventListener("change", syncNarrowPreview);
+      } else if (typeof this.copyMediaQuery.addListener === "function") {
+        this.copyMediaQuery.addListener(syncNarrowPreview);
+      }
+    }
+
+    this.previewSyncReady = true;
+    this.syncPreviewState();
   }
 
   postToFrame(frame, message) {
-    if (!frame || !frame.contentWindow) return;
+    if (!frame || !this.isFrameMounted(frame) || !frame.contentWindow) return;
     try {
       frame.contentWindow.postMessage(message, window.location.origin);
     } catch (error) {
@@ -442,6 +589,7 @@ class PreviewPanel {
   }
 
   syncFrame(frame) {
+    if (!this.isFrameMounted(frame)) return;
     this.pushBackdropToFrame(frame);
     this.postToFrame(frame, {
       type: "obs-preview-config",
@@ -451,7 +599,9 @@ class PreviewPanel {
   }
 
   pushDraft() {
-    this.frames.forEach((frame) => this.syncFrame(frame));
+    this.frames.forEach((frame) => {
+      if (this.isFrameMounted(frame)) this.syncFrame(frame);
+    });
   }
 
   /**
@@ -460,7 +610,7 @@ class PreviewPanel {
    */
   ensureFramesSynced() {
     this.frames.forEach((frame) => {
-      if (this.syncedFrames.has(frame)) return;
+      if (!this.isFrameMounted(frame) || this.syncedFrames.has(frame)) return;
       this.syncFrame(frame);
     });
   }
@@ -515,7 +665,9 @@ class PreviewPanel {
       button.classList.toggle("w10-button--standard", !active);
       button.setAttribute("aria-pressed", String(active));
     });
-    this.frames.forEach((frame) => this.pushBackdropToFrame(frame));
+    this.frames.forEach((frame) => {
+      if (this.isFrameMounted(frame)) this.pushBackdropToFrame(frame);
+    });
   }
 
   /* ---------- 放大预览浮层 ---------- */
@@ -539,11 +691,12 @@ class PreviewPanel {
   }
 
   openModal() {
-    if (!this.previewModal) return;
+    if (!this.previewModal || this.previewPaused) return;
     this.modalReturnFocus = document.activeElement;
     this.previewModal.hidden = false;
     this.previewModal.setAttribute("aria-hidden", "false");
     this.applyBackground();
+    this.syncPreviewState();
     this.ensureFramesSynced();
 
     const closeButton = document.getElementById("btn-close-preview-modal");
@@ -556,6 +709,7 @@ class PreviewPanel {
     if (!this.previewModal || this.previewModal.hidden) return;
     this.previewModal.hidden = true;
     this.previewModal.setAttribute("aria-hidden", "true");
+    this.syncPreviewState();
     if (
       this.modalReturnFocus &&
       typeof this.modalReturnFocus.focus === "function"
@@ -607,8 +761,7 @@ class PreviewPanel {
   }
 
   updatePageAwareness() {
-    const activePage = document.querySelector(".config-page.active");
-    const isAboutPage = !!activePage && activePage.id === "page-about";
+    const isAboutPage = this.isAboutPageActive();
 
     if (this.previewCard) {
       this.previewCard.hidden = isAboutPage;
@@ -616,6 +769,7 @@ class PreviewPanel {
     if (isAboutPage) {
       this.closeModal();
     }
+    this.syncPreviewState();
   }
 
   /* ---------- 当前配置摘要 ---------- */

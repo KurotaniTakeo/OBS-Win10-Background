@@ -1381,7 +1381,7 @@
                                 <button class="toggle-switch" type="button" id="pref-performance-mode" aria-pressed="false" aria-label="精简界面效果"></button>
                             </div>
                         </div>
-                        <div class="config-hint">减弱配置页的过渡、背景模糊、阴影和装饰性动效；浮层改用不透明底色，不影响 OBS 场景。</div>
+                        <div class="config-hint">减弱配置页的过渡、背景模糊、阴影和装饰性动效，并默认暂停实时预览；浮层改用不透明底色，不影响 OBS 场景。</div>
                     </div>
 
                     <div class="config-section">
@@ -1606,18 +1606,32 @@
                     <div class="aside-card-header">
                         <h3 class="aside-card-title"><span class="group-title-icon" aria-hidden="true">&#xE7B3;</span><span>实时预览</span></h3>
                         <div class="aside-header-actions">
+                            <button class="aside-icon-btn w10-button w10-button--subtle w10-button--medium w10-button--motion" id="btn-pause-preview" title="暂停实时预览" aria-label="暂停实时预览" hidden><span class="btn-icon">&#xE769;</span></button>
                             <button class="aside-icon-btn w10-button w10-button--subtle w10-button--medium w10-button--motion" id="btn-expand-preview" title="放大预览" aria-label="放大预览"><span class="btn-icon">&#xE740;</span></button>
                         </div>
                     </div>
-                    <div class="preview-stage" id="preview-stage" data-bg="checker">
-                        <iframe class="preview-frame" id="preview-frame" src="/?preview=1" title="OBS 场景实时预览" tabindex="-1"></iframe>
+                    <div class="collapsible-content preview-panel" id="preview-live-panel">
+                        <div class="collapsible-content-inner">
+                            <div class="preview-stage" id="preview-stage" data-bg="checker">
+                                <iframe class="preview-frame" id="preview-frame" data-preview-src="/?preview=1" title="OBS 场景实时预览" tabindex="-1"></iframe>
+                            </div>
+                            <div class="preview-toolbar">
+                                <div class="preview-bg-options" role="group" aria-label="预览背景">
+                                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--accent active" data-preview-bg="checker" aria-pressed="true">透明</button>
+                                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="black" aria-pressed="false">黑色</button>
+                                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="green" aria-pressed="false">绿幕</button>
+                                    <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="light" aria-pressed="false">浅色</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div class="preview-toolbar">
-                        <div class="preview-bg-options" role="group" aria-label="预览背景">
-                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--accent active" data-preview-bg="checker" aria-pressed="true">透明</button>
-                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="black" aria-pressed="false">黑色</button>
-                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="green" aria-pressed="false">绿幕</button>
-                            <button type="button" class="profile-action-btn preview-bg-btn w10-button w10-button--medium w10-button--motion w10-button--standard" data-preview-bg="light" aria-pressed="false">浅色</button>
+                    <div class="collapsible-content preview-panel collapsed" id="preview-paused-panel" aria-hidden="true" inert>
+                        <div class="collapsible-content-inner">
+                            <div class="preview-paused" id="preview-paused">
+                                <div class="preview-paused-title">实时预览已暂停</div>
+                                <div class="preview-paused-hint">已暂停加载场景预览，减少配置页额外渲染。</div>
+                                <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-preview-enable">启用实时预览</button>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -1705,7 +1719,7 @@
                 <button class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-close-preview-modal" aria-label="关闭预览"><span class="btn-icon">&#xE711;</span><span>关闭</span></button>
             </div>
             <div class="preview-stage preview-stage--large" id="preview-stage-large" data-bg="checker">
-                <iframe class="preview-frame" id="preview-frame-large" src="/?preview=1" title="OBS 场景放大预览" tabindex="-1"></iframe>
+                <iframe class="preview-frame" id="preview-frame-large" data-preview-src="/?preview=1" title="OBS 场景放大预览" tabindex="-1"></iframe>
             </div>
             <div class="preview-modal-footer">
                 <div class="preview-bg-options" role="group" aria-label="放大预览背景">
