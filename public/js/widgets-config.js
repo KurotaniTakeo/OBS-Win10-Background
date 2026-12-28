@@ -2,6 +2,7 @@
  * 配置页：小组件（Todolist / Now Playing）
  */
 const RUNTIME_HEIGHT_FALLBACK_MS = 400;
+const OVERLAP_NOTICE_HIDE_FALLBACK_MS = 350;
 const WIDGET_GLOBAL_CONTROLS = [
   { id: "todo", key: "todo", label: "待办清单" },
   { id: "nowPlaying", key: "now-playing", label: "正在播放" },
@@ -72,6 +73,62 @@ function animateRuntimeHeight(runtime, startHeight) {
   runtime._runtimeHeightEndHandler = onEnd;
   runtime.addEventListener("transitionend", onEnd);
   runtime._runtimeHeightTimer = setTimeout(finish, RUNTIME_HEIGHT_FALLBACK_MS);
+}
+
+function clearOverlapNoticeHide(notice) {
+  if (!notice) return;
+  if (notice._overlapHideHandler) {
+    notice.removeEventListener("transitionend", notice._overlapHideHandler);
+    notice._overlapHideHandler = null;
+  }
+  if (notice._overlapHideTimer) {
+    clearTimeout(notice._overlapHideTimer);
+    notice._overlapHideTimer = null;
+  }
+}
+
+function finishOverlapNoticeHide(notice) {
+  if (!notice) return;
+  clearOverlapNoticeHide(notice);
+  if (!notice.classList.contains("collapsed")) return;
+  notice.hidden = true;
+  const textEl = notice.querySelector(".widget-overlap-notice-text");
+  if (textEl) textEl.textContent = "";
+}
+
+function updateOverlapNotice(notice, message) {
+  if (!notice) return;
+  const textEl = notice.querySelector(".widget-overlap-notice-text");
+
+  if (message) {
+    clearOverlapNoticeHide(notice);
+    if (textEl) textEl.textContent = message;
+    const wasCollapsed = notice.classList.contains("collapsed");
+    if (notice.hidden) {
+      notice.hidden = false;
+      void notice.offsetWidth;
+    }
+    if (wasCollapsed) notice.classList.remove("collapsed");
+    return;
+  }
+
+  if (notice.hidden || notice.classList.contains("collapsed")) return;
+  notice.classList.add("collapsed");
+  if (prefersReducedMotionForHeight()) {
+    finishOverlapNoticeHide(notice);
+    return;
+  }
+  const onEnd = (event) => {
+    if (event.target !== notice || event.propertyName !== "grid-template-rows")
+      return;
+    finishOverlapNoticeHide(notice);
+  };
+  notice._overlapHideHandler = onEnd;
+  notice.addEventListener("transitionend", onEnd);
+  notice._overlapHideTimer = setTimeout(
+    () => finishOverlapNoticeHide(notice),
+    OVERLAP_NOTICE_HIDE_FALLBACK_MS,
+  );
 }
 
 class WidgetsConfigUI {
@@ -152,20 +209,20 @@ class WidgetsConfigUI {
       if (!notice) return;
       const list = conflicts[id] || [];
       if (list.length === 0) {
-        notice.hidden = true;
-        notice.textContent = "";
+        updateOverlapNotice(notice, "");
         return;
       }
       const anchorLabel =
         WidgetUtils.ANCHOR_LABELS[widgets[id].anchor] || widgets[id].anchor;
       const names = list.map((item) => item.label).join("、");
-      notice.textContent =
+      updateOverlapNotice(
+        notice,
         "与 " +
-        names +
-        " 同处" +
-        anchorLabel +
-        "，同时显示时可能互相遮挡。请调整对齐位置或关闭其中一个小组件的显示。";
-      notice.hidden = false;
+          names +
+          " 同处" +
+          anchorLabel +
+          "，同时显示时可能互相遮挡。请调整对齐位置或关闭其中一个小组件的显示。",
+      );
     });
   }
 

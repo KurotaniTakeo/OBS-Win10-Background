@@ -517,6 +517,42 @@ html[data-icon-rendering="fluent"] .btn-icon {
   line-height: 20px;
 }
 
+/* 冲突提示使用折叠容器平滑展开与收起，内层卡片保留原有提醒外观 */
+.widget-overlap-collapse.collapsible-content {
+  margin-bottom: 0;
+  transition:
+    grid-template-rows var(--w10-motion-duration-normal, 250ms)
+      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+    opacity var(--w10-motion-duration-normal, 250ms)
+      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+    margin-bottom var(--w10-motion-duration-normal, 250ms)
+      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+}
+
+.widget-overlap-collapse:not(.collapsed) {
+  margin-bottom: 24px;
+}
+
+.widget-overlap-collapse[hidden] {
+  display: none;
+}
+
+.widget-overlap-collapse-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.widget-overlap-collapse .widget-overlap-notice {
+  margin: 0;
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--w10-motion-duration-normal, 250ms)
+    var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+}
+
+.widget-overlap-collapse.collapsed .widget-overlap-notice {
+  transform: translate3d(-8px, 0, 0);
+}
+
 /* ========== 复制 URL 区域 ========== */
 .config-page .copy-url-section.config-section {
   margin-bottom: var(--config-group-gap);
@@ -2036,7 +2072,9 @@ html.aside-resizing * {
   .config-nav-item,
   .config-nav-item .nav-text,
   .collapsible-content,
-  .group-title-chevron {
+  .group-title-chevron,
+  .widget-overlap-collapse.collapsible-content,
+  .widget-overlap-collapse .widget-overlap-notice {
     transition-duration: 0.01ms;
   }
 }
