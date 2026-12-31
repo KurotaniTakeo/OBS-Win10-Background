@@ -1,24 +1,12 @@
 /**
  * 通知系统 - 处理所有提示和通知（toast 风格，右下角弹出）
- * 使用 DialogManager.ensureModalStyles() 中的统一 .app-toast 样式
  */
 class NotificationManager {
   constructor() {
     this.notificationContainer = [];
   }
 
-  _escapeHtml(value) {
-    return String(value == null ? "" : value)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
-
   _createToast({ accentColor, icon, title, message, hint, urlDisplay, duration }) {
-    DialogManager.ensureModalStyles();
-
     const safeAccent = /^[#(),.%\sa-zA-Z0-9-]+$/.test(String(accentColor || ""))
       ? String(accentColor)
       : "#006eca";
@@ -28,12 +16,12 @@ class NotificationManager {
 
     const bodyHtml = [
       '<div style="display: flex; padding: 16px 16px 12px 16px; align-items: flex-start; position: relative;">',
-      `<div class="app-toast-icon" style="background: ${this._escapeHtml(safeAccent)};">${this._escapeHtml(icon)}</div>`,
+      `<div class="app-toast-icon" style="background: ${DialogManager.escapeHtml(safeAccent)};">${DialogManager.escapeHtml(icon)}</div>`,
       '<div style="flex: 1; min-width: 0;">',
-      title ? `<div class="app-toast-title">${this._escapeHtml(title)}</div>` : "",
-      message ? `<div class="app-toast-message">${this._escapeHtml(message)}</div>` : "",
-      hint ? `<div class="app-toast-hint">${this._escapeHtml(hint)}</div>` : "",
-      urlDisplay ? `<div class="app-toast-url">${this._escapeHtml(urlDisplay)}</div>` : "",
+      title ? `<div class="app-toast-title">${DialogManager.escapeHtml(title)}</div>` : "",
+      message ? `<div class="app-toast-message">${DialogManager.escapeHtml(message)}</div>` : "",
+      hint ? `<div class="app-toast-hint">${DialogManager.escapeHtml(hint)}</div>` : "",
+      urlDisplay ? `<div class="app-toast-url">${DialogManager.escapeHtml(urlDisplay)}</div>` : "",
       "</div>",
       '<button class="app-toast-close">✕</button>',
       "</div>",
@@ -145,11 +133,12 @@ class NotificationManager {
 
 
   /**
-   * 显示 Now Playing 依赖提示（macOS 的 nowplaying-cli）
+   * 显示 Now Playing 就绪 / 依赖提示（macOS 为 nowplaying-cli，Windows 为 SMTC）
    * @param {"missing"|"error"|"ready"} state - 依赖状态
    * @param {string} themeColor - 主题颜色
+   * @param {string} platform - 运行平台（process.platform）
    */
-  showNowPlayingDependencyNotification(state, themeColor = "#006eca") {
+  showNowPlayingDependencyNotification(state, themeColor = "#006eca", platform = "") {
     const presets = {
       missing: {
         accentColor: "#d83b01",
@@ -166,14 +155,20 @@ class NotificationManager {
         title: "nowplaying-cli 运行异常",
         message:
           "请确认 nowplaying-cli 版本不低于 2.0；旧版本或 macOS 更新可能导致读取失败。",
-        hint: "可执行 brew upgrade nowplaying-cli，然后在 Now Playing 设置中重新检测。",
+        hint: "可执行 brew upgrade nowplaying-cli，然后在“正在播放”设置中重新检测。",
         duration: 8000,
       },
       ready: {
         accentColor: themeColor,
         icon: "✓",
-        title: "已检测到 nowplaying-cli",
-        message: "Now Playing 小组件已就绪，播放音乐时会自动显示。",
+        title:
+          platform === "win32"
+            ? "正在播放已就绪"
+            : "已检测到 nowplaying-cli",
+        message:
+          platform === "win32"
+            ? "已连接 Windows 系统媒体控件（SMTC），播放音乐时会自动显示。"
+            : "正在播放小组件已就绪，播放音乐时会自动显示。",
         duration: 4500,
       },
     };

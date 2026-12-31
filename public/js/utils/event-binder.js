@@ -10,6 +10,7 @@ class EventBinder {
   }
 
   bindConfigEvents() {
+    this.bindSectionCollapse();
     this.bindFontSettings();
     this.bindThemeColorSettings();
     this.bindSidebarBgColorSettings();
@@ -27,6 +28,86 @@ class EventBinder {
     this.bindNavCollapse();
     this.bindAboutButtons();
     this.bindCopyUrlButton();
+  }
+
+  bindSectionCollapse() {
+    const groups = Array.from(
+      document.querySelectorAll(
+        ".config-page:not(#page-about) .config-section-group[data-collapse-key]",
+      ),
+    );
+    if (!groups.length) return;
+
+    const storageKey = "obs.config.collapsedGroups";
+    const readCollapsedState = () => {
+      try {
+        const raw = window.localStorage.getItem(storageKey);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+          ? parsed
+          : {};
+      } catch (error) {
+        return {};
+      }
+    };
+    const persistCollapsedState = (state) => {
+      try {
+        if (Object.keys(state).length === 0) {
+          window.localStorage.removeItem(storageKey);
+        } else {
+          window.localStorage.setItem(storageKey, JSON.stringify(state));
+        }
+      } catch (error) {
+        // 本地存储不可用时仅保留当前页面状态
+      }
+    };
+
+    const collapsedState = readCollapsedState();
+
+    groups.forEach((group) => {
+      const key = group.dataset.collapseKey;
+      const title = group.querySelector(".config-group-title");
+      if (!key || !title || group.querySelector(".config-group-body")) return;
+
+      const body = document.createElement("div");
+      body.className = "collapsible-content config-group-body";
+      body.id = title.getAttribute("aria-controls") || `config-group-body-${key}`;
+      const inner = document.createElement("div");
+      inner.className = "collapsible-content-inner config-group-body-inner";
+      body.appendChild(inner);
+
+      let sibling = title.nextSibling;
+      while (sibling) {
+        const next = sibling.nextSibling;
+        inner.appendChild(sibling);
+        sibling = next;
+      }
+      group.appendChild(body);
+
+      let collapsed = collapsedState[key] === true;
+      const applyState = (nextCollapsed, persist) => {
+        collapsed = nextCollapsed;
+        group.classList.toggle("is-collapsed", collapsed);
+        body.classList.toggle("collapsed", collapsed);
+        body.toggleAttribute("inert", collapsed);
+        body.setAttribute("aria-hidden", String(collapsed));
+        title.setAttribute("aria-expanded", String(!collapsed));
+        if (!persist) return;
+
+        if (collapsed) {
+          collapsedState[key] = true;
+        } else {
+          delete collapsedState[key];
+        }
+        persistCollapsedState(collapsedState);
+      };
+
+      applyState(collapsed, false);
+      title.addEventListener("click", () => {
+        applyState(!collapsed, true);
+      });
+    });
   }
 
   bindFontSettings() {
@@ -363,6 +444,8 @@ class EventBinder {
     let pinned = readPinned();
     let hovered = false;
     let hoverTimer = null;
+    const isHoverExpandEnabled = () =>
+      this.configManager.preferencesManager.get("sidebarHoverExpand") !== false;
 
     const clearHoverTimer = () => {
       if (hoverTimer !== null) {
@@ -383,6 +466,11 @@ class EventBinder {
       nav.classList.toggle("pinned", pinned);
       toggle.setAttribute("aria-expanded", String(expanded));
       toggle.setAttribute("aria-label", label);
+      window.W10Tooltip?.hide();
+      for (const item of nav.querySelectorAll(".config-nav-item[aria-label]")) {
+        if (expanded) item.removeAttribute("data-w10-tooltip");
+        else item.dataset.w10Tooltip = item.getAttribute("aria-label");
+      }
       if (toggleIcon) {
         toggleIcon.textContent = pinned
           ? collapseIcon
@@ -394,7 +482,7 @@ class EventBinder {
     };
 
     nav.addEventListener("mouseenter", () => {
-      if (pinned || hovered) return;
+      if (pinned || hovered || !isHoverExpandEnabled()) return;
       clearHoverTimer();
       hoverTimer = window.setTimeout(() => {
         hoverTimer = null;
@@ -406,6 +494,14 @@ class EventBinder {
     nav.addEventListener("mouseleave", () => {
       clearHoverTimer();
       if (pinned) return;
+      hovered = false;
+      render();
+    });
+
+    window.addEventListener("config:preferenceschange", () => {
+      if (isHoverExpandEnabled()) return;
+      clearHoverTimer();
+      if (!hovered) return;
       hovered = false;
       render();
     });
@@ -439,6 +535,13 @@ class EventBinder {
     if (changelogBtn) {
       changelogBtn.addEventListener("click", () => {
         DialogManager.showChangelogModal();
+      });
+    }
+
+    const noticesBtn = document.getElementById("btn-third-party-notices");
+    if (noticesBtn) {
+      noticesBtn.addEventListener("click", () => {
+        DialogManager.showThirdPartyNoticesModal();
       });
     }
 
@@ -495,7 +598,7 @@ class EventBinder {
             if (copied) {
               this.configManager.notificationManager.showCopyUrlNotification(
                 obsUrl,
-                this.configManager.config?.themeColor || "#006eca",
+                this.configManager.getUiAccentColor(),
               );
             }
           } catch (e) {
@@ -510,7 +613,7 @@ class EventBinder {
             .then(() => {
               this.configManager.notificationManager.showCopyUrlNotification(
                 obsUrl,
-                this.configManager.config?.themeColor || "#006eca",
+                this.configManager.getUiAccentColor(),
               );
             })
             .catch(fallbackCopy);

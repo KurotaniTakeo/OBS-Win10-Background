@@ -14,13 +14,13 @@
   --live-h: 1035px;
   --scene-hairline: 1px;
 
-  --theme-color: #006eca;
-  --theme-color-dark: #005ab6;
-  --logo-fg: #ffffff;
+  --theme-color: var(--w10-scene-accent);
+  --theme-color-dark: var(--w10-scene-accent-dark);
+  --logo-fg: var(--w10-white);
 
-  --sidebar-bg: #1a1a1a;
+  --sidebar-bg: var(--w10-surface-nav);
   --sidebar-bg-rgb: 26, 26, 26;
-  --sidebar-fg: #f5f5f5;
+  --sidebar-fg: var(--w10-gray-100);
   --sidebar-fg-rgb: 245, 245, 245;
   --scene-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.5' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2' intercept='-0.5'/%3E%3CfeFuncG type='linear' slope='2' intercept='-0.5'/%3E%3CfeFuncB type='linear' slope='2' intercept='-0.5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
 }
@@ -49,7 +49,7 @@ body {
     "Hiragino Sans GB", "Noto Sans CJK SC", -apple-system,
     BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   font-size: calc(14px * var(--scene-scale));
-  color: #f3f3f3;
+  color: var(--w10-gray-100);
   -webkit-font-smoothing: antialiased;
   -webkit-user-select: none;
   user-select: none;
@@ -103,19 +103,19 @@ button {
       ellipse calc(380px * var(--scene-scale)) calc(340px * var(--scene-scale))
         at calc(24px * var(--scene-scale)) 10%,
       var(--theme-color-shadow, rgba(0, 110, 202, 0.4)) 0%,
-      rgba(0, 0, 0, 0) 70%
+      rgba(var(--w10-black-rgb), 0) 70%
     ),
     radial-gradient(
       circle calc(300px * var(--scene-scale))
         at calc(120px * var(--scene-scale)) 82%,
       var(--theme-color-soft, rgba(0, 110, 202, 0.36)) 0%,
-      rgba(0, 0, 0, 0) 72%
+      rgba(var(--w10-black-rgb), 0) 72%
     ),
     radial-gradient(
       circle calc(240px * var(--scene-scale))
         at calc(110px * var(--scene-scale)) 46%,
-      rgba(255, 255, 255, 0.07) 0%,
-      rgba(255, 255, 255, 0) 72%
+      rgba(var(--w10-white-rgb), 0.07) 0%,
+      rgba(var(--w10-white-rgb), 0) 72%
     );
   background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat;
   background-size:
@@ -129,7 +129,7 @@ button {
   align-items: center;
   border-right: var(--scene-hairline) solid
     rgba(var(--sidebar-fg-rgb), 0.07);
-  box-shadow: inset calc(-1px * var(--scene-scale)) 0 0 rgba(0, 0, 0, 0.24);
+  box-shadow: inset calc(-1px * var(--scene-scale)) 0 0 rgba(var(--w10-black-rgb), 0.24);
   z-index: 20;
 }
 
@@ -169,7 +169,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(var(--w10-white-rgb), 0.18);
 }
 
 .nav-icons-container {
@@ -204,10 +204,10 @@ button {
   justify-content: center;
   cursor: default;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease,
-    opacity 0.15s ease;
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease),
+    border-color var(--w10-motion-duration-fast) var(--w10-ease),
+    opacity var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .nav-icon-btn + .nav-icon-btn {
@@ -256,8 +256,8 @@ button {
   justify-content: center;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    opacity 0.15s ease;
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    opacity var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .bottom-icon-container:hover {
@@ -280,7 +280,7 @@ button {
 
 .bottom-icon-container .info-content {
   opacity: 0.64;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .bottom-icon-container:hover .info-content {
@@ -295,22 +295,22 @@ button {
   right: 0;
   height: var(--titlebar-h);
   padding: 0 0 0 calc(24px * var(--scene-scale));
-  background-color: #202020;
+  background-color: var(--w10-surface-widget);
   background-image: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.035) 0%,
-    rgba(255, 255, 255, 0) 60%
+    rgba(var(--w10-white-rgb), 0.035) 0%,
+    rgba(var(--w10-white-rgb), 0) 60%
   );
-  border-bottom: var(--scene-hairline) solid rgba(255, 255, 255, 0.08);
+  border-bottom: var(--scene-hairline) solid rgba(var(--w10-white-rgb), 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #f3f3f3;
+  color: var(--w10-gray-100);
   font-family: inherit;
   z-index: 21;
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.16s ease;
+  transition: opacity var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .title-bar.hidden {
@@ -323,7 +323,7 @@ button {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0 calc(12px * var(--scene-scale)) 0 0;
-  color: rgba(255, 255, 255, 0.92);
+  color: rgba(var(--w10-white-rgb), 0.92);
   font-family: inherit;
   font-size: calc(13px * var(--scene-scale));
   font-weight: 500;
@@ -349,7 +349,7 @@ button {
   border: none;
   border-radius: 0;
   background-color: transparent;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(var(--w10-white-rgb), 0.88);
   font-family: "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif;
   font-size: calc(10px * var(--scene-scale));
   font-weight: 400;
@@ -359,26 +359,26 @@ button {
   justify-content: center;
   cursor: default;
   transition:
-    background-color 0.1s ease,
-    color 0.1s ease;
+    background-color var(--w10-motion-duration-fast) var(--w10-ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .title-bar .control-button:hover {
-  background-color: rgba(255, 255, 255, 0.09);
-  color: #ffffff;
+  background-color: rgba(var(--w10-white-rgb), 0.09);
+  color: var(--w10-white);
 }
 
 .title-bar .control-button:active {
-  background-color: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.72);
+  background-color: rgba(var(--w10-white-rgb), 0.05);
+  color: rgba(var(--w10-white-rgb), 0.72);
 }
 
 .title-bar .control-button[data-action="close"]:hover {
-  background-color: #e81123;
-  color: #ffffff;
+  background-color: var(--w10-error);
+  color: var(--w10-white);
 }
 
 .title-bar .control-button[data-action="close"]:active {
-  background-color: #f1707a;
-  color: #ffffff;
+  background-color: var(--w10-close-pressed);
+  color: var(--w10-white);
 }

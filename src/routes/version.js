@@ -23,6 +23,7 @@ function handleVersionRequest(req, res) {
       JSON.stringify({
         version,
         repo,
+        platform: process.platform,
       }),
     );
   } catch (error) {

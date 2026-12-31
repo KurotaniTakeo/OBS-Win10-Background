@@ -25,16 +25,40 @@ class PageRouter {
         title: "标题栏设置",
       },
       {
-        key: "widget-todo",
-        pageId: "page-widget-todo",
-        path: "/config/widgets/todo",
-        title: "Todolist 计划清单",
-      },
-      {
         key: "widget-now-playing",
         pageId: "page-widget-now-playing",
         path: "/config/widgets/now-playing",
-        title: "Now Playing 正在播放",
+        title: "正在播放",
+      },
+      {
+        key: "widget-danmaku",
+        pageId: "page-widget-danmaku",
+        path: "/config/widgets/danmaku",
+        title: "直播弹幕",
+      },
+      {
+        key: "widget-voice",
+        pageId: "page-widget-voice",
+        path: "/config/widgets/voice",
+        title: "语音面板",
+      },
+      {
+        key: "widget-todo",
+        pageId: "page-widget-todo",
+        path: "/config/widgets/todo",
+        title: "待办清单",
+      },
+      {
+        key: "widget-status-cards",
+        pageId: "page-widget-status-cards",
+        path: "/config/widgets/status-cards",
+        title: "状态卡片",
+      },
+      {
+        key: "settings",
+        pageId: "page-settings",
+        path: "/config/settings",
+        title: "应用设置",
       },
       {
         key: "about",

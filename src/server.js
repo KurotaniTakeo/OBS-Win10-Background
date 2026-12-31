@@ -8,9 +8,15 @@ const path = require("path");
 const fs = require("fs");
 const { exec } = require("child_process");
 const { spawn } = require("child_process");
-const { ensureConfigDir, getConfigDir } = require("./config/manager");
+const {
+  ensureConfigDir,
+  getConfigDir,
+  getEffectiveConfig,
+  getCurrentProfileId,
+} = require("./config/manager");
 const { handleVersionRequest } = require("./routes/version");
 const {
+  setConfigChangeListener,
   handleGetConfig,
   handleSaveConfig,
   handleResetConfig,
@@ -22,8 +28,15 @@ const {
   handleDeleteProfile,
 } = require("./routes/config");
 const { handleStaticFile } = require("./middleware/static");
-const { NowPlayingService } = require("./widgets/now-playing");
+const { NowPlayingProvider } = require("./providers/now-playing-provider");
+const { BlivechatProvider } = require("./providers/blivechat-provider");
+const { ProviderManager } = require("./providers/manager");
+const { DanmakuHistory } = require("./widgets/danmaku-history");
+const { OopzVoiceService } = require("./widgets/oopz-voice");
+const widgetEvents = require("./widgets/events");
 const { createWidgetRoutes } = require("./routes/widgets");
+const { createPreferencesHandlers } = require("./routes/preferences");
+const { getPreferredPort } = require("./config/preferences");
 const {
   handleCheckUpdate,
   handleApplyUpdate,
@@ -44,8 +57,18 @@ const DEV_MODE =
 // 服务器配置
 const DEFAULT_PORT = 18080;
 const MAX_PORT_TRIES = 10;
-const BASE_PORT = Number(process.env.PORT) || DEFAULT_PORT;
+const ENV_PORT = Number(process.env.PORT) || 0;
+const BASE_PORT = ENV_PORT || getPreferredPort() || DEFAULT_PORT;
 let currentPort = BASE_PORT;
+let restartScheduled = false;
+
+const { handleGetPreferences, handleUpdatePreferences } =
+  createPreferencesHandlers({
+    getServerState: () => ({
+      port: currentPort,
+      portManagedByEnv: Boolean(ENV_PORT),
+    }),
+  });
 
 function isLoopbackHostname(hostname) {
   return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(
@@ -89,18 +112,25 @@ function isAllowedOrigin(req) {
 /**
  * 重启服务器
  */
-function scheduleServerRestart(server) {
+function scheduleServerRestart(server, options = {}) {
+  const { openBrowser = true } = options;
   setTimeout(() => {
     let launched = false;
     const launch = () => {
       if (launched) return;
       launched = true;
+      const childEnv = { ...process.env };
+      if (openBrowser) {
+        delete childEnv.OBS_NO_OPEN_BROWSER;
+      } else {
+        childEnv.OBS_NO_OPEN_BROWSER = "1";
+      }
       const child = spawn(
         process.execPath,
         [__filename, ...process.argv.slice(2)],
         {
           cwd: ROOT_DIR,
-          env: process.env,
+          env: childEnv,
           detached: true,
           stdio: "ignore",
         },
@@ -125,9 +155,36 @@ function scheduleServerRestart(server) {
   }, 800);
 }
 
-// 小组件服务（Now Playing：Windows 使用 SMTC 桥接，macOS 使用 nowplaying-cli）
-const nowPlayingService = new NowPlayingService({ rootDir: ROOT_DIR });
-const widgetRoutes = createWidgetRoutes(nowPlayingService);
+// 小组件数据源（Now Playing 内置 Provider + 可扩展的外部弹幕 Provider）
+const providerManager = new ProviderManager({
+  nowPlayingProvider: new NowPlayingProvider({ rootDir: ROOT_DIR }),
+  danmakuProviders: [new BlivechatProvider()],
+  defaultDanmakuProviderId: "blivechat",
+});
+const danmakuHistory = new DanmakuHistory({
+  filePath: path.join(getConfigDir(), "danmaku-history.json"),
+  getProfileId: getCurrentProfileId,
+});
+const oopzVoice = new OopzVoiceService();
+const widgetRoutes = createWidgetRoutes(
+  providerManager,
+  danmakuHistory,
+  oopzVoice,
+);
+setConfigChangeListener((config) => {
+  providerManager.syncConfig(config);
+  danmakuHistory.syncConfig(config);
+  oopzVoice.setConfig(config);
+  widgetEvents.broadcastDanmakuHistory(danmakuHistory.getSnapshot());
+});
+try {
+  const initialConfig = getEffectiveConfig();
+  providerManager.syncConfig(initialConfig);
+  danmakuHistory.syncConfig(initialConfig);
+  oopzVoice.setConfig(initialConfig);
+} catch (error) {
+  log.warn("启动时同步数据源配置失败", error.message);
+}
 
 // 创建HTTP服务器
 const server = http.createServer((req, res) => {
@@ -199,6 +256,35 @@ const server = http.createServer((req, res) => {
 
   if (pathname === "/api/config/reset" && req.method === "POST") {
     handleResetConfig(req, res);
+    return;
+  }
+
+  // 全局设置（配置页自身）
+  if (pathname === "/api/preferences" && req.method === "GET") {
+    handleGetPreferences(req, res);
+    return;
+  }
+
+  if (pathname === "/api/preferences" && req.method === "PATCH") {
+    void handleUpdatePreferences(req, res);
+    return;
+  }
+
+  if (pathname === "/api/server/restart" && req.method === "POST") {
+    if (restartScheduled) {
+      res.writeHead(409, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ success: false, message: "服务正在重启" }));
+      return;
+    }
+    restartScheduled = true;
+    res.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    res.end(JSON.stringify({ success: true }));
+    setTimeout(() => {
+      scheduleServerRestart(server, { openBrowser: false });
+    }, 150);
     return;
   }
 
@@ -275,6 +361,42 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (pathname === "/api/widgets/danmaku/status" && req.method === "GET") {
+    widgetRoutes.handleDanmakuStatus(req, res);
+    return;
+  }
+
+  if (pathname === "/api/widgets/danmaku/recheck" && req.method === "POST") {
+    widgetRoutes.handleDanmakuRecheck(req, res);
+    return;
+  }
+
+  if (
+    pathname === "/api/widgets/danmaku/history/clear" &&
+    req.method === "POST"
+  ) {
+    widgetRoutes.handleDanmakuHistoryClear(req, res);
+    return;
+  }
+
+  if (pathname === "/api/widgets/oopz/state" && req.method === "GET") {
+    widgetRoutes.handleOopzState(req, res);
+    return;
+  }
+
+  if (pathname === "/api/widgets/oopz/recheck" && req.method === "POST") {
+    widgetRoutes.handleOopzRecheck(req, res);
+    return;
+  }
+
+  const oopzAvatarMatch = pathname.match(
+    /^\/api\/widgets\/oopz\/avatar\/([a-f0-9]{40})$/i,
+  );
+  if (oopzAvatarMatch && req.method === "GET") {
+    widgetRoutes.handleOopzAvatar(req, res, oopzAvatarMatch[1]);
+    return;
+  }
+
   if (pathname === "/config/") {
     res.writeHead(302, { Location: "/config" });
     res.end();
@@ -338,7 +460,7 @@ function startServer(port, attempt = 0) {
       log.info("修改 public/ 自动刷新，修改 src/ 自动重启");
     }
 
-    if (DEV_MODE) {
+    if (DEV_MODE || process.env.OBS_NO_OPEN_BROWSER === "1") {
       return;
     }
 
@@ -372,6 +494,10 @@ function startServer(port, attempt = 0) {
       const nextPort = port + 1;
       const reason =
         error.code === "EADDRINUSE" ? "被占用" : "被系统保留或无权限";
+      if (nextPort > 65535) {
+        log.error(`端口 ${port} ${reason}，且已达到最大端口号 65535。`);
+        process.exit(1);
+      }
       log.warn(`端口 ${port} ${reason}，尝试切换到 ${nextPort}...`);
       currentPort = nextPort;
       startServer(nextPort, attempt + 1);
@@ -384,11 +510,13 @@ function startServer(port, attempt = 0) {
 }
 
 server.on("close", () => {
-  nowPlayingService.stop();
+  providerManager.stop();
+  oopzVoice.stop();
 });
 
 function stopWidgetServices() {
-  nowPlayingService.stop();
+  providerManager.stop();
+  oopzVoice.stop();
 }
 
 process.on("exit", stopWidgetServices);

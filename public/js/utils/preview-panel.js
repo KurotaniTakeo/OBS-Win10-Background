@@ -25,6 +25,16 @@ class PreviewPanel {
     this.syncedFrames = new Set();
     this.tickTimer = null;
     this.modalReturnFocus = null;
+    this.previewSyncReady = false;
+    this.performanceMode = false;
+    this.previewPaused = false;
+    this.asideHidden = false;
+    this.asideFrame = null;
+    this.largeFrame = null;
+    this.livePanel = null;
+    this.pausedPanel = null;
+    this.pauseButton = null;
+    this.enableButtons = [];
   }
 
   init() {
@@ -34,6 +44,9 @@ class PreviewPanel {
     this.toggleButton = document.getElementById("btn-toggle-aside");
     this.toggleButtonText = document.getElementById("btn-toggle-aside-text");
     this.toggleButtonIcon = document.getElementById("btn-toggle-aside-icon");
+    this.topbarCopyWrapper = document.getElementById("config-topbar-copy");
+    this.topbarCopyButton = document.getElementById("btn-copy-url");
+    this.copyMediaQuery = window.matchMedia("(max-width: 1200px)");
 
     this.previewCard = document.getElementById("preview-card");
     this.previewModal = document.getElementById("preview-modal");
@@ -44,9 +57,14 @@ class PreviewPanel {
       ),
     );
 
-    this.frames = [
-      document.getElementById("preview-frame"),
-      document.getElementById("preview-frame-large"),
+    this.asideFrame = document.getElementById("preview-frame");
+    this.largeFrame = document.getElementById("preview-frame-large");
+    this.frames = [this.asideFrame, this.largeFrame].filter(Boolean);
+    this.livePanel = document.getElementById("preview-live-panel");
+    this.pausedPanel = document.getElementById("preview-paused-panel");
+    this.pauseButton = document.getElementById("btn-pause-preview");
+    this.enableButtons = [
+      document.getElementById("btn-preview-enable"),
     ].filter(Boolean);
     this.stages = Array.from(document.querySelectorAll(".preview-stage"));
     this.bgButtons = Array.from(
@@ -59,6 +77,7 @@ class PreviewPanel {
 
     this.initAsideResizer();
     this.initAsideToggle();
+    this.initPerformancePause();
     this.initPreviewSync();
     this.initBackground();
     this.initModal();
@@ -315,6 +334,18 @@ class PreviewPanel {
 
     const hidden = this.readStorage(this.storageKeys.asideHidden) === "1";
     this.applyAsideVisibility(hidden);
+    if (this.copyMediaQuery) {
+      const syncCopyAccessibility = () => {
+        this.applyTopbarCopyAccessibility(
+          this.layout.classList.contains("aside-hidden"),
+        );
+      };
+      if (typeof this.copyMediaQuery.addEventListener === "function") {
+        this.copyMediaQuery.addEventListener("change", syncCopyAccessibility);
+      } else if (typeof this.copyMediaQuery.addListener === "function") {
+        this.copyMediaQuery.addListener(syncCopyAccessibility);
+      }
+    }
 
     this.toggleButton.addEventListener("click", () => {
       const currentlyHidden =
@@ -333,6 +364,7 @@ class PreviewPanel {
 
   applyAsideVisibility(hidden) {
     if (!this.layout) return;
+    this.asideHidden = !!hidden;
     document.documentElement.classList.remove("aside-init-hidden");
     document.documentElement.classList.toggle("aside-hidden", hidden);
     this.layout.classList.toggle("aside-hidden", hidden);
@@ -365,11 +397,173 @@ class PreviewPanel {
     if (this.toggleButtonIcon) {
       this.toggleButtonIcon.textContent = hidden ? "\uEA5B" : "\uE890";
     }
+    this.applyTopbarCopyAccessibility(hidden);
+    this.syncPreviewState();
+  }
+
+  applyTopbarCopyAccessibility(hidden) {
+    if (!this.topbarCopyWrapper || !this.topbarCopyButton) return;
+    const narrow = this.copyMediaQuery ? this.copyMediaQuery.matches : false;
+    const available = hidden || narrow;
+    this.topbarCopyWrapper.setAttribute("aria-hidden", String(!available));
+    this.topbarCopyButton.tabIndex = available ? 0 : -1;
+  }
+
+  /* ---------- 精简模式与预览按需挂载 ---------- */
+
+  initPerformancePause() {
+    const preferencesManager = this.configManager.preferencesManager;
+    this.performanceMode = !!(
+      preferencesManager && preferencesManager.get("performanceMode") === true
+    );
+    this.previewPaused = this.performanceMode;
+
+    if (this.pauseButton) {
+      this.pauseButton.addEventListener("click", () => {
+        this.setPreviewPaused(true);
+      });
+    }
+    this.enableButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        this.setPreviewPaused(false);
+      });
+    });
+    window.addEventListener("config:preferenceschange", () => {
+      const next = !!(
+        preferencesManager && preferencesManager.get("performanceMode") === true
+      );
+      if (next === this.performanceMode) return;
+      this.performanceMode = next;
+      this.previewPaused = next;
+      this.syncPreviewState();
+    });
+  }
+
+  setPreviewPaused(paused) {
+    this.previewPaused = !!paused;
+    this.syncPreviewState();
+  }
+
+  isAsidePreviewNarrow() {
+    return this.copyMediaQuery ? this.copyMediaQuery.matches : false;
+  }
+
+  isAboutPageActive() {
+    const activePage = document.querySelector(".config-page.active");
+    return !!activePage && activePage.id === "page-about";
+  }
+
+  setPreviewPanelCollapsed(panel, collapsed) {
+    if (!panel) return;
+    panel.classList.toggle("collapsed", collapsed);
+    panel.setAttribute("aria-hidden", String(collapsed));
+    if ("inert" in panel) panel.inert = collapsed;
+  }
+
+  syncPreviewState() {
+    if (!this.previewSyncReady) return;
+    this.setPreviewPanelCollapsed(this.livePanel, this.previewPaused);
+    this.setPreviewPanelCollapsed(this.pausedPanel, !this.previewPaused);
+    if (this.expandButton) {
+      this.expandButton.hidden = this.previewPaused;
+    }
+    if (this.pauseButton) {
+      this.pauseButton.hidden = this.previewPaused;
+    }
+    if (
+      this.previewPaused &&
+      this.previewModal &&
+      !this.previewModal.hidden
+    ) {
+      this.previewModal.hidden = true;
+      this.previewModal.setAttribute("aria-hidden", "true");
+      this.modalReturnFocus = null;
+    }
+
+    const isAboutPage = this.isAboutPageActive();
+    const modalOpen = !!this.previewModal && !this.previewModal.hidden;
+    const asideVisible =
+      !this.asideHidden &&
+      !isAboutPage &&
+      !modalOpen &&
+      !this.isAsidePreviewNarrow();
+    const largeVisible = modalOpen && !isAboutPage;
+
+    this.updateFrameMount(
+      this.asideFrame,
+      asideVisible && !this.previewPaused,
+    );
+    this.updateFrameMount(
+      this.largeFrame,
+      largeVisible && !this.previewPaused,
+    );
+    this.syncDemoButtons();
+  }
+
+  isFrameMounted(frame) {
+    return !!frame && frame.dataset.previewMounted === "1";
+  }
+
+  mountFrame(frame) {
+    if (!frame || this.isFrameMounted(frame)) return;
+    const src = frame.dataset.previewSrc || "/?preview=1";
+    this.syncedFrames.delete(frame);
+    frame.dataset.previewMounted = "1";
+    frame.src = src;
+  }
+
+  unmountFrame(frame) {
+    if (!frame || !this.isFrameMounted(frame)) return;
+    this.syncedFrames.delete(frame);
+    frame.dataset.previewMounted = "0";
+    frame.src = "about:blank";
+  }
+
+  updateFrameMount(frame, shouldMount) {
+    if (!frame) return;
+    if (shouldMount) {
+      this.mountFrame(frame);
+    } else {
+      this.unmountFrame(frame);
+    }
   }
 
   /* ---------- 预览草稿同步 ---------- */
 
+  getDemoFrame() {
+    return this.frames.find(
+      (frame) => this.isFrameMounted(frame) && this.syncedFrames.has(frame),
+    );
+  }
+
+  syncDemoButtons() {
+    const ready = !!this.getDemoFrame();
+    for (const button of this.demoButtons) {
+      button.disabled = !ready;
+      const hint = document.getElementById(button.getAttribute("aria-describedby"));
+      hint.hidden = ready;
+      if (!ready) {
+        hint.textContent = this.isAsidePreviewNarrow()
+          ? "请加宽窗口以显示实时预览。"
+          : this.asideHidden
+            ? "展开右侧栏后可使用演示。"
+            : this.previewPaused
+              ? "启用实时预览后可使用演示。"
+              : "正在加载实时预览…";
+      }
+    }
+  }
+
   initPreviewSync() {
+    this.demoButtons = document.querySelectorAll("[data-preview-demo]");
+    for (const button of this.demoButtons) {
+      button.addEventListener("click", () => {
+        const frame = this.getDemoFrame();
+        if (!frame) return;
+        this.tick();
+        this.postToFrame(frame, { type: button.dataset.previewDemo });
+      });
+    }
     window.addEventListener("message", (event) => {
       if (event.origin !== window.location.origin) return;
       const data = event.data;
@@ -384,25 +578,38 @@ class PreviewPanel {
         const sourceFrame = this.frames.find(
           (frame) => frame.contentWindow === event.source,
         );
-        if (sourceFrame) {
+        if (sourceFrame && this.isFrameMounted(sourceFrame)) {
           this.syncedFrames.add(sourceFrame);
+          this.syncDemoButtons();
         }
       }
     });
 
     this.frames.forEach((frame) => {
+      frame.dataset.previewMounted = "0";
       frame.addEventListener("load", () => {
+        if (!this.isFrameMounted(frame)) return;
         this.syncedFrames.delete(frame);
+        this.syncDemoButtons();
         this.syncFrame(frame);
       });
-      if (frame.contentWindow) {
-        this.syncFrame(frame);
-      }
     });
+
+    if (this.copyMediaQuery) {
+      const syncNarrowPreview = () => this.syncPreviewState();
+      if (typeof this.copyMediaQuery.addEventListener === "function") {
+        this.copyMediaQuery.addEventListener("change", syncNarrowPreview);
+      } else if (typeof this.copyMediaQuery.addListener === "function") {
+        this.copyMediaQuery.addListener(syncNarrowPreview);
+      }
+    }
+
+    this.previewSyncReady = true;
+    this.syncPreviewState();
   }
 
   postToFrame(frame, message) {
-    if (!frame || !frame.contentWindow) return;
+    if (!frame || !this.isFrameMounted(frame) || !frame.contentWindow) return;
     try {
       frame.contentWindow.postMessage(message, window.location.origin);
     } catch (error) {
@@ -418,15 +625,19 @@ class PreviewPanel {
   }
 
   syncFrame(frame) {
+    if (!this.isFrameMounted(frame)) return;
     this.pushBackdropToFrame(frame);
     this.postToFrame(frame, {
       type: "obs-preview-config",
       config: this.configManager.config,
+      profileId: this.configManager.currentProfileId || "",
     });
   }
 
   pushDraft() {
-    this.frames.forEach((frame) => this.syncFrame(frame));
+    this.frames.forEach((frame) => {
+      if (this.isFrameMounted(frame)) this.syncFrame(frame);
+    });
   }
 
   /**
@@ -435,7 +646,7 @@ class PreviewPanel {
    */
   ensureFramesSynced() {
     this.frames.forEach((frame) => {
-      if (this.syncedFrames.has(frame)) return;
+      if (!this.isFrameMounted(frame) || this.syncedFrames.has(frame)) return;
       this.syncFrame(frame);
     });
   }
@@ -490,7 +701,9 @@ class PreviewPanel {
       button.classList.toggle("w10-button--standard", !active);
       button.setAttribute("aria-pressed", String(active));
     });
-    this.frames.forEach((frame) => this.pushBackdropToFrame(frame));
+    this.frames.forEach((frame) => {
+      if (this.isFrameMounted(frame)) this.pushBackdropToFrame(frame);
+    });
   }
 
   /* ---------- 放大预览浮层 ---------- */
@@ -514,11 +727,12 @@ class PreviewPanel {
   }
 
   openModal() {
-    if (!this.previewModal) return;
+    if (!this.previewModal || this.previewPaused) return;
     this.modalReturnFocus = document.activeElement;
     this.previewModal.hidden = false;
     this.previewModal.setAttribute("aria-hidden", "false");
     this.applyBackground();
+    this.syncPreviewState();
     this.ensureFramesSynced();
 
     const closeButton = document.getElementById("btn-close-preview-modal");
@@ -531,6 +745,7 @@ class PreviewPanel {
     if (!this.previewModal || this.previewModal.hidden) return;
     this.previewModal.hidden = true;
     this.previewModal.setAttribute("aria-hidden", "true");
+    this.syncPreviewState();
     if (
       this.modalReturnFocus &&
       typeof this.modalReturnFocus.focus === "function"
@@ -582,8 +797,7 @@ class PreviewPanel {
   }
 
   updatePageAwareness() {
-    const activePage = document.querySelector(".config-page.active");
-    const isAboutPage = !!activePage && activePage.id === "page-about";
+    const isAboutPage = this.isAboutPageActive();
 
     if (this.previewCard) {
       this.previewCard.hidden = isAboutPage;
@@ -591,6 +805,7 @@ class PreviewPanel {
     if (isAboutPage) {
       this.closeModal();
     }
+    this.syncPreviewState();
   }
 
   /* ---------- 当前配置摘要 ---------- */
@@ -624,6 +839,9 @@ class PreviewPanel {
     const lastSavedAt = this.configManager.lastSavedAt;
 
     if (status === "pending") {
+      if (!this.configManager.isAutoSaveEnabled()) {
+        return { text: "未保存（自动保存已关闭）", className: "is-pending" };
+      }
       return { text: "等待自动保存…", className: "is-pending" };
     }
     if (status === "saving") {
@@ -659,13 +877,15 @@ class PreviewPanel {
     if (!config) return;
 
     const saveSig = `${this.configManager.saveStatus || ""}|${
+      this.configManager.isAutoSaveEnabled() ? "auto" : "manual"
+    }|${
       this.configManager.lastSavedAt instanceof Date
         ? this.configManager.lastSavedAt.getTime()
         : ""
     }`;
     const signature = `${saveSig}|${this.getProfileName()}|${
-      this.lastDraftJson || ""
-    }`;
+      this.configManager.platform || ""
+    }|${this.lastDraftJson || ""}`;
     if (signature === this.lastSummarySignature) return;
     this.lastSummarySignature = signature;
 
@@ -745,12 +965,69 @@ class PreviewPanel {
       } else {
         const modeLabels = {
           popup: "弹出后收起",
+          flyout: "仅弹窗",
           always: "常驻展开",
           strip: "仅迷你条",
         };
         const modeLabel =
           modeLabels[widgets.nowPlaying.mode] || modeLabels.popup;
         nowPlayingEl.textContent = `已启用 · ${modeLabel}`;
+      }
+    }
+    const danmakuEl = get("summary-danmaku");
+    if (danmakuEl) {
+      if (!widgets || !widgets.danmaku.enabled) {
+        danmakuEl.textContent = "未启用";
+      } else {
+        const room = widgets.danmaku.roomId || "未填房间号";
+        danmakuEl.textContent = `已启用 · 房间 ${room}`;
+      }
+    }
+    const platform = this.configManager.platform || "";
+    const oopzSupported =
+      typeof WidgetUtils !== "undefined" &&
+      typeof WidgetUtils.isOopzSupportedPlatform === "function"
+        ? WidgetUtils.isOopzSupportedPlatform(platform)
+        : platform === "win32";
+    const oopzEl = get("summary-oopz");
+    if (oopzEl) {
+      if (!oopzSupported) {
+        oopzEl.textContent = "当前平台不可用（仅支持 Windows）";
+      } else if (!widgets || !widgets.oopz.enabled) {
+        oopzEl.textContent = widgets && widgets.oopz.selfName
+          ? "未启用 · 已设昵称"
+          : "未启用";
+      } else {
+        const modeLabel =
+          widgets.oopz.inactiveMode === "hide"
+            ? "仅显示说话中"
+            : widgets.oopz.idleHide
+              ? `未说话淡出 · ${widgets.oopz.idleTimeout}s`
+              : "保留未说话成员";
+        oopzEl.textContent = `已启用 · ${modeLabel}`;
+      }
+    }
+    const statusCardsEl = get("summary-status-cards");
+    if (statusCardsEl) {
+      if (!widgets) {
+        statusCardsEl.textContent = "未显示";
+      } else {
+        const shownCount = widgets.statusCards.cards.filter(
+          (card) => card.enabled,
+        ).length;
+        const linkLabel =
+          oopzSupported && widgets.statusCards.oopzMuteLink
+            ? "含语音联动"
+            : "";
+        if (shownCount && linkLabel) {
+          statusCardsEl.textContent = `显示中 · ${shownCount} 张 · ${linkLabel}`;
+        } else if (shownCount) {
+          statusCardsEl.textContent = `显示中 · ${shownCount} 张`;
+        } else if (linkLabel) {
+          statusCardsEl.textContent = `待命 · ${linkLabel}`;
+        } else {
+          statusCardsEl.textContent = "未显示";
+        }
       }
     }
   }

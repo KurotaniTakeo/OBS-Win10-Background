@@ -33,6 +33,13 @@ class ApiService {
       typeof profileId === "string" && profileId
         ? { profileId, config }
         : config;
+    if (
+      typeof profileId === "string" &&
+      profileId &&
+      options.globalWidgets !== undefined
+    ) {
+      payload.globalWidgets = options.globalWidgets;
+    }
     const response = await fetch(`${this.apiBaseUrl}/config`, {
       method: "POST",
       headers: {
@@ -69,8 +76,61 @@ class ApiService {
   }
 
   /**
+   * 读取配置页全局设置
+   * @returns {Promise<{preferences: Object, server: Object}>}
+   */
+  async getPreferences() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/preferences?t=${Date.now()}`,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * 保存部分全局设置
+   * @param {Object} updates
+   * @returns {Promise<{preferences: Object, server: Object}>}
+   */
+  async updatePreferences(updates) {
+    const response = await fetch(`${this.apiBaseUrl}/preferences`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ preferences: updates }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(
+        result.message || `HTTP ${response.status}: ${response.statusText}`,
+      );
+    }
+    return result;
+  }
+
+  /**
+   * 请求重启本地服务（用于应用新端口）
+   * @returns {Promise<Object>}
+   */
+  async restartServer() {
+    const response = await fetch(`${this.apiBaseUrl}/server/restart`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.success === false) {
+      throw new Error(
+        result.message || `HTTP ${response.status}: ${response.statusText}`,
+      );
+    }
+    return result;
+  }
+
+  /**
    * 获取当前版本信息
-   * @returns {Promise<{version: string, repo: string} | null>}
+   * @returns {Promise<{version: string, repo: string, platform: string} | null>}
    */
   async getVersion() {
     const response = await fetch(
@@ -260,6 +320,91 @@ class ApiService {
   async recheckNowPlaying() {
     const response = await fetch(
       `${this.apiBaseUrl}/widgets/now-playing/recheck`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * 获取弹幕数据源状态
+   * @returns {Promise<Object>}
+   */
+  async getDanmakuStatus() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/danmaku/status?t=${Date.now()}`,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * 重新连接弹幕数据源
+   * @returns {Promise<Object>}
+   */
+  async recheckDanmaku() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/danmaku/recheck`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * 获取 Oopz 本地语音状态
+   * @returns {Promise<Object>}
+   */
+  async getOopzState() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/oopz/state?t=${Date.now()}`,
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * 重新连接 Oopz 本地语音通道
+   * @returns {Promise<Object>}
+   */
+  async recheckOopz() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/oopz/recheck`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+    return await response.json();
+  }
+
+  /**
+   * 清除当前配置档案与房间的弹幕持久化记录
+   * @returns {Promise<{success: boolean, cleared: number}>}
+   */
+  async clearDanmakuHistory() {
+    const response = await fetch(
+      `${this.apiBaseUrl}/widgets/danmaku/history/clear`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },

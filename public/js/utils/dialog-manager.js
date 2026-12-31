@@ -19,7 +19,8 @@ class DialogManager {
    * @returns {string} HTML文本
    */
   static markdownToHtml(markdown) {
-    let html = markdown;
+    // Windows 文件使用 CRLF，统一换行后再识别连续列表与表格。
+    let html = markdown.replace(/\r\n?/g, "\n");
 
     const codeBlocks = [];
     html = html.replace(/```([\s\S]*?)```/g, (match, code) => {
@@ -154,22 +155,12 @@ class DialogManager {
     return html;
   }
 
-  /**
-   * 对话框 / 通知样式已迁移为静态 CSS（public/css/w10/bridge.css），
-   * 由配置页随其他 w10 样式一起加载。保留该方法以兼容既有公共 API。
-   */
-  static ensureModalStyles() {
-    // 静态样式由 config.html 加载的 css/w10/bridge.css 提供
-  }
-
   static createModalShell({
     title,
     maxWidth = "800px",
     maxHeight = "80vh",
     onCloseRequest = null,
   }) {
-    DialogManager.ensureModalStyles();
-
     const modal = document.createElement("div");
     modal.className = "app-modal";
     modal.setAttribute("role", "dialog");
@@ -228,98 +219,31 @@ class DialogManager {
     }, 200);
   }
 
-  static getDefaultHelpContent() {
+  static getDefaultThirdPartyNoticesContent() {
     return [
-      "# 使用说明",
+      "# 第三方软件与许可",
       "",
-      "## 快速开始",
+      "未读取到完整的第三方许可文件，以下为摘要；完整内容请查看仓库中的 `docs/THIRD_PARTY_NOTICES.md`。",
       "",
-      "1. 启动服务器：Windows 双击 `启动服务器.bat`，macOS 双击 `启动服务器.command`，Linux 运行 `bash 启动服务器.sh`",
-      "2. 在浏览器中打开配置页（默认 `http://localhost:18080/config`），按需调整外观并保存",
-      "3. 在 OBS 中添加 **浏览器源**，URL 填 `http://localhost:18080`",
-      "4. 将浏览器源的宽度和高度设置为 OBS 画布分辨率（推荐 1920×1080）",
+      "## 随应用分发",
       "",
-      "## 配置页面",
+      "- `adm-zip`：MIT，用于解压应用更新包",
+      "- `ws`：MIT，用于连接本机 Oopz 浮层与 blivechat 弹幕服务",
+      "- Node.js：MIT，配置服务运行环境；Windows 便携版随附 `node.exe`，其完整许可与第三方组件声明见包内 `licenses/Node.js-LICENSE.txt`",
+      "- Fluent UI System Icons：MIT（Copyright (c) Microsoft Corporation），配置页图标回退子集；由开源 SVG 图标生成，不是 Microsoft 提供的字体文件",
       "",
-      "- **全局外观**：主题颜色、全局字体、底部装饰条开关、配置管理",
-      "- **侧栏设置**：侧栏背景色、侧栏光晕、顶部 Logo、导航栏图标、底部图标",
-      "- **标题栏设置**：显示/隐藏、窗口标题、独立字体与字号、标题栏按钮开关",
-      "- **实时预览**：右侧预览卡片可切换透明/黑色/绿幕/浅色背景，也可放大预览",
-      "- **关于**：版本信息、使用说明、更新说明、检测更新、恢复默认配置",
+      "## 可选外部工具与服务（未随本项目分发）",
       "",
-      "## 配置管理",
+      "- [nowplaying-cli](https://github.com/kirtan-shah/nowplaying-cli)：GPL-3.0，macOS 上通过命令行调用的独立工具",
+      "- [blivechat](https://github.com/xfgryujk/blivechat)：MIT，可选的外部弹幕服务",
       "",
-      "- 支持新建、重命名、复制、删除和切换多套配置",
-      "- 默认配置不可重命名和删除",
-      "- 修改设置后会自动保存，也可以按 `Ctrl+S`（Mac 为 `Cmd+S`）手动保存",
-      "- 用户配置保存在 `configs/config.json`，默认配置在 `configs/config.default.json`",
+      "## 第三方服务与商标",
       "",
-      "## 16:9 直播区域对齐",
-      "",
-      "| OBS 画布 | 侧栏宽 | 顶栏高 | 直播画面 X | 直播画面 Y | 直播画面宽 | 直播画面高 |",
-      "|---|---:|---:|---:|---:|---:|---:|",
-      "| 1920×1080 | 80 | 45 | 80 | 45 | 1840 | 1035 |",
-      "| 2560×1440 | 112 | 63 | 112 | 63 | 2448 | 1377 |",
-      "| 3840×2160 | 160 | 90 | 160 | 90 | 3680 | 2070 |",
-      "",
-      "直播画面源放在背景浏览器源上方，按上表设置位置和大小即可刚好填满透明区域。",
-      "",
-      "## 图标字体",
-      "",
-      "图标使用 Windows 内置的 **Segoe MDL2 Assets** 字体渲染（如 `&#xE713;` 表示设置齿轮）。",
-      "- **Mac 用户**请先[下载安装 Segoe 字体](https://aka.ms/SegoeFonts)",
-      "- 图标列表参考：[Microsoft Docs](https://learn.microsoft.com/zh-cn/windows/apps/design/iconography/segoe-ui-symbol-font)",
-      "",
-      "## 常见问题",
-      "",
-      "- **配置页面和 OBS 中显示的有区别？** `/config` 是配置页，`/` 是 OBS 浏览器源使用的场景页",
-      "- **端口被占用？** 服务器会自动尝试 `18080`-`18089`，也可用环境变量指定：`PORT=8080 npm start`",
-      "- **图标不显示？** 请确认系统已安装 Segoe MDL2 Assets 字体（Windows 10/11 默认包含）",
-    ].join("\n");
-  }
-
-  static getDefaultChangelogContent() {
-    return [
-      "# 更新说明",
-      "",
-      "## v1.1.0 (2026-12-23)",
-      "",
-      "### 新功能",
-      "",
-      "- 多配置管理：新建、重命名、复制、删除、切换配置",
-      "- 可折叠实时预览与状态侧栏：预览背景切换、放大预览、当前配置摘要",
-      "- 侧栏光晕开关、底部装饰条开关，以及 Logo / 导航栏 / 底部图标独立开关",
-      "- 图标选择器与可拖动排序的导航图标排列器",
-      "- 16:9 直播区域对齐：侧栏与顶栏随画布等比缩放",
-      "",
-      "### 界面与体验",
-      "",
-      "- 配置页按 Windows 10 Fluent Design 风格重构，新增 W10 颜色选择器、开关与按钮组件",
-      "- 左侧导航支持折叠、悬停展开与固定，导航与浮层应用亚克力材质",
-      "- 关于页改为卡片式布局，新增使用说明与更新说明文档",
-      "",
-      "### 其他",
-      "",
-      "- 默认端口调整为 18080，被占用时自动尝试后续端口",
-      "- 配置保存至 `configs/config.json`，旧版配置自动迁移",
-      "",
-      "## v1.0.6 (2026-01-31)",
-      "",
-      "- 重构：场景页与配置页分离",
-      "- 配置页改为全页面布局，左侧导航 + 右侧内容",
-      "- 统一弹窗和通知样式",
-      "- 更新 Segoe MDL2 Assets 图标支持",
-      "",
-      "## v1.0.5 (2026-01-31)",
-      "",
-      "- 支持从 GitHub Release 检测并安装更新",
-      "- 启动脚本自动检测并安装 npm 依赖",
-      "",
-      "## v1.0.3 (2026-01-31)",
-      "",
-      "- 首次启动提示引导与配置文件系统",
-      "- 主题颜色、字体与图标配置，支持 HEX/RGB/HSL 格式切换",
-      "- 深色主题设计与响应式布局",
+      "- Windows / Microsoft：本项目是独立的非官方项目，与 Microsoft Corporation 及 Windows 品牌无关联，未获 Microsoft 认可或支持；Windows、WinUI、Segoe 等名称与标识归 Microsoft Corporation 或其关联公司所有。界面风格为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产；配置页图标回退子集仅按 MIT 许可证使用开源 Fluent UI System Icons 的 SVG 图标。",
+      "- Oopz：语音面板由本项目自行实现，与 Oopz 官方无关联，未获官方认可或支持；Oopz 名称及相关标识归其权利人所有。",
+      "- OBS Studio：独立的开源运行宿主（GPL-2.0），本项目与 OBS Project 无关联，未获其认可或支持，也不包含其代码或二进制文件。",
+      "- Segoe MDL2 Assets：Windows 内置图标字体，由 Microsoft 提供并受其自身许可约束，本项目不随附或再分发该字体文件。",
+      "- Fluent UI System Icons：Microsoft 以 MIT 许可证发布的开源 SVG 图标集。本项目仅将配置页所需子集转换为内置回退字体，不包含 Microsoft 的字体文件。",
     ].join("\n");
   }
 
@@ -339,7 +263,7 @@ class DialogManager {
   static buildHelpModal({ confirmText, onClose = null } = {}) {
     return DialogManager.loadDocContent(
       "/docs/README.md",
-      DialogManager.getDefaultHelpContent(),
+      "暂时无法读取使用说明，请查看项目目录中的 docs/README.md。",
     ).then((helpContent) => {
       const htmlContent = DialogManager.markdownToHtml(helpContent);
       const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
@@ -379,7 +303,7 @@ class DialogManager {
   static async showChangelogModal() {
     const changelogContent = await DialogManager.loadDocContent(
       "/docs/CHANGELOG.md",
-      DialogManager.getDefaultChangelogContent(),
+      "暂时无法读取更新说明，请查看项目目录中的 docs/CHANGELOG.md。",
     );
     const htmlContent = DialogManager.markdownToHtml(changelogContent);
 
@@ -387,6 +311,32 @@ class DialogManager {
       title: "更新说明",
       maxWidth: "700px",
       maxHeight: "70vh",
+    });
+
+    bodyDiv.innerHTML = htmlContent;
+
+    const closeBtn = document.createElement("button");
+    closeBtn.className =
+      "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+    closeBtn.textContent = "关闭";
+    closeBtn.addEventListener("click", () => {
+      DialogManager.closeModal(modal);
+    });
+
+    footerDiv.appendChild(closeBtn);
+  }
+
+  static async showThirdPartyNoticesModal() {
+    const noticesContent = await DialogManager.loadDocContent(
+      "/docs/THIRD_PARTY_NOTICES.md",
+      DialogManager.getDefaultThirdPartyNoticesContent(),
+    );
+    const htmlContent = DialogManager.markdownToHtml(noticesContent);
+
+    const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
+      title: "第三方软件与许可",
+      maxWidth: "760px",
+      maxHeight: "78vh",
     });
 
     bodyDiv.innerHTML = htmlContent;
@@ -456,6 +406,8 @@ class DialogManager {
     maxLength = 0,
     validator = null,
     themeColor = null,
+    emptyMessage = "名称不能为空",
+    showCancel = true,
   } = {}) {
     if (anchor) {
       return DialogManager.showInputFlyout({
@@ -469,6 +421,8 @@ class DialogManager {
         maxLength,
         validator,
         themeColor,
+        emptyMessage,
+        showCancel,
       });
     }
     return new Promise((resolve) => {
@@ -567,7 +521,7 @@ class DialogManager {
         const value = raw.trim();
         let error = "";
         if (!value) {
-          error = "名称不能为空";
+          error = emptyMessage;
         } else if (maxLength > 0 && raw.length > maxLength) {
           error = `名称不能超过 ${maxLength} 个字符`;
         } else if (typeof validator === "function") {
@@ -586,13 +540,6 @@ class DialogManager {
         finish(value);
       };
 
-      const cancelBtn = document.createElement("button");
-      cancelBtn.type = "button";
-      cancelBtn.className =
-        "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
-      cancelBtn.textContent = cancelText;
-      cancelBtn.addEventListener("click", () => finish(null));
-
       const confirmBtn = document.createElement("button");
       confirmBtn.type = "button";
       confirmBtn.className =
@@ -600,7 +547,15 @@ class DialogManager {
       confirmBtn.textContent = confirmText;
       confirmBtn.addEventListener("click", submit);
 
-      footerDiv.appendChild(cancelBtn);
+      if (showCancel) {
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className =
+          "app-modal-btn w10-button w10-button--standard w10-button--medium w10-button--motion";
+        cancelBtn.textContent = cancelText;
+        cancelBtn.addEventListener("click", () => finish(null));
+        footerDiv.appendChild(cancelBtn);
+      }
       footerDiv.appendChild(confirmBtn);
 
       input.addEventListener("input", () => {
@@ -622,6 +577,101 @@ class DialogManager {
       window.requestAnimationFrame(() => {
         input.focus({ preventScroll: true });
         input.select();
+      });
+    });
+  }
+
+  /**
+   * 自动保存关闭时询问未保存修改如何处理
+   * @returns {Promise<"save"|"discard"|"cancel">}
+   */
+  static showUnsavedChangesDialog({ themeColor = null } = {}) {
+    return new Promise((resolve) => {
+      const previousActive =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      let settled = false;
+
+      const finish = (value) => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener("keydown", onKeyDown, true);
+        DialogManager.closeModal(modal);
+        window.setTimeout(() => {
+          if (previousActive && document.contains(previousActive)) {
+            try {
+              previousActive.focus({ preventScroll: true });
+            } catch (error) {
+              // ignore focus restore errors
+            }
+          }
+        }, 0);
+        resolve(value);
+      };
+
+      const onKeyDown = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          finish("cancel");
+        }
+      };
+
+      const { modal, bodyDiv, footerDiv } = DialogManager.createModalShell({
+        title: "有尚未保存的更改",
+        maxWidth: "460px",
+        maxHeight: "60vh",
+        onCloseRequest: () => finish("cancel"),
+      });
+      if (themeColor) {
+        modal.style.setProperty("--theme-color", themeColor);
+      }
+
+      const message = document.createElement("p");
+      message.className = "app-modal-text";
+      message.textContent =
+        "自动保存已关闭。继续操作前，要先保存当前配置的更改吗？";
+      bodyDiv.appendChild(message);
+
+      const detail = document.createElement("p");
+      detail.className = "app-modal-text app-modal-text-small";
+      detail.textContent = "选择“不保存”会丢弃本次修改；选择“取消”则停留在当前配置。";
+      bodyDiv.appendChild(detail);
+
+      const button = (text, variant, value) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `app-modal-btn w10-button ${variant} w10-button--medium w10-button--motion`;
+        btn.textContent = text;
+        btn.addEventListener("click", () => finish(value));
+        return btn;
+      };
+
+      const cancelBtn = button(
+        "取消",
+        "w10-button--standard",
+        "cancel",
+      );
+      const discardBtn = button(
+        "不保存",
+        "w10-button--standard",
+        "discard",
+      );
+      const saveBtn = button(
+        "保存",
+        "w10-button--accent",
+        "save",
+      );
+
+      footerDiv.appendChild(cancelBtn);
+      footerDiv.appendChild(discardBtn);
+      footerDiv.appendChild(saveBtn);
+
+      document.addEventListener("keydown", onKeyDown, true);
+
+      window.requestAnimationFrame(() => {
+        saveBtn.focus({ preventScroll: true });
       });
     });
   }
@@ -751,6 +801,9 @@ class DialogManager {
     title = "",
     cancelValue = null,
     themeColor = null,
+    isNestedTarget = null,
+    hasNestedOverlay = null,
+    onDispose = null,
     build,
   }) {
     return new Promise((resolve) => {
@@ -827,6 +880,13 @@ class DialogManager {
           cleanupViewport();
           cleanupViewport = null;
         }
+        if (typeof onDispose === "function") {
+          try {
+            onDispose();
+          } catch (error) {
+            // ignore nested overlay cleanup errors
+          }
+        }
         popup.remove();
         restoreAnchorAria();
         if (restoreFocus && anchor.isConnected) {
@@ -853,6 +913,12 @@ class DialogManager {
         if (settled) return;
         const target = event.target;
         if (!(target instanceof Node)) return;
+        if (
+          typeof isNestedTarget === "function" &&
+          isNestedTarget(target)
+        ) {
+          return;
+        }
         if (popup.contains(target)) return;
         if (anchor.contains(target)) {
           DialogManager._suppressNextClick(anchor);
@@ -864,6 +930,12 @@ class DialogManager {
 
       function onKeyDown(event) {
         if (settled) return;
+        if (
+          typeof hasNestedOverlay === "function" &&
+          hasNestedOverlay()
+        ) {
+          return;
+        }
         if (event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();
@@ -957,6 +1029,8 @@ class DialogManager {
     maxLength = 0,
     validator = null,
     themeColor = null,
+    emptyMessage = "名称不能为空",
+    showCancel = true,
   } = {}) {
     return DialogManager._showFlyoutDialog({
       anchor,
@@ -1018,7 +1092,7 @@ class DialogManager {
           const value = raw.trim();
           let error = "";
           if (!value) {
-            error = "名称不能为空";
+            error = emptyMessage;
           } else if (maxLength > 0 && raw.length > maxLength) {
             error = `名称不能超过 ${maxLength} 个字符`;
           } else if (typeof validator === "function") {
@@ -1037,13 +1111,6 @@ class DialogManager {
           finish(value);
         };
 
-        const cancelBtn = document.createElement("button");
-        cancelBtn.type = "button";
-        cancelBtn.className =
-          "w10-button w10-button--standard w10-button--medium w10-button--motion";
-        cancelBtn.textContent = cancelText;
-        cancelBtn.addEventListener("click", () => finish(null));
-
         const confirmBtn = document.createElement("button");
         confirmBtn.type = "button";
         confirmBtn.className =
@@ -1051,7 +1118,15 @@ class DialogManager {
         confirmBtn.textContent = confirmText;
         confirmBtn.addEventListener("click", submit);
 
-        footer.appendChild(cancelBtn);
+        if (showCancel) {
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className =
+            "w10-button w10-button--standard w10-button--medium w10-button--motion";
+          cancelBtn.textContent = cancelText;
+          cancelBtn.addEventListener("click", () => finish(null));
+          footer.appendChild(cancelBtn);
+        }
         footer.appendChild(confirmBtn);
 
         input.addEventListener("input", () => {

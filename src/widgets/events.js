@@ -63,6 +63,31 @@ function broadcastNowPlaying(state) {
   broadcast("now-playing", state);
 }
 
+function broadcastDanmaku(message) {
+  if (!message) return;
+  broadcast("danmaku-message", message);
+}
+
+function broadcastDanmakuStatus(status) {
+  if (!status) return;
+  broadcast("danmaku-status", status);
+}
+
+function broadcastDanmakuHistory(payload) {
+  if (!payload) return;
+  broadcast("danmaku-history", payload);
+}
+
+function broadcastOopzState(state) {
+  if (!state) return;
+  broadcast("oopz-state", state);
+}
+
+function broadcastOopzToast(payload) {
+  if (!payload) return;
+  broadcast("oopz-toast", payload);
+}
+
 function broadcastConfigUpdated(payload) {
   broadcast("config-updated", payload || {});
 }
@@ -70,5 +95,10 @@ function broadcastConfigUpdated(payload) {
 module.exports = {
   subscribe,
   broadcastNowPlaying,
+  broadcastDanmaku,
+  broadcastDanmakuStatus,
+  broadcastDanmakuHistory,
+  broadcastOopzState,
+  broadcastOopzToast,
   broadcastConfigUpdated,
 };

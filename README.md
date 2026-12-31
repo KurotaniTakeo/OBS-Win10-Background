@@ -16,14 +16,23 @@
 
 ## 关于项目
 
-一个为 OBS Studio 设计的直播间背景模板，复刻 Windows 10 时期的 Fluent Design 风格 UI，通过内置的配置页面支持外观自定义。
+一个为 OBS Studio 设计的直播间背景模板，仿制 Windows 10 时期的 Fluent Design 风格 UI，通过内置的配置页面支持外观自定义。
+
+> **非官方声明：** 本项目是独立的非官方项目，与 Microsoft Corporation 及其关联公司、OBS Project 均无关联，未获其认可、赞助或支持。“Windows”“Microsoft”“WinUI”“Segoe”“OBS”等名称、标识与品牌归各自权利人所有。界面风格为独立仿制，不包含 Microsoft 的源代码、字体文件或其他专有资产。
 
 > **注：** 本项目的绝大部分内容由 AI 协助开发
 
 ## 功能特性
 
 - Windows 10 Fluent Design 风格界面
-- 内置配置页面，浏览器中即可完成所有设置
+- 实时预览与配置同步，支持暂停预览、放大查看和切换预览背景
+- 五个小组件可按配置独立设置或跨配置共享，并提供位置冲突提醒
+  - **正在播放** 读取 Windows 或 macOS 的媒体信息
+  - **直播弹幕** 通过本机 blivechat 显示弹幕、礼物、上舰和醒目留言
+  - **语音面板** 显示 Windows 版 Oopz 的语音成员与说话状态
+  - **待办清单** 支持完成进度和自动翻页
+  - **状态卡片** 支持自定义图标、文字和 Oopz 闭麦联动
+- 应用设置独立保存，可调整自动保存、导航、界面效果、字体、图标和服务端口
 - 多配置管理：创建、切换、复制、重命名、删除配置
 - 自定义主题颜色
 - 自定义侧栏背景色、Logo、导航图标、底部图标
@@ -41,7 +50,7 @@
 
 - Node.js 18.11+（推荐最新 LTS 版本）
 - OBS Studio 27.0+（推荐最新版本）
-- macOS 使用 Now Playing 小组件时需要 [nowplaying-cli](https://github.com/kirtan-shah/nowplaying-cli) 2.0+：`brew install nowplaying-cli`（未安装时配置页会给出下载与安装引导）
+- macOS 使用 “正在播放”小组件时需要 [nowplaying-cli](https://github.com/kirtan-shah/nowplaying-cli) 2.0+：`brew install nowplaying-cli`（未安装时配置页会给出下载与安装引导）
 
 ### 启动服务器
 
@@ -57,17 +66,16 @@ npm install
 npm start
 ```
 
-服务器启动后会自动打开浏览器进入配置页面。默认端口 `18080`，如被占用会自动尝试 `18080`-`18089`（共 10 个端口）。
+服务器启动后会自动打开浏览器进入配置页面。默认端口 `18080`，可在「应用设置」中修改。端口被占用时，从首选端口开始最多尝试 10 个端口。
 
 ### 在 OBS 中添加浏览器源
 
 1. 打开 OBS Studio，在场景中点击 **+** 添加 **浏览器** 源
-2. URL 填入服务器地址（配置页面顶部有复制按钮），例如：`http://localhost:18080`
+2. 从配置页右侧栏复制 OBS 浏览器源地址并填入 URL，例如 `http://localhost:18080`。右侧栏隐藏时可从顶栏复制。
 3. 宽度和高度设置为你的 OBS 画布分辨率（推荐 1920×1080）
-4. 勾选 **关闭源时刷新浏览器** 以节省资源
-5. 建议启用自定义帧速率（60fps）
+4. 建议启用自定义帧速率（60fps）
 
-> **提示：** 先在浏览器中完成配置并保存，再在 OBS 中刷新浏览器源即可看到效果。
+> **提示：** 保存配置后，OBS 浏览器源会自动更新，无需手动刷新。
 
 ### 16:9 直播区域对齐
 
@@ -114,12 +122,14 @@ npm start
 
 配置页面支持多配置管理，可以创建多套不同的配置方案并随时切换。
 
-- **新建** — 创建空白配置
+- **新建** — 根据默认模板创建配置
 - **切换** — 从下拉菜单选择，切换后自动应用
 - **复制** — 基于当前配置创建副本
 - **重命名** — 修改配置名称（默认配置除外）
 - **删除** — 删除配置（默认配置不可删除）
-- **保存** — 按 `Ctrl+S`（Mac 为 `Cmd+S`）或点击页面底部的保存按钮
+- **保存** — 默认自动保存，可按 `Ctrl+S`（Mac 为 `Cmd+S`）立即保存。关闭自动保存后，也可点击顶栏的「保存更改」
+
+详细设置与外部服务接入方法见[使用说明](docs/README.md)。
 
 ## 常见问题
 
@@ -129,7 +139,7 @@ A: `/config` 及 `/config/<设置页>` 是配置页面，用于编辑外观设�
 
 **Q: 如何在 Mac/Linux 上使用？**
 
-A: 运行对应的启动脚本（`启动服务器.command` 或 `启动服务器.sh`）。配置管理与场景功能可用，但图标字体 Segoe MDL2 Assets 是 Windows 内置字体，非 Windows 平台可能需要手动[下载安装](https://aka.ms/SegoeFonts)，否则图标会显示为缺字方块。macOS 若要使用 Now Playing 小组件，还需安装 `nowplaying-cli` 2.0+（`brew install nowplaying-cli`）。
+A: 运行对应的启动脚本（`启动服务器.command` 或 `启动服务器.sh`）。配置页缺少 Segoe MDL2 Assets 时会自动回退到内置的 Fluent UI System Icons。OBS 场景图标仍依赖 Segoe MDL2 Assets。macOS 若要使用 “正在播放”小组件，还需安装 `nowplaying-cli` 2.0+（`brew install nowplaying-cli`）。
 
 **Q: 端口被占用怎么办？**
 
@@ -137,11 +147,22 @@ A: 服务器会自动尝试下一个端口（最多尝试 10 次）。也可以�
 
 **Q: 配置保存在哪里？**
 
-A: 用户配置保存在 `configs/config.json`，默认配置在 `configs/config.default.json`。旧版本的配置文件会自动迁移到新位置。
+A: 用户配置保存在 `configs/config.json`，应用设置保存在 `configs/preferences.json`，默认模板在 `configs/config.default.json`。旧版本的配置文件会自动迁移到新位置。
 
 **Q: 如何恢复默认配置？**
 
 A: 在配置页面的「关于」标签页中点击「恢复默认配置」。
+
+## 致谢与许可
+
+感谢所有让本项目得以实现的开放源代码项目、工具与服务。配置页的「关于 → 致谢与许可」中提供了摘要与完整许可弹窗，完整说明见 [`docs/THIRD_PARTY_NOTICES.md`](docs/THIRD_PARTY_NOTICES.md)。
+
+- 随应用分发：`adm-zip`（MIT）、`ws`（MIT）、Node.js 运行环境（MIT，Windows 便携版随附 `node.exe` 与许可文件）
+- 可选外部工具与服务：`nowplaying-cli`（GPL-3.0，macOS 独立命令行工具）、`blivechat`（MIT，可选外部弹幕服务），均未随本项目分发
+- Windows / Microsoft：本项目为独立非官方项目，与 Microsoft Corporation 及 Windows 品牌无关联，未获其认可或支持；界面为独立仿制，不包含其源代码或字体文件
+- Oopz：非官方集成，与 Oopz 官方无关联，未获官方认可或支持
+- OBS Studio：独立的开源运行宿主（GPL-2.0），与 OBS Project 无关联，不包含在本项目中
+- Segoe MDL2 Assets：Microsoft 提供的 Windows 内置字体，本项目不随附或再分发
 
 ## 联系方式
 

@@ -5,8 +5,23 @@
    已移除旧的全局 box-shadow 归零规则，浮层阴影不再被屏蔽。
    ========================================================================== */
 
+@font-face {
+  font-family: "W10 Config Icon Fallback";
+  src: url("/fonts/w10-config-icons-fallback.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+  ascent-override: 100%;
+  descent-override: 0%;
+  line-gap-override: 0%;
+}
+
 :root {
   --aside-width: clamp(420px, 32vw, 560px);
+}
+
+html.config-ui {
+  --config-icon-font: "Segoe MDL2 Assets", "W10 Config Icon Fallback", "Segoe UI", sans-serif;
 }
 
 html,
@@ -15,8 +30,12 @@ body {
   padding: 0;
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
-  font-family:
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  font-family: var(
+    --config-ui-font,
     "Segoe UI Variable Text",
     "Segoe UI Variable",
     "Segoe UI",
@@ -28,13 +47,20 @@ body {
     -apple-system,
     BlinkMacSystemFont,
     "Helvetica Neue",
-    sans-serif;
-  background-color: #111111;
+    sans-serif
+  );
+  background-color: var(--w10-surface-deep);
   font-size: 14px;
   line-height: 20px;
   color: var(--w10-color-text-primary, #ffffff);
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* Safari 26+ 从 body 的 background-color 取浏览器顶栏颜色：body 不随交互锁定，
+   更换主题色后可实时跟随；加载遮罩阶段仍由 html.config-pending body 覆盖为深色 */
+body {
+  background-color: var(--theme-color, #006eca);
 }
 
 /* 界面标签默认不可选中；仅保留输入、文档正文与代码等需要复制的区域 */
@@ -51,9 +77,13 @@ code {
 
 /* ========== 顶部栏 ========== */
 .config-topbar {
+  box-sizing: border-box;
+  width: 100%;
   height: 56px;
   padding: 0 24px;
-  background: linear-gradient(
+  /* 渐变拆分声明，保留纯色背景作为不支持渐变时的兜底 */
+  background-color: var(--theme-color, #006eca);
+  background-image: linear-gradient(
     135deg,
     var(--theme-color, #006eca) 0%,
     var(--theme-color-dark, #005ab6) 100%
@@ -65,7 +95,7 @@ code {
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
-  transition: color 0.3s ease;
+  transition: color var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .config-topbar-title {
@@ -76,10 +106,15 @@ code {
 }
 
 .config-topbar-title .topbar-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 20px;
-  line-height: inherit;
-  transform: translateY(0.5px);
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1em;
+  height: 1em;
 }
 
 .config-topbar-actions {
@@ -90,28 +125,75 @@ code {
 }
 
 .config-topbar-btn .btn-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 14px;
   line-height: inherit;
   transform: translateY(0.5px);
 }
 
-/* 右侧栏展开时隐藏顶栏复制按钮，收起后显示 */
-#btn-copy-url {
-  display: none;
+/* 顶栏按钮平滑展开 / 收起：保存按钮由自动保存开关控制，复制按钮由右侧栏状态控制 */
+.config-topbar-reveal {
+  max-width: 0;
+  margin-right: -8px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
-html.aside-hidden #btn-copy-url,
-html.aside-init-hidden #btn-copy-url {
+.config-topbar-reveal-inner {
+  display: flex;
+  width: max-content;
+}
+
+.config-topbar-reveal.is-visible,
+html.aside-hidden .config-topbar-copy,
+html.aside-init-hidden .config-topbar-copy {
+  max-width: 360px;
+  margin-right: 0;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .config-topbar-reveal {
+    transition:
+      max-width var(--w10-motion-duration-normal) var(--w10-ease-out),
+      margin-right var(--w10-motion-duration-normal) var(--w10-ease-out),
+      opacity var(--w10-motion-duration-normal) var(--w10-ease-out),
+      visibility 0s linear var(--w10-motion-duration-normal);
+  }
+
+  .config-topbar-reveal.is-visible,
+  html.aside-hidden .config-topbar-copy,
+  html.aside-init-hidden .config-topbar-copy {
+    transition:
+      max-width var(--w10-motion-duration-normal) var(--w10-ease-out),
+      margin-right var(--w10-motion-duration-normal) var(--w10-ease-out),
+      opacity var(--w10-motion-duration-normal) var(--w10-ease-out),
+      visibility 0s linear 0s;
+  }
+}
+
+/* 首帧恢复已保存状态时不要误播顶栏按钮动画，同时避免顶栏按钮绕过加载遮罩提前显示 */
+html.config-pending .config-topbar-reveal {
+  visibility: hidden;
+  transition: none;
+}
+
+#btn-copy-url {
   display: inline-flex;
+  white-space: nowrap;
 }
 
 /* ========== 主体布局 ========== */
 .config-layout {
   display: flex;
   height: calc(100vh - 56px);
+  height: calc(100dvh - 56px);
   overflow: hidden;
-  background-color: #1a1a1a;
+  background-color: var(--w10-surface-nav);
 }
 
 /* ========== 左侧导航（Acrylic：半透明深色底 + 噪点 + backdrop-filter） ========== */
@@ -136,9 +218,9 @@ html.aside-init-hidden #btn-copy-url {
   scrollbar-width: none;
   scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
   transition:
-    width var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    min-width var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    margin-right var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    width var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    min-width var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    margin-right var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .config-nav.expanded,
@@ -163,7 +245,7 @@ html.nav-init-pinned .config-nav .config-nav-item .nav-text {
   position: relative;
   z-index: 40;
   margin-right: -160px;
-  box-shadow: var(--w10-shadow-3, 0 4px 12px rgba(0, 0, 0, 0.18));
+  box-shadow: var(--w10-shadow-3, 0 4px 12px rgba(var(--w10-black-rgb), 0.18));
 }
 
 /* 不支持 backdrop-filter 时回退为原不透明深色底 */
@@ -220,8 +302,8 @@ html.nav-init-pinned .config-nav .config-nav-item .nav-text {
   font-weight: 400;
   cursor: default;
   transition:
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease, ease);
   text-align: left;
   box-sizing: border-box;
 }
@@ -232,7 +314,7 @@ a.config-nav-item {
 }
 
 .config-nav-item .nav-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 20px;
   line-height: inherit;
   transform: translateY(0.5px);
@@ -244,7 +326,7 @@ a.config-nav-item {
 .config-nav-item .nav-text {
   white-space: nowrap;
   opacity: 0;
-  transition: opacity 0.1s ease;
+  transition: opacity var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .config-nav:not(.expanded) .config-nav-item {
@@ -273,7 +355,7 @@ a.config-nav-item {
 }
 
 .config-nav-item:hover {
-  background-color: var(--w10-color-reveal-bg, rgba(255, 255, 255, 0.06));
+  background-color: var(--w10-color-reveal-bg, rgba(var(--w10-white-rgb), 0.06));
   color: var(--w10-color-text-primary, #ffffff);
 }
 
@@ -291,7 +373,7 @@ a.config-nav-item {
 }
 
 .config-nav-item.active {
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: rgba(var(--w10-white-rgb), 0.04);
   color: var(--w10-color-text-primary, #ffffff);
 }
 
@@ -307,8 +389,24 @@ a.config-nav-item {
   background-color: var(--w10-color-accent, #006eca);
 }
 
-.config-nav-item[data-page="page-about"] {
+.config-nav-item[data-page="page-settings"] {
   margin-top: auto;
+  border-top: var(--w10-stroke-width-thin, 1px) solid transparent;
+}
+
+.config-nav-item[data-page="page-settings"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: var(--w10-stroke-width-thin, 1px);
+  background-color: var(--w10-color-border-subtle, rgba(var(--w10-white-rgb), 0.08));
+  pointer-events: none;
+}
+
+.config-nav-item[data-page="page-about"] {
+  margin-top: 0;
 }
 
 /* ========== 右侧内容区 ========== */
@@ -317,7 +415,7 @@ a.config-nav-item {
   min-width: 0;
   overflow-y: auto;
   padding: 0;
-  background-color: #151515;
+  background-color: var(--w10-surface-page);
   scrollbar-width: thin;
   scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
 }
@@ -368,6 +466,93 @@ a.config-nav-item {
   padding-bottom: 0;
 }
 
+/* ========== 全局设置 ========== */
+/* Fluent 回退字体已按 em 方框居中，不再叠加 Segoe 专用的 0.5px 基线微调 */
+html[data-icon-rendering="fluent"] .nav-icon,
+html[data-icon-rendering="fluent"] .btn-icon {
+  transform: none;
+}
+
+#page-settings .config-section[hidden] {
+  display: none;
+}
+
+#pref-port-status:empty {
+  display: none;
+}
+
+#pref-port-status[data-tone="error"] {
+  color: var(--w10-color-error-light, #ff99a4);
+}
+
+#btn-save-topbar.is-dirty {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: -4px;
+}
+
+/* ========== 小组件重叠提醒 ========== */
+.widget-overlap-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 24px 0;
+  padding: 12px 14px;
+  border: var(--w10-stroke-width) solid var(--theme-color, #006eca);
+  background-color: var(--w10-color-bg-card, #1f1f1f);
+  color: var(--w10-color-text-primary, #ffffff);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.widget-overlap-notice[hidden] {
+  display: none;
+}
+
+.widget-overlap-notice::before {
+  content: "\E7BA";
+  flex-shrink: 0;
+  color: var(--theme-color, #006eca);
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
+  font-size: 18px;
+  line-height: 20px;
+}
+
+/* 冲突提示使用折叠容器平滑展开与收起，内层卡片保留原有提醒外观 */
+.widget-overlap-collapse.collapsible-content {
+  margin-bottom: 0;
+  transition:
+    grid-template-rows var(--w10-motion-duration-normal)
+      var(--w10-ease-out),
+    opacity var(--w10-motion-duration-normal)
+      var(--w10-ease-out),
+    margin-bottom var(--w10-motion-duration-normal)
+      var(--w10-ease-out);
+}
+
+.widget-overlap-collapse:not(.collapsed) {
+  margin-bottom: 24px;
+}
+
+.widget-overlap-collapse[hidden] {
+  display: none;
+}
+
+.widget-overlap-collapse-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.widget-overlap-collapse .widget-overlap-notice {
+  margin: 0;
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--w10-motion-duration-normal)
+    var(--w10-ease-out);
+}
+
+.widget-overlap-collapse.collapsed .widget-overlap-notice {
+  transform: translate3d(-8px, 0, 0);
+}
+
 /* ========== 复制 URL 区域 ========== */
 .config-page .copy-url-section.config-section {
   margin-bottom: var(--config-group-gap);
@@ -387,7 +572,15 @@ a.config-nav-item {
 }
 
 .config-group-title {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
   padding: 0 0 10px 0;
+  border: 0;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  font-family: inherit;
   font-size: 20px;
   line-height: 28px;
   font-weight: 400;
@@ -396,17 +589,54 @@ a.config-nav-item {
   display: flex;
   align-items: center;
   gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.config-group-title:focus {
+  outline: none;
+}
+
+.config-group-title:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 2px;
 }
 
 .group-title-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 18px;
   line-height: 1;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 1em;
   height: 1em;
+}
+
+.group-title-chevron {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  transform: rotate(0deg);
+  transition:
+    transform var(--w10-motion-duration-normal) var(--w10-ease-out),
+    color var(--w10-motion-duration-fast) var(--w10-ease, ease);
+}
+
+.config-group-title:hover .group-title-chevron,
+.config-group-title:focus-visible .group-title-chevron {
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.config-section-group.is-collapsed .group-title-chevron {
+  transform: rotate(-90deg);
+}
+
+.config-group-body.collapsed {
+  pointer-events: none;
 }
 
 .group-title-icon:empty {
@@ -464,7 +694,7 @@ a.config-nav-item {
 }
 
 .icon-field-preview-glyph {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 24px;
   line-height: 1;
   pointer-events: none;
@@ -488,10 +718,10 @@ a.config-nav-item {
   gap: 10px;
   box-sizing: border-box;
   padding: 12px;
-  background-color: #1a1a1a;
+  background-color: var(--w10-surface-nav);
   border: var(--w10-stroke-width, 2px) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
-  transition: border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+  transition: border-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .icon-arranger-items {
@@ -530,7 +760,7 @@ a.config-nav-item {
 }
 
 .icon-arranger-add-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 14px;
   line-height: 1;
 }
@@ -550,8 +780,8 @@ a.config-nav-item {
   border-radius: var(--w10-radius-none, 0);
   cursor: grab;
   transition:
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    border-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .icon-card:hover {
@@ -587,7 +817,7 @@ a.config-nav-item {
 }
 
 .icon-card-glyph {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 24px;
   line-height: 1;
   color: var(--w10-color-text-primary, #ffffff);
@@ -618,9 +848,9 @@ a.config-nav-item {
   cursor: pointer;
   opacity: 0.7;
   transition:
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    opacity var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .icon-card:hover .icon-card-delete,
@@ -631,7 +861,7 @@ a.config-nav-item {
 
 .icon-card-delete:hover {
   background-color: var(--w10-color-error-strong, #e81123);
-  color: #ffffff;
+  color: var(--w10-white);
 }
 
 .icon-card-delete:active {
@@ -738,13 +968,18 @@ a.config-nav-item {
   cursor: default;
   position: relative;
   transition:
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    border-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .icon-picker-item:hover {
   background-color: var(--w10-color-control-fill-hover, #3d3d3d);
   border-color: var(--w10-color-control-border-hover, #666666);
+}
+
+.icon-picker-item.is-selected {
+  background-color: var(--w10-color-accent, #006eca);
+  border-color: var(--w10-color-accent, #006eca);
 }
 
 .icon-picker-item:active {
@@ -762,7 +997,7 @@ a.config-nav-item {
 }
 
 .icon-picker-item-glyph {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 20px;
   line-height: 1;
   color: inherit;
@@ -835,7 +1070,7 @@ a.config-nav-item {
 }
 
 .titlebar-button-glyph {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 24px;
   line-height: 1;
   color: var(--w10-color-text-secondary, #c5c5c5);
@@ -855,8 +1090,8 @@ a.config-nav-item {
 .titlebar-button-row--interactive {
   cursor: pointer;
   transition:
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    border-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .titlebar-button-row--interactive:hover {
@@ -914,8 +1149,8 @@ a.config-nav-item {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    border-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .toggle-switch::after {
@@ -929,8 +1164,8 @@ a.config-nav-item {
   transform: translateX(0);
   pointer-events: none;
   transition:
-    transform var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    transform var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .toggle-switch:hover:not(:disabled) {
@@ -1017,8 +1252,8 @@ a.config-nav-item {
   grid-template-rows: 1fr;
   opacity: 1;
   transition:
-    grid-template-rows var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    opacity var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+    grid-template-rows var(--w10-motion-duration-normal) var(--w10-ease-out),
+    opacity var(--w10-motion-duration-normal) var(--w10-ease-out);
 }
 
 .collapsible-content.collapsed {
@@ -1079,7 +1314,7 @@ a.config-nav-item {
   font-weight: 400;
   color: var(--w10-color-text-primary, #ffffff);
   background-color: var(--w10-color-control-fill-rest, #333333);
-  border: 1px solid var(--w10-color-border, #3a3a3a);
+  border: var(--w10-stroke-width-thin) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
 }
 
@@ -1147,6 +1382,10 @@ a.config-nav-item {
   overflow-wrap: anywhere;
 }
 
+.about-property-list .about-link {
+  white-space: nowrap;
+}
+
 .about-inline-links {
   display: flex;
   align-items: center;
@@ -1163,7 +1402,7 @@ a.config-nav-item {
 .about-link {
   color: var(--w10-color-accent, #006eca);
   text-decoration: none;
-  transition: color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+  transition: color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .about-link:hover {
@@ -1233,7 +1472,7 @@ a.config-nav-item {
 }
 
 .btn-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 18px;
   line-height: inherit;
   transform: translateY(0.5px);
@@ -1343,7 +1582,7 @@ a.config-nav-item {
 }
 
 .profile-action-btn .btn-icon {
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 16px;
   line-height: inherit;
   transform: translateY(0.5px);
@@ -1380,16 +1619,16 @@ a.config-nav-item {
   pointer-events: none;
   background-color: transparent;
   transform: translateX(-50%);
-  transition: background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+  transition: background-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .aside-resizer:hover::after {
-  background-color: #3f3f3f;
+  background-color: var(--w10-preview-grid-light);
 }
 
 .aside-resizer:focus-visible::after,
 .aside-resizer.is-dragging::after {
-  background-color: #000000;
+  background-color: var(--w10-black);
 }
 
 .aside-resizer-handle {
@@ -1405,8 +1644,8 @@ a.config-nav-item {
   pointer-events: none;
   transform: translate(-50%, -50%) scale(0.94);
   transition:
-    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    transform var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    opacity var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    transform var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .aside-resizer-handle svg {
@@ -1450,15 +1689,15 @@ html.aside-resizing * {
   box-sizing: border-box;
   overflow-x: hidden;
   overflow-y: auto;
-  background-color: #151515;
+  background-color: var(--w10-surface-page);
   box-shadow: inset 1px 0 0 var(--w10-color-border-subtle, #2b2b2b);
   scrollbar-width: thin;
   scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
   transition:
-    width var(--w10-motion-duration-normal, 250ms)
-      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    box-shadow var(--w10-motion-duration-normal, 250ms)
-      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+    width var(--w10-motion-duration-normal)
+      var(--w10-ease-out),
+    box-shadow var(--w10-motion-duration-normal)
+      var(--w10-ease-out);
 }
 
 .config-layout.aside-hidden .config-aside,
@@ -1466,11 +1705,6 @@ html.aside-resizing * {
   width: 0;
   box-shadow: inset 1px 0 0 transparent;
   pointer-events: none;
-  transition:
-    width var(--w10-motion-duration-fast, 150ms)
-      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5)),
-    box-shadow var(--w10-motion-duration-fast, 150ms)
-      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5));
 }
 
 .config-aside::-webkit-scrollbar {
@@ -1497,21 +1731,16 @@ html.aside-resizing * {
   opacity: 1;
   transform: translateX(0);
   transition:
-    opacity var(--w10-motion-duration-normal, 250ms)
-      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    transform var(--w10-motion-duration-normal, 250ms)
-      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+    opacity var(--w10-motion-duration-normal)
+      var(--w10-ease-out),
+    transform var(--w10-motion-duration-normal)
+      var(--w10-ease-out);
 }
 
 .config-layout.aside-hidden .config-aside-inner,
 .aside-init-hidden .config-aside-inner {
   opacity: 0;
   transform: translateX(24px);
-  transition:
-    opacity var(--w10-motion-duration-fast, 150ms)
-      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5)),
-    transform var(--w10-motion-duration-fast, 150ms)
-      var(--w10-ease-in, cubic-bezier(0.7, 0, 1, 0.5));
 }
 
 .aside-card {
@@ -1577,12 +1806,12 @@ html.aside-resizing * {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   box-sizing: border-box;
-  border: 1px solid var(--w10-color-border, #3a3a3a);
-  background-color: #000000;
+  border: var(--w10-stroke-width-thin) solid var(--w10-color-border, #3a3a3a);
+  background-color: var(--w10-black);
 }
 
 .preview-stage[data-bg="checker"] {
-  background-color: #2a2a2a;
+  background-color: var(--w10-preview-grid);
   background-image:
     linear-gradient(45deg, #3d3d3d 25%, transparent 25%),
     linear-gradient(-45deg, #3d3d3d 25%, transparent 25%),
@@ -1597,15 +1826,15 @@ html.aside-resizing * {
 }
 
 .preview-stage[data-bg="black"] {
-  background-color: #000000;
+  background-color: var(--w10-black);
 }
 
 .preview-stage[data-bg="green"] {
-  background-color: #00b140;
+  background-color: var(--w10-preview-green);
 }
 
 .preview-stage[data-bg="light"] {
-  background-color: #e6e6e6;
+  background-color: var(--w10-gray-200);
 }
 
 .preview-frame {
@@ -1615,6 +1844,42 @@ html.aside-resizing * {
   border: 0;
   background: transparent;
   pointer-events: none;
+}
+
+.aside-icon-btn[hidden] {
+  display: none;
+}
+
+html.config-pending .preview-panel {
+  transition: none;
+}
+
+.preview-paused {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  border: var(--w10-stroke-width, 2px) solid var(--w10-color-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
+  background-color: var(--w10-color-bg-card, #1f1f1f);
+  color: var(--w10-color-text-primary, #ffffff);
+}
+
+.preview-paused-title {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.preview-paused-hint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--w10-color-text-secondary, #c5c5c5);
+}
+
+.preview-paused .w10-button {
+  margin-top: 6px;
 }
 
 .preview-toolbar {
@@ -1697,8 +1962,8 @@ html.aside-resizing * {
   width: 14px;
   height: 14px;
   box-sizing: border-box;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background-color: #006eca;
+  border: var(--w10-stroke-width-thin) solid rgba(var(--w10-white-rgb), 0.28);
+  background-color: var(--w10-scene-accent);
 }
 
 .summary-mono {
@@ -1706,7 +1971,7 @@ html.aside-resizing * {
 }
 
 #summary-save-state.is-pending {
-  color: #f0c674;
+  color: var(--w10-save-pending);
 }
 
 #summary-save-state.is-saving {
@@ -1736,7 +2001,7 @@ html.aside-resizing * {
 .preview-modal-backdrop {
   position: absolute;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.62);
+  background-color: rgba(var(--w10-black-rgb), 0.62);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
@@ -1747,11 +2012,12 @@ html.aside-resizing * {
   flex-direction: column;
   gap: 12px;
   width: min(1600px, calc((100vh - 170px) * 16 / 9), 92vw);
+  width: min(1600px, calc((100dvh - 170px) * 16 / 9), 92vw);
   padding: 16px;
   box-sizing: border-box;
-  background-color: #1f1f1f;
-  border: 1px solid var(--w10-color-border, #3a3a3a);
-  box-shadow: var(--w10-shadow-flyout, 0 8px 24px rgba(0, 0, 0, 0.5));
+  background-color: var(--w10-gray-800);
+  border: var(--w10-stroke-width-thin) solid var(--w10-color-border, #3a3a3a);
+  box-shadow: var(--w10-shadow-flyout, 0 8px 24px rgba(var(--w10-black-rgb), 0.5));
 }
 
 .preview-modal-header,
@@ -1783,8 +2049,13 @@ html.aside-resizing * {
     display: none;
   }
 
-  #btn-copy-url {
-    display: inline-flex;
+  .config-topbar-copy {
+    max-width: 360px;
+    margin-right: 0;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: none;
   }
 }
 
@@ -1836,7 +2107,10 @@ html.aside-resizing * {
   .config-nav-section,
   .config-nav-item,
   .config-nav-item .nav-text,
-  .collapsible-content {
+  .collapsible-content,
+  .group-title-chevron,
+  .widget-overlap-collapse.collapsible-content,
+  .widget-overlap-collapse .widget-overlap-notice {
     transition-duration: 0.01ms;
   }
 }
@@ -1849,8 +2123,8 @@ html.aside-resizing * {
   height: 38px;
   padding: 10px 20px 6px 22px;
   transition:
-    height var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    padding var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    height var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    padding var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .config-nav:not(.expanded):not(.pinned) .config-nav-section {
@@ -1873,7 +2147,7 @@ html.aside-resizing * {
   font-weight: 400;
   white-space: nowrap;
   opacity: 0;
-  transition: opacity 0.1s ease;
+  transition: opacity var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .config-nav.expanded .nav-section-text,
@@ -1907,45 +2181,35 @@ html.nav-init-pinned .config-nav .nav-section-text {
   gap: 8px;
 }
 
-.widget-todo-items {
+.widget-todo-items,
+.widget-status-cards {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.widget-todo-empty {
-  padding: 18px 16px;
-  border: 1px dashed var(--w10-color-border-subtle, #4b4b4b);
-  color: var(--w10-color-text-secondary, #b0b0b0);
-  font-size: 13px;
-  line-height: 1.6;
-  text-align: center;
+.widget-list-empty {
+  display: block;
+  margin: 0;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
 }
 
-.widget-todo-row {
+.widget-list-row {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid var(--w10-color-border-subtle, #4b4b4b);
-  background-color: rgba(255, 255, 255, 0.025);
-  transition:
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+  transition: opacity var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
-.widget-todo-row:hover {
-  background-color: rgba(255, 255, 255, 0.045);
-}
-
-.widget-todo-row.is-dragging {
+.widget-list-row.is-dragging {
   opacity: 0.45;
 }
 
-.widget-todo-row.is-drag-over {
-  border-color: var(--w10-color-accent, #006eca);
+.widget-list-row.is-drag-over {
   box-shadow: inset 0 2px 0 var(--w10-color-accent, #006eca);
 }
 
@@ -1953,7 +2217,7 @@ html.nav-init-pinned .config-nav .nav-section-text {
   flex-shrink: 0;
   width: 20px;
   color: var(--w10-color-text-secondary, #9d9d9d);
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 15px;
   line-height: 1;
   text-align: center;
@@ -1984,7 +2248,7 @@ html.nav-init-pinned .config-nav .nav-section-text {
   min-width: 32px;
   height: 32px;
   padding: 0;
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 14px;
 }
 
@@ -1992,15 +2256,195 @@ html.nav-init-pinned .config-nav .nav-section-text {
   opacity: 0.35;
 }
 
+.widget-status-icon-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0;
+  transition: opacity var(--w10-motion-duration-fast) var(--w10-ease, ease);
+}
+
+.widget-status-glyph {
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
+  font-size: 22px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.widget-status-row.is-card-hidden .widget-status-icon-btn {
+  opacity: 0.5;
+}
+
+.widget-status-visible {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--w10-color-text-secondary);
+  font-size: 13px;
+}
+
+.widget-status-visible .toggle-switch {
+  flex-shrink: 0;
+}
+
+.widget-status-row.is-linked {
+  border-color: var(--w10-color-accent, #006eca);
+}
+
+.widget-status-row.is-linked .widget-todo-handle {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.widget-status-linked-badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  padding: 3px 8px;
+  background-color: var(--w10-color-accent, #006eca);
+  color: var(--w10-white);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.oopz-member-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.oopz-member-picker .is-selected {
+  background-color: var(--w10-color-accent, #006eca);
+  border-color: var(--w10-color-accent, #006eca);
+  color: var(--w10-white);
+}
+
+@media (max-width: 1360px) {
+  .widget-status-visible-label {
+    display: none;
+  }
+}
+
+.status-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.status-add-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.status-add-label {
+  display: block;
+  margin: 0;
+  color: var(--w10-color-text-primary, #ffffff);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.status-add-hint {
+  margin: 0;
+  color: var(--w10-color-text-tertiary, #a6a6a6);
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.status-add-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.status-preset-tile {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  padding: 0 12px;
+  border: var(--w10-stroke-width, 2px) solid
+    var(--w10-color-border, #3a3a3a);
+  border-radius: var(--w10-radius-none, 0);
+  background-color: var(--w10-color-bg-card, #1f1f1f);
+  color: var(--w10-color-text-primary, #ffffff);
+  font-family: var(--w10-font-family);
+  font-size: var(--w10-font-size-body, 14px);
+  line-height: 1;
+  cursor: default;
+  transition:
+    border-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease, ease);
+}
+
+.status-preset-tile:hover {
+  border-color: var(--w10-color-control-border-hover, #666666);
+}
+
+.status-preset-tile:active {
+  border-color: var(--w10-color-accent, #006eca);
+}
+
+.status-preset-tile:focus {
+  outline: none;
+}
+
+.status-preset-tile:focus-visible {
+  outline: var(--w10-stroke-width, 2px) solid var(--w10-color-focus, #ffffff);
+  outline-offset: 1px;
+}
+
+.status-preset-tile.is-selected {
+  border-color: var(--w10-color-accent, #006eca);
+}
+
+.status-preset-tile.is-selected .status-preset-glyph {
+  color: var(--w10-color-accent, #006eca);
+}
+
+.status-preset-glyph {
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
+  font-size: 18px;
+  line-height: 1;
+  pointer-events: none;
+}
+
 /* 下拉菜单统一由 W10Select 增强，使用 components.css 中的 .w10-select 样式 */
 
 /* ========== Now Playing 运行状态与依赖引导 ========== */
 .np-runtime {
+  box-sizing: border-box;
   margin-top: 12px;
   overflow: hidden;
   border: var(--w10-stroke-width, 2px) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
   background-color: var(--w10-color-bg-card, #1f1f1f);
+}
+
+.np-runtime.is-height-animating {
+  transition: height var(--w10-motion-duration-normal)
+    var(--w10-ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .np-runtime.is-height-animating {
+    transition: none;
+  }
 }
 
 .np-runtime[hidden],
@@ -2029,7 +2473,7 @@ html.nav-init-pinned .config-nav .nav-section-text {
   width: 20px;
   height: 20px;
   color: var(--w10-color-accent, #006eca);
-  font-family: "Segoe MDL2 Assets", "Segoe UI", sans-serif;
+  font-family: var(--config-icon-font, "Segoe MDL2 Assets", "Segoe UI", sans-serif);
   font-size: 16px;
   line-height: 1;
 }
@@ -2067,7 +2511,7 @@ html.nav-init-pinned .config-nav .nav-section-text {
   margin-top: 2px;
   font-size: 13px;
   line-height: 18px;
-  color: var(--w10-color-text-secondary, #b0b0b0);
+  color: var(--w10-color-text-secondary);
   overflow-wrap: anywhere;
 }
 
@@ -2084,14 +2528,14 @@ html.nav-init-pinned .config-nav .nav-section-text {
 .np-runtime-guide {
   margin: 0 14px 14px calc(14px + 20px + var(--w10-space-3, 12px));
   padding-top: 12px;
-  border-top: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+  border-top: var(--w10-stroke-width-thin) solid var(--w10-color-border-subtle, #4b4b4b);
 }
 
 .np-runtime-desc {
   margin: 0 0 8px;
   font-size: 13px;
   line-height: 20px;
-  color: var(--w10-color-text-secondary, #b0b0b0);
+  color: var(--w10-color-text-secondary);
   overflow-wrap: anywhere;
 }
 
@@ -2107,9 +2551,9 @@ html.nav-init-pinned .config-nav .nav-section-text {
   min-width: 0;
   padding: 7px 10px;
   overflow-x: auto;
-  border: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+  border: var(--w10-stroke-width-thin) solid var(--w10-color-border-subtle, #4b4b4b);
   border-radius: 0;
-  background-color: rgba(0, 0, 0, 0.28);
+  background-color: rgba(var(--w10-black-rgb), 0.28);
   color: var(--w10-color-text-primary, #ffffff);
   font-family: Consolas, "SFMono-Regular", Menlo, monospace;
   font-size: 13px;
@@ -2128,4 +2572,77 @@ html.nav-init-pinned .config-nav .nav-section-text {
   flex-wrap: wrap;
   gap: 6px 16px;
   margin-bottom: 2px;
+}
+
+/* ========== 精简界面效果（仅配置页） ========== */
+html.performance-mode {
+  --w10-acrylic-blur: 0px;
+  --w10-acrylic-saturation: 100%;
+  --w10-motion-duration-faster: 0ms;
+  --w10-motion-duration-fast: 0ms;
+  --w10-motion-duration-normal: 0ms;
+  --w10-motion-duration-slow: 0ms;
+}
+
+html.performance-mode *,
+html.performance-mode *::before,
+html.performance-mode *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+html.performance-mode .config-nav {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-image: none;
+  background-color: var(--w10-surface-nav);
+  box-shadow: none;
+}
+
+html.performance-mode .config-nav.expanded:not(.pinned),
+html.performance-mode .aside-card,
+html.performance-mode .config-aside,
+html.performance-mode .preview-modal-dialog {
+  box-shadow: none;
+}
+
+/* 去掉模糊时同步切换到不透明回退色，避免浮层、通知和卡片变成半透明 */
+html.performance-mode .w10-flyout__surface--acrylic,
+html.performance-mode .w10-popover__surface--acrylic {
+  background-color: var(
+    --w10-acrylic-transient-fallback,
+    var(--w10-color-acrylic-fallback-transient, #2b2b2b)
+  );
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.performance-mode .w10-card--acrylic {
+  background-color: var(
+    --w10-acrylic-in-app-fallback,
+    var(--w10-color-acrylic-fallback, #1f1f1f)
+  );
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.performance-mode .app-toast {
+  background-color: var(
+    --w10-config-acrylic-toast-fallback,
+    var(--w10-gray-800)
+  );
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.performance-mode .preview-modal-backdrop {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }

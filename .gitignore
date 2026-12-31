@@ -61,5 +61,6 @@ docs/*
 !docs/README.md
 !docs/CHANGELOG.md
 !docs/RELEASE.md
+!docs/THIRD_PARTY_NOTICES.md
 configs/*
 !configs/config.default.json

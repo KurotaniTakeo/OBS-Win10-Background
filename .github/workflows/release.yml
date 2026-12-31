@@ -53,10 +53,20 @@ jobs:
 
           New-Item -ItemType Directory -Force -Path "$stage/configs", "$stage/docs" | Out-Null
           Copy-Item configs/config.default.json -Destination "$stage/configs"
-          Copy-Item docs/README.md, docs/CHANGELOG.md -Destination "$stage/docs"
+          Copy-Item docs/README.md, docs/CHANGELOG.md, docs/THIRD_PARTY_NOTICES.md -Destination "$stage/docs"
 
           Copy-Item node_modules -Destination $stage -Recurse
-          Copy-Item (Get-Command node).Source -Destination "$stage/node.exe"
+          $nodeExe = (Get-Command node).Source
+          Copy-Item $nodeExe -Destination "$stage/node.exe"
+
+          New-Item -ItemType Directory -Force -Path "$stage/licenses" | Out-Null
+          $nodeLicense = Join-Path (Split-Path $nodeExe -Parent) "LICENSE"
+          if (-not (Test-Path $nodeLicense)) {
+            $nodeVersion = (& node --version).TrimStart('v')
+            $nodeLicense = Join-Path $env:RUNNER_TEMP "node-LICENSE.txt"
+            Invoke-WebRequest -Uri "https://raw.githubusercontent.com/nodejs/node/v$nodeVersion/LICENSE" -OutFile $nodeLicense
+          }
+          Copy-Item $nodeLicense -Destination "$stage/licenses/Node.js-LICENSE.txt"
 
           $zipPath = "dist/$name.zip"
           Compress-Archive -Path $stage -DestinationPath $zipPath -Force

@@ -15,19 +15,33 @@
   var widgetConfig = utils.createDefaultWidgets();
   var todoSignature = "";
   var nowPlayingSignature = "";
+  var statusCardsSignature = "";
+  var oopzSignature = "";
   var initialized = false;
   var isPreview = false;
+  var SC_OOPZ_MUTE_CARD_ID = "__oopz_mute_link__";
+  var OP_EXIT_DELAY_MS = 260;
+  var OP_ENTER_CLEANUP_MS = 320;
+  var OOPZ_STACK_GAP = 8;
 
   var els = {};
-  var TODO_REORDER_DELAY_MS = 560;
-  var TODO_HIDE_EXIT_DELAY_MS = 560;
-  var TODO_HIDE_EXIT_DURATION_MS = 380;
+  // 保持退场清理、形态切换和 CSS 过渡同步。
+  var slowMs = parseFloat(getComputedStyle(document.documentElement)
+    .getPropertyValue("--w10-motion-duration-slow")) || 350;
+  var TODO_REORDER_DELAY_MS = slowMs + 110;
+  var TODO_HIDE_EXIT_DELAY_MS = TODO_REORDER_DELAY_MS;
+  var TODO_HIDE_EXIT_DURATION_MS = slowMs;
   var TODO_CONFETTI_DELAY_MS = 320;
   var TODO_CONFETTI_DURATION_MS = 3200;
-  var NP_MORPH_DURATION_MS = 460;
-  var NP_FLYOUT_ANIMATION_MS = 420;
+  var NP_MORPH_DURATION_MS = slowMs;
+  var NP_FLYOUT_ANIMATION_MS = slowMs;
   var NP_FLYOUT_SETTLE_MS = 80;
-  var NP_TITLE_RETURN_MS = 520;
+  var NP_POPUP_REVEAL_MS = NP_FLYOUT_ANIMATION_MS + NP_FLYOUT_SETTLE_MS;
+  var NP_TITLE_RETURN_MS = slowMs;
+  var SC_ANIMATION_MS = slowMs;
+  var SC_SETTLE_MS = 80;
+  var SC_EXIT_DELAY_MS = SC_ANIMATION_MS + SC_SETTLE_MS;
+  var NP_SCROLL_START_HOLD_MS = 800;
   var NP_SCROLL_PRESETS = {
     calm: {
       speed: 36,
@@ -63,6 +77,29 @@
       minDuration: 1800,
     },
   };
+  var sc = {
+    initialized: false,
+    order: [],
+    nodes: {},
+  };
+
+  var op = {
+    config: utils.createDefaultOopzWidget(),
+    state: null,
+    panel: {
+      nodes: {},
+      order: [],
+      initialized: false,
+    },
+    toasts: [],
+    toastSeq: 0,
+    lastSpokeAt: {},
+    selfMuted: false,
+    selfAmbiguous: false,
+    idleTimer: null,
+    layoutFrame: null,
+  };
+
   var todo = {
     pageIndex: 0,
     pageCount: 1,
@@ -86,11 +123,13 @@
     pauseTimer: null,
     pauseStartedAt: 0,
     flyoutRetreatTimer: null,
+    popupUnfoldTimer: null,
     marqueeVersion: 0,
     marqueeMode: null,
     demoExpireTimer: null,
     lastState: null,
     liveState: null,
+    pendingState: null,
     activeTrackId: null,
     activeArtworkUrl: null,
     initialized: false,
@@ -169,6 +208,15 @@
       "    </section>" +
       "  </div>" +
       "</div>" +
+      '<div class="scene-widget op-widget" id="widget-oopz" hidden>' +
+      '  <div class="op-panel" id="op-panel"></div>' +
+      "</div>" +
+      '<div class="scene-widget op-toast-widget" id="widget-oopz-toasts" hidden>' +
+      '  <div class="op-toast-list" id="op-toast-list"></div>' +
+      "</div>" +
+      '<div class="scene-widget sc-widget" id="widget-status-cards" hidden>' +
+      '  <div class="sc-row" id="sc-row"></div>' +
+      "</div>" +
       '<canvas class="tw-confetti" id="tw-confetti" aria-hidden="true"></canvas>';
 
     els.todo = document.getElementById("widget-todo");
@@ -193,6 +241,14 @@
     els.npControls = document.getElementById("np-controls");
     els.npControlPrev = document.getElementById("np-control-prev");
     els.npControlNext = document.getElementById("np-control-next");
+
+    els.oopz = document.getElementById("widget-oopz");
+    els.opPanel = document.getElementById("op-panel");
+    els.oopzToasts = document.getElementById("widget-oopz-toasts");
+    els.opToastList = document.getElementById("op-toast-list");
+
+    els.statusCards = document.getElementById("widget-status-cards");
+    els.scRow = document.getElementById("sc-row");
   }
 
   function applyWidgetPlacement(element, config) {
@@ -699,6 +755,9 @@
         var box = document.createElement("span");
         box.className = "w10-checkbox__box";
         box.setAttribute("aria-hidden", "true");
+        box.innerHTML =
+          '<svg class="w10-checkbox__icon w10-checkbox__icon--check" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8.5l4.5 4.5L14 4"/></svg>' +
+          '<svg class="w10-checkbox__icon w10-checkbox__icon--minus" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11"/></svg>';
         checkbox.appendChild(box);
 
         var text = document.createElement("span");
@@ -794,6 +853,10 @@
       clearTimeout(np.flyoutRetreatTimer);
       np.flyoutRetreatTimer = null;
     }
+    if (np.popupUnfoldTimer) {
+      clearTimeout(np.popupUnfoldTimer);
+      np.popupUnfoldTimer = null;
+    }
   }
 
   function clearPauseHideTimer() {
@@ -823,7 +886,12 @@
     np.flyoutPhase = "hidden";
     np.pauseHidden = false;
     if (els.npShell) {
-      els.npShell.classList.remove("is-flyout-open", "is-pause-hidden");
+      els.npShell.classList.remove(
+        "is-flyout-open",
+        "is-pause-hidden",
+        "is-popup-preparing",
+        "is-popup-unfolding",
+      );
     }
   }
 
@@ -927,36 +995,31 @@
     var version = np.marqueeVersion;
     var wantsExpanded = mode === "once";
 
-    if (np.expanded !== wantsExpanded) {
-      if (typeof onMeasured === "function") onMeasured(0);
-      return;
-    }
-    if (mode === "once" && np.config.mode === "strip") {
-      if (typeof onMeasured === "function") onMeasured(0);
-      return;
-    }
-    if (mode === "loop" && np.config.mode === "always") return;
-
-    // 等待形态切换过渡、布局与字体稳定后再测量
-    np.marqueeTimer = setTimeout(function () {
-      np.marqueeTimer = null;
-      if (version !== np.marqueeVersion) return;
-      if (els.np.hidden) return;
+    function canStart() {
+      if (version !== np.marqueeVersion) return false;
+      if (els.np.hidden) return false;
       if (np.expanded !== wantsExpanded) {
         if (typeof onMeasured === "function") onMeasured(0);
-        return;
+        return false;
       }
       if (mode === "once" && np.config.mode === "strip") {
         if (typeof onMeasured === "function") onMeasured(0);
-        return;
+        return false;
       }
-      if (mode === "loop" && np.config.mode === "always") return;
+      if (mode === "loop" && np.config.mode === "always") return false;
+      return true;
+    }
 
+    function measureOverflow() {
       var viewportWidth = els.npTitleTrack.parentElement
         ? els.npTitleTrack.parentElement.clientWidth
         : 0;
-      var contentWidth = els.npTitle.scrollWidth;
-      var overflow = contentWidth - viewportWidth;
+      return els.npTitle.scrollWidth - viewportWidth;
+    }
+
+    function startScroll() {
+      if (!canStart()) return;
+      var overflow = measureOverflow();
       if (overflow <= 4) {
         if (typeof onMeasured === "function") onMeasured(0);
         return;
@@ -1005,6 +1068,27 @@
           onMeasured(np.lastMarqueeDuration);
         }
       }
+    }
+
+    if (!canStart()) return;
+
+    // 等待形态切换过渡、布局与字体稳定后再测量
+    np.marqueeTimer = setTimeout(function () {
+      np.marqueeTimer = null;
+      if (!canStart()) return;
+      if (measureOverflow() <= 4) {
+        if (typeof onMeasured === "function") onMeasured(0);
+        return;
+      }
+      if (NP_SCROLL_START_HOLD_MS <= 0) {
+        startScroll();
+        return;
+      }
+      // 长歌名开始滚动前额外停留，短标题不受影响
+      np.marqueeTimer = setTimeout(function () {
+        np.marqueeTimer = null;
+        startScroll();
+      }, NP_SCROLL_START_HOLD_MS);
     }, waitMs);
   }
 
@@ -1039,20 +1123,14 @@
     }, NP_MORPH_DURATION_MS + 80);
   }
 
-  function returnTitleToStart() {
+  function startTitleReturn() {
     var track = els.npTitleTrack;
-    if (!track || prefersReducedMotion()) {
-      startMiniMarquee(60);
-      return;
-    }
+    if (!track || prefersReducedMotion()) return false;
     var isScrolling = track.classList.contains("is-scrolling");
     var distance = parseFloat(
       track.style.getPropertyValue("--np-marquee-distance"),
     );
-    if (!isScrolling || !isFinite(distance) || distance <= 0) {
-      startMiniMarquee(60);
-      return;
-    }
+    if (!isScrolling || !isFinite(distance) || distance <= 0) return false;
 
     var version = np.marqueeVersion;
     track.classList.remove("is-scrolling");
@@ -1076,7 +1154,13 @@
       }
       stopMarquee();
       startMiniMarquee(60);
-    }, NP_TITLE_RETURN_MS + 50);
+    }, Math.max(NP_TITLE_RETURN_MS + 50, NP_MORPH_DURATION_MS + 80));
+    return true;
+  }
+
+  function returnTitleToStart() {
+    if (startTitleReturn()) return;
+    startMiniMarquee(60);
   }
 
   function updatePlaybackState(state) {
@@ -1224,14 +1308,34 @@
       }
       if (np.config.mode !== "popup") return;
       applyExpanded(false, { preserveMarquee: true });
-      scheduleMiniMarqueeAfterCollapse();
+      if (!startTitleReturn()) {
+        scheduleMiniMarqueeAfterCollapse();
+      }
     }, requiredMs);
   }
 
-  function showPopupForTrack(alreadyExpanded) {
+  function showPopupForTrack(alreadyExpanded, fromPauseHidden) {
     if (np.collapseTimer) {
       clearTimeout(np.collapseTimer);
       np.collapseTimer = null;
+    }
+    if (fromPauseHidden) {
+      els.npShell.classList.add("is-popup-preparing");
+      applyExpanded(true);
+      void els.npShell.offsetWidth;
+      els.npShell.classList.remove("is-popup-preparing");
+      els.npShell.classList.add("is-popup-unfolding");
+      if (np.popupUnfoldTimer) clearTimeout(np.popupUnfoldTimer);
+      np.popupUnfoldTimer = setTimeout(function () {
+        np.popupUnfoldTimer = null;
+        els.npShell.classList.remove("is-popup-unfolding");
+      }, NP_POPUP_REVEAL_MS);
+      setPauseHidden(false);
+      startMarquee(function (marqueeDuration) {
+        if (!np.expanded || np.config.mode !== "popup") return;
+        scheduleCollapse(marqueeDuration || 0);
+      }, NP_POPUP_REVEAL_MS);
+      return;
     }
     applyExpanded(true);
     var delay = alreadyExpanded ? 60 : NP_MORPH_DURATION_MS + 80;
@@ -1257,6 +1361,8 @@
         "is-mode-strip",
         "is-flyout-open",
         "is-pause-hidden",
+        "is-popup-preparing",
+        "is-popup-unfolding",
       );
       np.pauseHidden = false;
       applyExpanded(false);
@@ -1289,6 +1395,12 @@
 
     np.flyoutPhase = "hidden";
     els.npShell.classList.remove("is-flyout-open");
+    if (mode === "popup") {
+      els.np.dataset.flyoutDirection =
+        np.config.flyoutDirection === "horizontal"
+          ? "horizontal"
+          : "vertical";
+    }
     els.np.hidden = false;
     els.npShell.classList.toggle("is-pause-hidden", np.pauseHidden);
     if (mode === "always") {
@@ -1362,6 +1474,13 @@
     var isNewTrack = nextState.trackId !== previousTrackId;
     var wasInitialized = np.initialized;
     var playing = nextState.playbackStatus === "Playing";
+    var wasWidgetHidden = !!els.np.hidden || np.pauseHidden;
+    var resumeFromPauseHidden = false;
+    var shouldPopupFromHidden =
+      np.config.mode === "popup" &&
+      playing &&
+      !wasPlaying &&
+      wasWidgetHidden;
     np.lastState = nextState;
     np.initialized = true;
 
@@ -1397,7 +1516,13 @@
       if (playing) {
         clearPauseHideTimer();
         np.pauseStartedAt = 0;
-        if (np.pauseHidden) setPauseHidden(false);
+        if (np.pauseHidden) {
+          if (np.config.mode === "popup") {
+            resumeFromPauseHidden = true;
+          } else {
+            setPauseHidden(false);
+          }
+        }
       } else if (!np.pauseHidden) {
         schedulePauseHide(isNewTrack || wasPlaying || !np.pauseTimer);
       } else {
@@ -1405,9 +1530,12 @@
         np.pauseStartedAt = 0;
       }
     }
-    if (!isNewTrack) return;
+    if (!isNewTrack && !shouldPopupFromHidden) {
+      if (resumeFromPauseHidden) setPauseHidden(false);
+      return;
+    }
 
-    if (np.pauseHidden) {
+    if (np.pauseHidden && !resumeFromPauseHidden) {
       applyExpanded(np.config.mode === "always");
       return;
     }
@@ -1426,16 +1554,21 @@
 
     // popup 模式：首次进入页面只显示收起条，之后换歌才弹出
     if (opts.initial === true || !wasInitialized) {
+      if (resumeFromPauseHidden) setPauseHidden(false);
       applyExpanded(false);
       if (opts.allowMarquee !== false) startMiniMarquee(60);
       return;
     }
 
-    showPopupForTrack(np.expanded);
+    showPopupForTrack(np.expanded, resumeFromPauseHidden);
   }
 
   function handleLiveNowPlaying(state) {
     np.liveState = state;
+    if (!els.np) {
+      np.pendingState = state;
+      return;
+    }
     if (np.demoActive) return;
     applyNowPlayingState(state, { initial: !np.initialized });
   }
@@ -1627,6 +1760,910 @@
     }, stayMs);
   }
 
+  /* ---------------- 直播状态卡片 ---------------- */
+
+  function statusCardGlyph(icon) {
+    return String.fromCodePoint(
+      parseInt(utils.getStatusCardIconCode(icon), 16),
+    );
+  }
+
+  function updateStatusCardNode(node, card) {
+    node.icon.textContent = statusCardGlyph(card.icon);
+    if (card.text) {
+      if (!node.label) {
+        node.label = document.createElement("span");
+        node.label.className = "sc-label";
+        node.cardEl.appendChild(node.label);
+      }
+      node.label.textContent = card.text;
+    } else if (node.label) {
+      if (node.label.parentNode) {
+        node.label.parentNode.removeChild(node.label);
+      }
+      node.label = null;
+    }
+  }
+
+  function createStatusCardNode(card) {
+    var slot = document.createElement("div");
+    slot.className = "sc-slot";
+    var shell = document.createElement("div");
+    shell.className = "sc-shell";
+    var cardEl = document.createElement("div");
+    cardEl.className = "sc-card";
+
+    var icon = document.createElement("span");
+    icon.className = "sc-icon";
+    icon.setAttribute("aria-hidden", "true");
+    cardEl.appendChild(icon);
+    shell.appendChild(cardEl);
+    slot.appendChild(shell);
+
+    var node = {
+      id: card.id,
+      slot: slot,
+      shell: shell,
+      cardEl: cardEl,
+      icon: icon,
+      label: null,
+      timer: null,
+      closing: false,
+    };
+    updateStatusCardNode(node, card);
+    return node;
+  }
+
+  function clearStatusNodeTimer(node) {
+    if (node && node.timer) {
+      clearTimeout(node.timer);
+      node.timer = null;
+    }
+  }
+
+  function removeStatusCardNode(node) {
+    clearStatusNodeTimer(node);
+    if (node.slot.parentNode) {
+      node.slot.parentNode.removeChild(node.slot);
+    }
+    if (sc.nodes[node.id] === node) {
+      delete sc.nodes[node.id];
+    }
+    sc.order = sc.order.filter(function (id) {
+      return id !== node.id;
+    });
+    if (els.statusCards && sc.order.length === 0) {
+      els.statusCards.hidden = true;
+    }
+  }
+
+  function closeStatusCardNode(node, immediate) {
+    if (node.closing) return;
+    node.closing = true;
+    clearStatusNodeTimer(node);
+    node.slot.classList.remove("is-open");
+    if (immediate || prefersReducedMotion()) {
+      removeStatusCardNode(node);
+      return;
+    }
+    node.timer = setTimeout(function () {
+      node.timer = null;
+      if (node.closing && sc.nodes[node.id] === node) {
+        removeStatusCardNode(node);
+      }
+    }, SC_EXIT_DELAY_MS);
+  }
+
+  function clearStatusCardTimers() {
+    Object.keys(sc.nodes).forEach(function (id) {
+      clearStatusNodeTimer(sc.nodes[id]);
+    });
+  }
+
+  function renderStatusCards(config) {
+    if (!els.statusCards || !els.scRow) return;
+    applyWidgetPlacement(els.statusCards, config);
+
+    var initial = !sc.initialized;
+    var immediate = prefersReducedMotion();
+    var previousOrder = sc.order.slice();
+    var desiredCards = config.cards.filter(function (card) {
+      return card.enabled;
+    });
+    if (config.oopzMuteLink === true && op.selfMuted === true) {
+      desiredCards.unshift({
+        id: SC_OOPZ_MUTE_CARD_ID,
+        icon: config.oopzMuteLinkIcon,
+        text: config.oopzMuteLinkText,
+        enabled: true,
+      });
+    }
+    var desiredIds = {};
+    desiredCards.forEach(function (card) {
+      desiredIds[card.id] = true;
+    });
+
+    previousOrder.forEach(function (id) {
+      var node = sc.nodes[id];
+      if (node && !desiredIds[id]) {
+        closeStatusCardNode(node, immediate);
+      }
+    });
+
+    var newNodes = [];
+    var reopenNodes = [];
+    desiredCards.forEach(function (card) {
+      var node = sc.nodes[card.id];
+      if (!node) {
+        node = createStatusCardNode(card);
+        sc.nodes[card.id] = node;
+        newNodes.push(node);
+        if (initial) {
+          node.slot.classList.add("is-open");
+        }
+        return;
+      }
+      updateStatusCardNode(node, card);
+      if (node.closing) {
+        clearStatusNodeTimer(node);
+        node.closing = false;
+        reopenNodes.push(node);
+      }
+    });
+
+    var nextOrder = desiredCards.map(function (card) {
+      return card.id;
+    });
+    previousOrder.forEach(function (id, index) {
+      var node = sc.nodes[id];
+      if (node && node.closing) {
+        nextOrder.splice(Math.min(index, nextOrder.length), 0, id);
+      }
+    });
+
+    var cursor = els.scRow.firstChild;
+    nextOrder.forEach(function (id) {
+      var node = sc.nodes[id];
+      if (!node) return;
+      if (node.slot === cursor) {
+        cursor = cursor.nextSibling;
+      } else {
+        els.scRow.insertBefore(node.slot, cursor);
+      }
+    });
+    sc.order = nextOrder;
+    els.statusCards.hidden = nextOrder.length === 0;
+
+    if (!initial) {
+      if (newNodes.length > 0) {
+        void els.scRow.offsetWidth;
+        newNodes.forEach(function (node) {
+          if (sc.nodes[node.id] === node && !node.closing) {
+            node.slot.classList.add("is-open");
+          }
+        });
+      }
+      reopenNodes.forEach(function (node) {
+        if (sc.nodes[node.id] === node && !node.closing) {
+          node.slot.classList.add("is-open");
+        }
+      });
+    }
+    sc.initialized = true;
+  }
+
+  /* ---------------- Oopz 语音 ---------------- */
+
+  function updateOopzSelfMuted() {
+    var previousMuted = op.selfMuted;
+    var previousAmbiguous = op.selfAmbiguous;
+    var target = String(op.config.selfName || "").trim();
+    var muted = false;
+    var ambiguous = false;
+    if (target && op.state && op.state.supported !== false && op.state.voice) {
+      var matches = op.state.members.filter(function (member) {
+        return member.name === target;
+      });
+      if (matches.length === 1) {
+        muted = matches[0].muted === true;
+      } else if (matches.length > 1) {
+        ambiguous = true;
+      }
+    }
+    op.selfMuted = muted;
+    op.selfAmbiguous = ambiguous;
+    return previousMuted !== muted || previousAmbiguous !== ambiguous;
+  }
+
+  function normalizeOopzIncomingState(raw) {
+    var source = raw && typeof raw === "object" ? raw : {};
+    var supported = source.supported !== false;
+    var connected = supported && source.connected === true;
+    var voice = connected && source.voice === true;
+    var rawMembers =
+      voice && Array.isArray(source.members) ? source.members : [];
+    var members = [];
+    rawMembers.forEach(function (item, index) {
+      if (!item || typeof item !== "object") return;
+      var name =
+        typeof item.name === "string"
+          ? item.name.trim().slice(0, 80)
+          : "";
+      if (!name) return;
+      var key =
+        typeof item.key === "string" && item.key
+          ? item.key
+          : name + "#" + index;
+      var avatarUrl =
+        typeof item.avatarUrl === "string" &&
+        /^\/api\/widgets\/oopz\/avatar\/[a-f0-9]{40}$/i.test(item.avatarUrl)
+          ? item.avatarUrl
+          : "";
+      members.push({
+        key: key,
+        name: name,
+        avatarUrl: avatarUrl,
+        talking: item.talking === true,
+        muted: item.muted === true,
+      });
+    });
+    return {
+      supported: supported,
+      connected: connected,
+      voice: voice,
+      members: members,
+      updatedAt: Number(source.updatedAt) || Date.now(),
+    };
+  }
+
+  function handleOopzState(raw) {
+    ensureDom();
+    var nextState = normalizeOopzIncomingState(raw);
+    var now = Date.now();
+    var previousSpoke = op.lastSpokeAt;
+    var nextSpoke = {};
+    nextState.members.forEach(function (member) {
+      var last = previousSpoke[member.key];
+      nextSpoke[member.key] = member.talking
+        ? now
+        : typeof last === "number"
+          ? last
+          : now;
+    });
+    op.lastSpokeAt = nextSpoke;
+    op.state = nextState;
+    var selfChanged = updateOopzSelfMuted();
+    renderOopz();
+    if (selfChanged) renderStatusCards(widgetConfig.statusCards);
+  }
+
+  function createOopzCardNode(action) {
+    var el = document.createElement("div");
+    el.className = action ? "op-member op-toast" : "op-member";
+
+    var avatarEl = document.createElement("span");
+    avatarEl.className = "op-avatar";
+    avatarEl.setAttribute("aria-hidden", "true");
+    var img = document.createElement("img");
+    img.className = "op-avatar-img";
+    img.alt = "";
+    img.decoding = "async";
+    img.hidden = true;
+    var fallback = document.createElement("span");
+    fallback.className = "op-avatar-fallback";
+    fallback.setAttribute("aria-hidden", "true");
+    fallback.textContent = String.fromCodePoint(0xe720);
+    avatarEl.appendChild(img);
+    avatarEl.appendChild(fallback);
+
+    var nameEl = document.createElement("span");
+    nameEl.className = "op-name";
+    el.appendChild(avatarEl);
+    el.appendChild(nameEl);
+
+    var actionEl = null;
+    if (action) {
+      actionEl = document.createElement("span");
+      actionEl.className = "op-toast-action";
+      el.appendChild(actionEl);
+    }
+
+    var node = {
+      el: el,
+      avatarEl: avatarEl,
+      img: img,
+      fallback: fallback,
+      nameEl: nameEl,
+      actionEl: actionEl,
+      action: action || null,
+      member: null,
+      imageSrc: "",
+      avatarLoaded: false,
+      closing: false,
+      timer: null,
+      enterTimer: null,
+      enterCleanup: null,
+      expired: false,
+    };
+
+    img.addEventListener("load", function () {
+      if (!node.imageSrc || img.getAttribute("src") !== node.imageSrc) return;
+      node.avatarLoaded = true;
+      updateOopzCardDisplay(node, node.member, op.config, node.action);
+    });
+    img.addEventListener("error", function () {
+      node.avatarLoaded = false;
+      updateOopzCardDisplay(node, node.member, op.config, node.action);
+    });
+
+    return node;
+  }
+
+  function updateOopzCardDisplay(node, member, config, action) {
+    if (!node || !member) return;
+    node.member = member;
+    var nameMode = config.nameMode;
+    var hasName = nameMode !== "hidden";
+    var showAvatar = config.showAvatar === true;
+    var showAvatarBox = showAvatar || !hasName;
+
+    node.el.classList.toggle("is-avatar-hidden", !showAvatarBox);
+    node.nameEl.classList.toggle("is-hidden", !hasName);
+    if (!hasName) {
+      node.nameEl.textContent = "";
+    } else if (nameMode === "mask") {
+      node.nameEl.textContent = utils.OOPZ_NAME_MASK || "***";
+    } else {
+      node.nameEl.textContent = member.name;
+    }
+
+    var imageUrl = showAvatar ? member.avatarUrl : "";
+    if (imageUrl) {
+      if (node.imageSrc !== imageUrl) {
+        node.imageSrc = imageUrl;
+        node.avatarLoaded = false;
+        node.img.src = imageUrl;
+      }
+    } else {
+      node.imageSrc = "";
+      node.avatarLoaded = false;
+      node.img.removeAttribute("src");
+    }
+    var showImage = !!imageUrl && node.avatarLoaded;
+    node.img.hidden = !showImage;
+    node.fallback.hidden = showImage;
+
+    if (node.actionEl) {
+      node.actionEl.textContent = action === "join" ? "加入语音" : "离开语音";
+      node.el.classList.toggle("is-leave", action === "leave");
+    }
+  }
+
+  function getOopzSceneScale() {
+    try {
+      var value = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--scene-scale",
+        ),
+      );
+      return isFinite(value) && value > 0 ? value : 1;
+    } catch (error) {
+      return 1;
+    }
+  }
+
+  function getOopzStackHeight() {
+    if (!els.layer) return 0;
+    var sceneScale = getOopzSceneScale();
+    var layerHeight = els.layer.clientHeight || 0;
+    var marginY = op.config.marginY * sceneScale;
+    var available = Math.max(0, layerHeight - marginY * 2);
+    var scale = op.config.scale || 1;
+    return available / scale;
+  }
+
+  function layoutOopzPanel() {
+    if (!els.oopz || !els.opPanel) return;
+    var entries = op.panel.order
+      .map(function (key) {
+        return op.panel.nodes[key];
+      })
+      .filter(function (node) {
+        return !!(node && node.el && node.el.parentNode);
+      });
+    if (entries.length === 0) {
+      els.oopz.hidden = true;
+      return;
+    }
+    var sceneScale = getOopzSceneScale();
+    var gap = OOPZ_STACK_GAP * sceneScale;
+    var heights = [];
+    var widths = [];
+    var total = 0;
+    entries.forEach(function (node, index) {
+      var height = node.el.offsetHeight || 0;
+      var width = node.el.offsetWidth || 0;
+      heights.push(height);
+      widths.push(width);
+      total += height + (index > 0 ? gap : 0);
+    });
+    var stackHeight = getOopzStackHeight();
+    var maxWidth = Math.max.apply(null, widths.concat([0]));
+    els.opPanel.style.width = maxWidth + "px";
+    els.opPanel.style.height = stackHeight + "px";
+    els.oopz.style.width = maxWidth + "px";
+    els.oopz.style.height = stackHeight + "px";
+    var bottomAligned = op.config.anchor.indexOf("bottom") === 0;
+    var top = bottomAligned ? Math.max(0, stackHeight - total) : 0;
+    entries.forEach(function (node, index) {
+      node.el.style.left = "0px";
+      node.el.style.top = top.toFixed(2) + "px";
+      top += heights[index] + gap;
+    });
+  }
+
+  function layoutOopzToasts() {
+    if (!els.oopzToasts || !els.opToastList) return;
+    var entries = op.toasts.filter(function (node) {
+      return !!(node && node.el && node.el.parentNode);
+    });
+    if (entries.length === 0) {
+      els.oopzToasts.hidden = true;
+      return;
+    }
+    var sceneScale = getOopzSceneScale();
+    var gap = OOPZ_STACK_GAP * sceneScale;
+    var heights = [];
+    var widths = [];
+    var total = 0;
+    entries.forEach(function (node, index) {
+      var height = node.el.offsetHeight || 0;
+      var width = node.el.offsetWidth || 0;
+      heights.push(height);
+      widths.push(width);
+      total += height + (index > 0 ? gap : 0);
+    });
+    var stackHeight = getOopzStackHeight();
+    var maxWidth = Math.max.apply(null, widths.concat([0]));
+    els.opToastList.style.width = maxWidth + "px";
+    els.opToastList.style.height = stackHeight + "px";
+    els.oopzToasts.style.width = maxWidth + "px";
+    els.oopzToasts.style.height = stackHeight + "px";
+
+    var anchor = op.config.toastAnchor || "top-center";
+    var top;
+    if (anchor.indexOf("bottom") === 0) {
+      top = Math.max(0, stackHeight - total);
+    } else if (anchor.indexOf("center-") === 0) {
+      top = Math.max(0, (stackHeight - total) / 2);
+    } else {
+      top = 0;
+    }
+    var rightAligned = anchor.indexOf("right") >= 0;
+    var centerAligned =
+      anchor === "top-center" || anchor === "bottom-center";
+    entries.forEach(function (node, index) {
+      var left = 0;
+      if (rightAligned) {
+        left = Math.max(0, maxWidth - widths[index]);
+      } else if (centerAligned) {
+        left = Math.max(0, (maxWidth - widths[index]) / 2);
+      }
+      node.el.style.left = left.toFixed(2) + "px";
+      node.el.style.top = top.toFixed(2) + "px";
+      top += heights[index] + gap;
+    });
+  }
+
+  function layoutOopzStacks() {
+    layoutOopzPanel();
+    layoutOopzToasts();
+  }
+
+  function scheduleOopzLayout() {
+    if (op.layoutFrame) return;
+    var raf =
+      typeof global.requestAnimationFrame === "function"
+        ? global.requestAnimationFrame.bind(global)
+        : function (callback) {
+            return setTimeout(callback, 16);
+          };
+    op.layoutFrame = raf(function () {
+      op.layoutFrame = null;
+      layoutOopzStacks();
+    });
+  }
+
+  function clearOopzMemberTimer(node) {
+    if (node && node.timer) {
+      clearTimeout(node.timer);
+      node.timer = null;
+    }
+  }
+
+  function stopOopzEnterAnimation(node) {
+    if (!node || !node.el) return;
+    if (node.enterTimer) {
+      clearTimeout(node.enterTimer);
+      node.enterTimer = null;
+    }
+    if (node.enterCleanup) {
+      node.el.removeEventListener("animationend", node.enterCleanup);
+      node.enterCleanup = null;
+    }
+    node.el.classList.remove("is-entering");
+  }
+
+  function startOopzEnterAnimation(node) {
+    if (!node || !node.el) return;
+    stopOopzEnterAnimation(node);
+    node.el.classList.remove("is-leaving");
+    node.el.classList.add("is-entering");
+    var cleanup = function (event) {
+      if (
+        event &&
+        event.animationName &&
+        event.animationName !== "widget-toast-in"
+      ) {
+        return;
+      }
+      node.el.classList.remove("is-entering");
+      if (node.enterCleanup === cleanup) {
+        node.el.removeEventListener("animationend", cleanup);
+        node.enterCleanup = null;
+      }
+      if (node.enterTimer) {
+        clearTimeout(node.enterTimer);
+        node.enterTimer = null;
+      }
+    };
+    node.enterCleanup = cleanup;
+    node.el.addEventListener("animationend", cleanup);
+    node.enterTimer = setTimeout(cleanup, OP_ENTER_CLEANUP_MS);
+  }
+
+  function removeOopzPanelNode(key) {
+    var node = op.panel.nodes[key];
+    if (!node) return;
+    stopOopzEnterAnimation(node);
+    clearOopzMemberTimer(node);
+    if (node.el.parentNode) node.el.parentNode.removeChild(node.el);
+    delete op.panel.nodes[key];
+    op.panel.order = op.panel.order.filter(function (id) {
+      return id !== key;
+    });
+    if (els.oopz && op.panel.order.length === 0) {
+      els.oopz.hidden = true;
+      els.oopz.style.width = "";
+      els.oopz.style.height = "";
+      if (els.opPanel) {
+        els.opPanel.style.width = "";
+        els.opPanel.style.height = "";
+      }
+    } else {
+      layoutOopzPanel();
+    }
+  }
+
+  function closeOopzPanelNode(key, immediate) {
+    var node = op.panel.nodes[key];
+    if (!node || node.closing) return;
+    node.closing = true;
+    stopOopzEnterAnimation(node);
+    clearOopzMemberTimer(node);
+    if (immediate || prefersReducedMotion()) {
+      removeOopzPanelNode(key);
+      return;
+    }
+    node.el.classList.add("is-leaving");
+    node.timer = setTimeout(function () {
+      node.timer = null;
+      if (node.closing && op.panel.nodes[key] === node) {
+        removeOopzPanelNode(key);
+      }
+    }, OP_EXIT_DELAY_MS);
+  }
+
+  function clearOopzPanel() {
+    Object.keys(op.panel.nodes).forEach(function (key) {
+      var node = op.panel.nodes[key];
+      stopOopzEnterAnimation(node);
+      clearOopzMemberTimer(node);
+    });
+    op.panel.nodes = {};
+    op.panel.order = [];
+    op.panel.initialized = false;
+    if (els.opPanel) {
+      clearElement(els.opPanel);
+      els.opPanel.style.width = "";
+      els.opPanel.style.height = "";
+    }
+    if (els.oopz) {
+      els.oopz.hidden = true;
+      els.oopz.style.width = "";
+      els.oopz.style.height = "";
+    }
+  }
+
+  function renderOopzPanel() {
+    if (!els.oopz || !els.opPanel) return;
+    var config = op.config;
+    applyWidgetPlacement(els.oopz, config);
+    if (
+      !config.enabled ||
+      !op.state ||
+      op.state.supported === false ||
+      !op.state.connected ||
+      !op.state.voice
+    ) {
+      clearOopzPanel();
+      return;
+    }
+
+    var now = Date.now();
+    var desired = [];
+    op.state.members.forEach(function (member) {
+      if (member.muted) return;
+      var active = member.talking === true;
+      if (config.inactiveMode === "hide") {
+        if (active) desired.push({ member: member, active: true });
+        return;
+      }
+      if (!active && config.idleHide) {
+        var last =
+          typeof op.lastSpokeAt[member.key] === "number"
+            ? op.lastSpokeAt[member.key]
+            : now;
+        if (now - last >= config.idleTimeout * 1000) return;
+      }
+      desired.push({ member: member, active: active });
+    });
+
+    var desiredKeys = {};
+    desired.forEach(function (item) {
+      desiredKeys[item.member.key] = true;
+    });
+    Object.keys(op.panel.nodes).forEach(function (key) {
+      if (!desiredKeys[key]) closeOopzPanelNode(key, false);
+    });
+
+    var initial = !op.panel.initialized;
+    var newNodes = [];
+    var reopenNodes = [];
+    desired.forEach(function (item) {
+      var key = item.member.key;
+      var node = op.panel.nodes[key];
+      if (!node) {
+        node = createOopzCardNode(null);
+        node.el.style.transition = "none";
+        op.panel.nodes[key] = node;
+        newNodes.push(node);
+      } else if (node.closing) {
+        clearOopzMemberTimer(node);
+        node.closing = false;
+        node.el.classList.remove("is-leaving");
+        reopenNodes.push(node);
+      }
+      updateOopzCardDisplay(node, item.member, config, null);
+      node.el.classList.toggle("is-speaking", item.active);
+      node.el.classList.toggle("is-inactive", !item.active);
+    });
+
+    var desiredOrder = desired.map(function (item) {
+      return item.member.key;
+    });
+    var previousOrder = op.panel.order.slice();
+    var nextOrder = desiredOrder.slice();
+    previousOrder.forEach(function (key, index) {
+      var node = op.panel.nodes[key];
+      if (node && node.closing && !desiredKeys[key]) {
+        nextOrder.splice(Math.min(index, nextOrder.length), 0, key);
+      }
+    });
+
+    var cursor = els.opPanel.firstChild;
+    nextOrder.forEach(function (key) {
+      var node = op.panel.nodes[key];
+      if (!node) return;
+      if (node.el === cursor) {
+        cursor = cursor.nextSibling;
+      } else {
+        els.opPanel.insertBefore(node.el, cursor);
+      }
+    });
+    op.panel.order = nextOrder;
+    els.oopz.hidden = nextOrder.length === 0;
+    op.panel.initialized = true;
+    layoutOopzPanel();
+
+    if (newNodes.length > 0 || reopenNodes.length > 0) {
+      void els.opPanel.offsetWidth;
+      newNodes.forEach(function (node) {
+        node.el.style.transition = "";
+      });
+      if (!initial) {
+        newNodes.forEach(function (node) {
+          if (node.el.parentNode && !node.closing) {
+            startOopzEnterAnimation(node);
+          }
+        });
+      }
+      reopenNodes.forEach(function (node) {
+        if (node.el.parentNode && !node.closing) {
+          startOopzEnterAnimation(node);
+        }
+      });
+    }
+  }
+
+  function updateOopzIdleTimer() {
+    var need =
+      op.config.enabled &&
+      op.state &&
+      op.state.supported !== false &&
+      op.state.connected &&
+      op.state.voice &&
+      op.config.inactiveMode === "dim" &&
+      op.config.idleHide &&
+      op.state.members.length > 0;
+    if (need && !op.idleTimer) {
+      op.idleTimer = setInterval(function () {
+        renderOopzPanel();
+      }, 1000);
+    } else if (!need && op.idleTimer) {
+      clearInterval(op.idleTimer);
+      op.idleTimer = null;
+    }
+  }
+
+  function applyOopzToastPlacement() {
+    if (!els.oopzToasts) return;
+    applyWidgetPlacement(els.oopzToasts, {
+      anchor: op.config.toastAnchor,
+      marginX: op.config.marginX,
+      marginY: op.config.marginY,
+      scale: op.config.scale,
+      backgroundOpacity: op.config.toastOpacity,
+    });
+  }
+
+  function removeOopzToast(node) {
+    if (!node) return;
+    stopOopzEnterAnimation(node);
+    clearOopzMemberTimer(node);
+    if (node.el.parentNode) node.el.parentNode.removeChild(node.el);
+    op.toasts = op.toasts.filter(function (entry) {
+      return entry !== node;
+    });
+    if (els.oopzToasts && op.toasts.length === 0) {
+      els.oopzToasts.hidden = true;
+      els.oopzToasts.style.width = "";
+      els.oopzToasts.style.height = "";
+      if (els.opToastList) {
+        els.opToastList.style.width = "";
+        els.opToastList.style.height = "";
+      }
+    } else {
+      layoutOopzToasts();
+    }
+  }
+
+  function closeOopzToast(node) {
+    if (!node || node.closing) return;
+    node.closing = true;
+    stopOopzEnterAnimation(node);
+    clearOopzMemberTimer(node);
+    if (prefersReducedMotion()) {
+      removeOopzToast(node);
+      return;
+    }
+    node.el.classList.add("is-leaving");
+    node.timer = setTimeout(function () {
+      node.timer = null;
+      if (node.closing) removeOopzToast(node);
+    }, OP_EXIT_DELAY_MS);
+  }
+
+  function clearOopzToasts() {
+    op.toasts.slice().forEach(function (node) {
+      stopOopzEnterAnimation(node);
+      clearOopzMemberTimer(node);
+      if (node.el.parentNode) node.el.parentNode.removeChild(node.el);
+    });
+    op.toasts = [];
+    if (els.oopzToasts) {
+      els.oopzToasts.hidden = true;
+      els.oopzToasts.style.width = "";
+      els.oopzToasts.style.height = "";
+    }
+    if (els.opToastList) {
+      els.opToastList.style.width = "";
+      els.opToastList.style.height = "";
+    }
+  }
+
+  function handleOopzToast(payload) {
+    ensureDom();
+    if (!op.config.enabled) return;
+    if (op.state && op.state.supported === false) return;
+    if (!payload || typeof payload !== "object") return;
+    var action = payload.action;
+    if (action !== "join" && action !== "leave") return;
+    if (action === "join" && !op.config.joinToastEnabled) return;
+    if (action === "leave" && !op.config.leaveToastEnabled) return;
+    var rawMember =
+      payload.member && typeof payload.member === "object"
+        ? payload.member
+        : null;
+    if (!rawMember) return;
+    var name =
+      typeof rawMember.name === "string"
+        ? rawMember.name.trim().slice(0, 80)
+        : "";
+    if (!name) return;
+    var avatarUrl =
+      typeof rawMember.avatarUrl === "string" &&
+      /^\/api\/widgets\/oopz\/avatar\/[a-f0-9]{40}$/i.test(
+        rawMember.avatarUrl,
+      )
+        ? rawMember.avatarUrl
+        : "";
+    var member = {
+      key:
+        typeof rawMember.key === "string" && rawMember.key
+          ? rawMember.key
+          : name,
+      name: name,
+      avatarUrl: avatarUrl,
+      talking: false,
+      muted: false,
+    };
+
+    while (op.toasts.length >= op.config.toastMaxVisible) {
+      removeOopzToast(op.toasts[0]);
+    }
+
+    var node = createOopzCardNode(action);
+    node.member = member;
+    updateOopzCardDisplay(node, member, op.config, action);
+    node.el.style.transition = "none";
+    if (els.opToastList) els.opToastList.appendChild(node.el);
+    op.toasts.push(node);
+    applyOopzToastPlacement();
+    if (els.oopzToasts) els.oopzToasts.hidden = false;
+    layoutOopzToasts();
+    void node.el.offsetWidth;
+    node.el.style.transition = "";
+    startOopzEnterAnimation(node);
+
+    node.timer = setTimeout(
+      function () {
+        node.timer = null;
+        closeOopzToast(node);
+      },
+      op.config.toastDuration * 1000,
+    );
+  }
+
+  function renderOopz() {
+    if (!els.oopz) return;
+    applyWidgetPlacement(els.oopz, op.config);
+    applyOopzToastPlacement();
+    if (!op.config.enabled || (op.state && op.state.supported === false)) {
+      clearOopzPanel();
+      clearOopzToasts();
+      updateOopzIdleTimer();
+      return;
+    }
+    renderOopzPanel();
+    updateOopzIdleTimer();
+    op.toasts.forEach(function (node) {
+      updateOopzCardDisplay(node, node.member, op.config, node.action);
+    });
+    if (els.oopzToasts) els.oopzToasts.hidden = op.toasts.length === 0;
+    layoutOopzToasts();
+  }
+
   /* ---------------- 配置入口 ---------------- */
 
   function setConfig(widgets) {
@@ -1635,17 +2672,36 @@
     initialized = true;
     var previousNpSignature = nowPlayingSignature;
     var previousTodoSignature = todoSignature;
+    var previousStatusCardsSignature = statusCardsSignature;
+    var previousOopzSignature = oopzSignature;
     var previousNpConfig = np.config;
 
     widgetConfig = utils.normalizeWidgets(widgets);
     todoSignature = JSON.stringify(widgetConfig.todo);
     nowPlayingSignature = JSON.stringify(widgetConfig.nowPlaying);
+    statusCardsSignature = JSON.stringify(widgetConfig.statusCards);
+    oopzSignature = JSON.stringify(widgetConfig.oopz);
+    op.config = widgetConfig.oopz;
     np.config = widgetConfig.nowPlaying;
 
     if (todoSignature !== previousTodoSignature) {
       todo.pageIndex = 0;
       todo.pageCount = 1;
       renderTodo({ reason: "config" });
+    }
+
+    var oopzChanged = oopzSignature !== previousOopzSignature;
+    if (oopzChanged) updateOopzSelfMuted();
+
+    if (
+      statusCardsSignature !== previousStatusCardsSignature ||
+      oopzChanged
+    ) {
+      renderStatusCards(widgetConfig.statusCards);
+    }
+
+    if (oopzChanged) {
+      renderOopz();
     }
 
     var nowPlayingChanged = nowPlayingSignature !== previousNpSignature;
@@ -1658,6 +2714,12 @@
         ensureNowPlayingUpdates();
       }
     }
+
+    if (np.pendingState) {
+      var pendingState = np.pendingState;
+      np.pendingState = null;
+      handleLiveNowPlaying(pendingState);
+    }
   }
 
   function init() {
@@ -1668,6 +2730,16 @@
       clearTodoHideTimers();
       clearTodoConfettiDelay();
       stopTodoConfetti();
+      clearStatusCardTimers();
+      if (op.idleTimer) {
+        clearInterval(op.idleTimer);
+        op.idleTimer = null;
+      }
+      clearOopzToasts();
+      Object.keys(op.panel.nodes).forEach(function (key) {
+        stopOopzEnterAnimation(op.panel.nodes[key]);
+        clearOopzMemberTimer(op.panel.nodes[key]);
+      });
     });
     global.addEventListener("message", function (event) {
       if (event.origin !== global.location.origin) return;
@@ -1677,6 +2749,7 @@
         handleDemoTrack();
       }
     });
+    global.addEventListener("resize", scheduleOopzLayout);
   }
 
   var api = {
@@ -1684,6 +2757,12 @@
     setConfig: setConfig,
     handleNowPlayingState: function (state) {
       handleLiveNowPlaying(state);
+    },
+    handleOopzState: function (state) {
+      handleOopzState(state);
+    },
+    handleOopzToast: function (payload) {
+      handleOopzToast(payload);
     },
     setEventStreamConnected: function (connected) {
       var wasConnected = np.streamConnected;

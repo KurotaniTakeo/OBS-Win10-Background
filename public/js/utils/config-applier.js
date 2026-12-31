@@ -18,61 +18,10 @@ class ConfigApplier {
    * @param {Object} config - 配置对象
    */
   static applyConfig(config) {
-    // 应用字体到全局及配置面板
-    if (config.fontFamily) {
+    // 应用字体到场景页；配置页字体由「应用设置 → 配置页字体」独立控制
+    const isConfigUi = typeof PreferencesManager !== "undefined";
+    if (config.fontFamily && !isConfigUi) {
       document.body.style.fontFamily = config.fontFamily;
-
-      // 场景页图标的字体由 CSS 统一控制，这里只处理配置面板
-      const configPanel = document.querySelector(".config-panel");
-      if (configPanel) {
-        configPanel.style.fontFamily = config.fontFamily;
-      }
-
-      // 应用到所有输入框和标签
-      const inputs = document.querySelectorAll(
-        ".config-input:not(.icon-arranger-wrapper .config-input)",
-      );
-      inputs.forEach((input) => {
-        input.style.fontFamily = config.fontFamily;
-      });
-
-      const labels = document.querySelectorAll(".config-label");
-      labels.forEach((label) => {
-        label.style.fontFamily = config.fontFamily;
-      });
-
-      const hints = document.querySelectorAll(".config-hint");
-      hints.forEach((hint) => {
-        hint.style.fontFamily = config.fontFamily;
-      });
-
-      const groupTitles = document.querySelectorAll(
-        ".config-group-title span:not(.group-title-icon)",
-      );
-      groupTitles.forEach((title) => {
-        title.style.fontFamily = config.fontFamily;
-      });
-
-      const tabs = document.querySelectorAll(
-        ".config-tab span:not(.config-tab-icon)",
-      );
-      tabs.forEach((tab) => {
-        tab.style.fontFamily = config.fontFamily;
-      });
-
-      const buttons = document.querySelectorAll(
-        ".save-config-btn, .about-btn span:not(.btn-icon), .color-format-toggle",
-      );
-      buttons.forEach((btn) => {
-        btn.style.fontFamily = config.fontFamily;
-      });
-
-      const aboutText = document.querySelectorAll(
-        ".about-container h3, .about-container p, .about-container li, .about-container span:not(.btn-icon):not(.group-title-icon), .about-container a",
-      );
-      aboutText.forEach((text) => {
-        text.style.fontFamily = config.fontFamily;
-      });
     }
 
     // 应用主题颜色
@@ -165,6 +114,12 @@ class ConfigApplier {
    * @param {string} color - HEX颜色
    */
   static applyThemeColor(color) {
+    if (
+      typeof PreferencesManager !== "undefined" &&
+      typeof PreferencesManager.resolveAccentColor === "function"
+    ) {
+      color = PreferencesManager.resolveAccentColor(color);
+    }
     const style = document.getElementById("theme-style");
     if (!style) {
       const newStyle = document.createElement("style");
@@ -212,6 +167,32 @@ class ConfigApplier {
       }
     `;
 
+    ConfigApplier.syncThemeColorMeta(color);
+
+    if (
+      window.preferencesManager &&
+      typeof window.preferencesManager.updateThemeHint === "function"
+    ) {
+      window.preferencesManager.updateThemeHint();
+    }
+  }
+
+  /**
+   * 同步浏览器顶栏主题色（Safari 15–25 的 theme-color，Safari 26+ 由 CSS 顶栏取色）
+   * @param {string} color - 已解析的 HEX 颜色
+   */
+  static syncThemeColorMeta(color) {
+    if (typeof document === "undefined" || !document.head) return;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const normalized = String(color || "").trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(normalized)) return;
+    meta.setAttribute("content", normalized);
+    try {
+      window.localStorage.setItem("obs.themeColor", normalized);
+    } catch (error) {
+      // 忽略隐私模式或存储不可用
+    }
   }
 
   /**
@@ -448,11 +429,9 @@ class ConfigApplier {
     const isMaximized = !!maximized;
     card.dataset.state = isMaximized ? "maximized" : "normal";
     card.setAttribute("aria-pressed", String(isMaximized));
-    const stateLabel = isMaximized
-      ? "当前状态：还原，点击切换为最大化"
-      : "当前状态：最大化，点击切换为还原";
+    const stateLabel = isMaximized ? "当前状态：还原" : "当前状态：最大化";
     card.setAttribute("aria-label", stateLabel);
-    card.title = stateLabel;
+    card.removeAttribute("title");
     const glyph = document.getElementById("titlebar-maximize-glyph");
     if (glyph) {
       glyph.textContent = String.fromCodePoint(isMaximized ? 0xe923 : 0xe922);
