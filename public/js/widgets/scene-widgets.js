@@ -25,17 +25,20 @@
   var OOPZ_STACK_GAP = 8;
 
   var els = {};
-  var TODO_REORDER_DELAY_MS = 560;
-  var TODO_HIDE_EXIT_DELAY_MS = 560;
-  var TODO_HIDE_EXIT_DURATION_MS = 380;
+  // 保持退场清理、形态切换和 CSS 过渡同步。
+  var slowMs = parseFloat(getComputedStyle(document.documentElement)
+    .getPropertyValue("--w10-motion-duration-slow")) || 350;
+  var TODO_REORDER_DELAY_MS = slowMs + 110;
+  var TODO_HIDE_EXIT_DELAY_MS = TODO_REORDER_DELAY_MS;
+  var TODO_HIDE_EXIT_DURATION_MS = slowMs;
   var TODO_CONFETTI_DELAY_MS = 320;
   var TODO_CONFETTI_DURATION_MS = 3200;
-  var NP_MORPH_DURATION_MS = 460;
-  var NP_FLYOUT_ANIMATION_MS = 420;
+  var NP_MORPH_DURATION_MS = slowMs;
+  var NP_FLYOUT_ANIMATION_MS = slowMs;
   var NP_FLYOUT_SETTLE_MS = 80;
   var NP_POPUP_REVEAL_MS = NP_FLYOUT_ANIMATION_MS + NP_FLYOUT_SETTLE_MS;
-  var NP_TITLE_RETURN_MS = 520;
-  var SC_ANIMATION_MS = 420;
+  var NP_TITLE_RETURN_MS = slowMs;
+  var SC_ANIMATION_MS = slowMs;
   var SC_SETTLE_MS = 80;
   var SC_EXIT_DELAY_MS = SC_ANIMATION_MS + SC_SETTLE_MS;
   var NP_SCROLL_START_HOLD_MS = 800;

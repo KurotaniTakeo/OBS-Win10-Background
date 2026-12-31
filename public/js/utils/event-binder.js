@@ -466,6 +466,11 @@ class EventBinder {
       nav.classList.toggle("pinned", pinned);
       toggle.setAttribute("aria-expanded", String(expanded));
       toggle.setAttribute("aria-label", label);
+      window.W10Tooltip?.hide();
+      for (const item of nav.querySelectorAll(".config-nav-item[aria-label]")) {
+        if (expanded) item.removeAttribute("data-w10-tooltip");
+        else item.dataset.w10Tooltip = item.getAttribute("aria-label");
+      }
       if (toggleIcon) {
         toggleIcon.textContent = pinned
           ? collapseIcon

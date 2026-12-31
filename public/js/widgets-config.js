@@ -1,5 +1,5 @@
 /**
- * 配置页：小组件（Todolist / Now Playing）
+ * 配置页：小组件设置与运行状态
  */
 const RUNTIME_HEIGHT_FALLBACK_MS = 400;
 const OVERLAP_NOTICE_HIDE_FALLBACK_MS = 350;
@@ -270,7 +270,21 @@ class WidgetsConfigUI {
   /* ---------------- 全局设置共用控制 ---------------- */
 
   bindWidgetGlobalControls() {
+    const template = document.getElementById("widget-global-template");
     WIDGET_GLOBAL_CONTROLS.forEach(({ id, key, label }) => {
+      const section = document.querySelector(`[data-widget-global="${key}"]`);
+      const content = template.content.firstElementChild.cloneNode(true);
+      for (const button of content.querySelectorAll("[data-action]")) {
+        const action = button.dataset.action;
+        const prefix = action === "use-global" ? "toggle" : "btn";
+        button.id = `${prefix}-widget-${key}-${action}`;
+      }
+      if (id === "statusCards") {
+        content.querySelector(".config-hint").textContent =
+          "开启后，状态卡片的全部设置（含显示状态和闭麦联动）由全局共享。关闭后恢复当前配置的独立设置。";
+      }
+      section.replaceWith(content);
+
       const platformBlocked = () =>
         id === "oopz" && !this.isOopzSupported();
       const toggle = document.getElementById(
@@ -1350,23 +1364,6 @@ class WidgetsConfigUI {
         this.commit();
       });
     }
-
-    const demoButton = document.getElementById("btn-widget-np-demo");
-    if (demoButton) {
-      demoButton.addEventListener("click", () => {
-        const frames = document.querySelectorAll(
-          "#preview-frame, #preview-frame-large",
-        );
-        frames.forEach((frame) => {
-          if (frame.contentWindow) {
-            frame.contentWindow.postMessage(
-              { type: "obs-widget-demo-track" },
-              window.location.origin,
-            );
-          }
-        });
-      });
-    }
   }
 
   initNowPlayingStatus() {
@@ -1856,6 +1853,7 @@ class WidgetsConfigUI {
         if (room.value !== normalized.roomId) {
           room.value = normalized.roomId;
         }
+        this.syncClearHistoryButton();
         this.commit();
       };
       room.addEventListener("compositionstart", () => {
@@ -1925,30 +1923,13 @@ class WidgetsConfigUI {
         this.commit();
       });
     }
-
-    const demoButton = document.getElementById("btn-widget-dm-demo");
-    if (demoButton) {
-      demoButton.addEventListener("click", () => {
-        const frames = document.querySelectorAll(
-          "#preview-frame, #preview-frame-large",
-        );
-        frames.forEach((frame) => {
-          if (frame.contentWindow) {
-            frame.contentWindow.postMessage(
-              { type: "obs-danmaku-demo" },
-              window.location.origin,
-            );
-          }
-        });
-      });
-    }
   }
 
   syncClearHistoryButton() {
     const button = document.getElementById("btn-widget-dm-clear-history");
     if (!button) return;
-    const enabled =
-      this.getDanmaku().persistHistory === true && !this.dmClearingHistory;
+    const { persistHistory, roomId } = this.getDanmaku();
+    const enabled = persistHistory && !!roomId && !this.dmClearingHistory;
     button.disabled = !enabled;
     button.setAttribute("aria-disabled", String(!enabled));
   }
@@ -1960,19 +1941,6 @@ class WidgetsConfigUI {
     if (!api) return;
     const notificationManager = this.configManager.notificationManager;
     const themeColor = this.configManager.getUiAccentColor();
-
-    const confirmed = await DialogManager.showConfirmDialog({
-      anchor: anchor || null,
-      title: "清除弹幕记录",
-      message: "确定要清除当前配置档案与房间的弹幕持久化记录吗？",
-      detail:
-        "此操作无法撤销。当前画面中的弹幕会继续保留，但刷新后不再恢复已清除的记录。",
-      confirmText: "清除记录",
-      cancelText: "取消",
-      danger: true,
-      themeColor: themeColor,
-    });
-    if (!confirmed) return;
 
     this.dmClearingHistory = true;
     this.syncClearHistoryButton();
@@ -1991,6 +1959,21 @@ class WidgetsConfigUI {
         }
         return;
       }
+      // 放弃草稿可能恢复原房间或关闭历史记录，确认时使用保存后的目标。
+      const danmaku = this.getDanmaku();
+      if (!danmaku.persistHistory || !danmaku.roomId) return;
+      const confirmed = await DialogManager.showConfirmDialog({
+        anchor: anchor || null,
+        title: "清除弹幕记录",
+        message: `确定清除当前配置在房间 ${danmaku.roomId} 的弹幕记录吗？`,
+        detail:
+          "此操作无法撤销。当前画面中的弹幕会继续保留，但刷新后不再恢复已清除的记录。",
+        confirmText: "清除记录",
+        cancelText: "取消",
+        danger: true,
+        themeColor: themeColor,
+      });
+      if (!confirmed) return;
       await api.clearDanmakuHistory();
       if (notificationManager) {
         notificationManager.showSaveNotification(

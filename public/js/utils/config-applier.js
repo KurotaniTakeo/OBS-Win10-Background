@@ -22,58 +22,6 @@ class ConfigApplier {
     const isConfigUi = typeof PreferencesManager !== "undefined";
     if (config.fontFamily && !isConfigUi) {
       document.body.style.fontFamily = config.fontFamily;
-
-      // 场景页图标的字体由 CSS 统一控制，这里只处理配置面板
-      const configPanel = document.querySelector(".config-panel");
-      if (configPanel) {
-        configPanel.style.fontFamily = config.fontFamily;
-      }
-
-      // 应用到所有输入框和标签
-      const inputs = document.querySelectorAll(
-        ".config-input:not(.icon-arranger-wrapper .config-input)",
-      );
-      inputs.forEach((input) => {
-        input.style.fontFamily = config.fontFamily;
-      });
-
-      const labels = document.querySelectorAll(".config-label");
-      labels.forEach((label) => {
-        label.style.fontFamily = config.fontFamily;
-      });
-
-      const hints = document.querySelectorAll(".config-hint");
-      hints.forEach((hint) => {
-        hint.style.fontFamily = config.fontFamily;
-      });
-
-      const groupTitles = document.querySelectorAll(
-        ".config-group-title span:not(.group-title-icon)",
-      );
-      groupTitles.forEach((title) => {
-        title.style.fontFamily = config.fontFamily;
-      });
-
-      const tabs = document.querySelectorAll(
-        ".config-tab span:not(.config-tab-icon)",
-      );
-      tabs.forEach((tab) => {
-        tab.style.fontFamily = config.fontFamily;
-      });
-
-      const buttons = document.querySelectorAll(
-        ".save-config-btn, .about-btn span:not(.btn-icon), .color-format-toggle",
-      );
-      buttons.forEach((btn) => {
-        btn.style.fontFamily = config.fontFamily;
-      });
-
-      const aboutText = document.querySelectorAll(
-        ".about-container h3, .about-container p, .about-container li, .about-container span:not(.btn-icon):not(.group-title-icon), .about-container a",
-      );
-      aboutText.forEach((text) => {
-        text.style.fontFamily = config.fontFamily;
-      });
     }
 
     // 应用主题颜色

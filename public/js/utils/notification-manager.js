@@ -1,24 +1,12 @@
 /**
  * 通知系统 - 处理所有提示和通知（toast 风格，右下角弹出）
- * 使用 DialogManager.ensureModalStyles() 中的统一 .app-toast 样式
  */
 class NotificationManager {
   constructor() {
     this.notificationContainer = [];
   }
 
-  _escapeHtml(value) {
-    return String(value == null ? "" : value)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
-  }
-
   _createToast({ accentColor, icon, title, message, hint, urlDisplay, duration }) {
-    DialogManager.ensureModalStyles();
-
     const safeAccent = /^[#(),.%\sa-zA-Z0-9-]+$/.test(String(accentColor || ""))
       ? String(accentColor)
       : "#006eca";
@@ -28,12 +16,12 @@ class NotificationManager {
 
     const bodyHtml = [
       '<div style="display: flex; padding: 16px 16px 12px 16px; align-items: flex-start; position: relative;">',
-      `<div class="app-toast-icon" style="background: ${this._escapeHtml(safeAccent)};">${this._escapeHtml(icon)}</div>`,
+      `<div class="app-toast-icon" style="background: ${DialogManager.escapeHtml(safeAccent)};">${DialogManager.escapeHtml(icon)}</div>`,
       '<div style="flex: 1; min-width: 0;">',
-      title ? `<div class="app-toast-title">${this._escapeHtml(title)}</div>` : "",
-      message ? `<div class="app-toast-message">${this._escapeHtml(message)}</div>` : "",
-      hint ? `<div class="app-toast-hint">${this._escapeHtml(hint)}</div>` : "",
-      urlDisplay ? `<div class="app-toast-url">${this._escapeHtml(urlDisplay)}</div>` : "",
+      title ? `<div class="app-toast-title">${DialogManager.escapeHtml(title)}</div>` : "",
+      message ? `<div class="app-toast-message">${DialogManager.escapeHtml(message)}</div>` : "",
+      hint ? `<div class="app-toast-hint">${DialogManager.escapeHtml(hint)}</div>` : "",
+      urlDisplay ? `<div class="app-toast-url">${DialogManager.escapeHtml(urlDisplay)}</div>` : "",
       "</div>",
       '<button class="app-toast-close">✕</button>',
       "</div>",
