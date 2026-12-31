@@ -370,19 +370,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="config-section">
-                        <div class="config-label config-label--toggle">
-                            <div class="config-toggle">
-                                <span>使用全局设置</span>
-                                <button class="toggle-switch" type="button" id="toggle-widget-todo-use-global" aria-pressed="false" aria-label="使用全局设置"></button>
-                            </div>
-                        </div>
-                        <div class="profile-actions">
-                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-todo-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
-                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-todo-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
-                        </div>
-                        <div class="config-hint">开启后跟随全局设置；关闭后使用当前配置。</div>
-                    </div>
+                    <div class="config-section" data-widget-global="todo"></div>
                 </div>
 
                 <div class="config-section-group" data-collapse-key="todo-content">
@@ -543,19 +531,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="config-section">
-                        <div class="config-label config-label--toggle">
-                            <div class="config-toggle">
-                                <span>使用全局设置</span>
-                                <button class="toggle-switch" type="button" id="toggle-widget-now-playing-use-global" aria-pressed="false" aria-label="使用全局设置"></button>
-                            </div>
-                        </div>
-                        <div class="profile-actions">
-                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-now-playing-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
-                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-now-playing-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
-                        </div>
-                        <div class="config-hint">开启后跟随全局设置；关闭后使用当前配置。</div>
-                    </div>
+                    <div class="config-section" data-widget-global="now-playing"></div>
                 </div>
 
                 <div class="config-section-group" data-collapse-key="now-playing-playback">
@@ -644,7 +620,8 @@
                     </div>
 
                     <div class="config-section">
-                        <button type="button" class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-widget-np-demo" style="width: 100%;"><span class="btn-icon">&#xE768;</span><span>在实时预览中演示弹出效果</span></button>
+                        <button type="button" class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-widget-np-demo" data-preview-demo="obs-widget-demo-track" aria-describedby="demo-np-hint" disabled style="width: 100%;"><span class="btn-icon">&#xE768;</span><span>在实时预览中演示弹出效果</span></button>
+                        <div class="config-hint" id="demo-np-hint">正在加载实时预览…</div>
                     </div>
                 </div>
 
@@ -732,19 +709,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="config-section">
-                        <div class="config-label config-label--toggle">
-                            <div class="config-toggle">
-                                <span>使用全局设置</span>
-                                <button class="toggle-switch" type="button" id="toggle-widget-danmaku-use-global" aria-pressed="false" aria-label="使用全局设置"></button>
-                            </div>
-                        </div>
-                        <div class="profile-actions">
-                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-danmaku-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
-                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-danmaku-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
-                        </div>
-                        <div class="config-hint">开启后跟随全局设置；关闭后使用当前配置。</div>
-                    </div>
+                    <div class="config-section" data-widget-global="danmaku"></div>
                 </div>
 
                 <div class="config-section-group" data-collapse-key="danmaku-source">
@@ -842,7 +807,7 @@
 
                     <div class="config-section">
                         <button type="button" class="profile-action-btn profile-action-btn-danger w10-button w10-button--danger w10-button--medium w10-button--motion" id="btn-widget-dm-clear-history" disabled><span class="btn-icon" aria-hidden="true">&#xE74D;</span><span>清除弹幕记录</span></button>
-                        <div class="config-hint">仅清除当前档案与房间的记录，不影响正在显示的消息。</div>
+                        <div class="config-hint">填写房间号并开启“保存弹幕记录”后可用。仅清除当前配置和房间的记录，不影响正在显示的消息。</div>
                     </div>
 
                     <div class="config-section">
@@ -875,7 +840,8 @@
                     </div>
 
                     <div class="config-section">
-                        <button type="button" class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-widget-dm-demo" style="width: 100%;"><span class="btn-icon">&#xE768;</span><span>在实时预览中演示直播弹幕</span></button>
+                        <button type="button" class="about-btn w10-button w10-button--standard w10-button--large w10-button--motion" id="btn-widget-dm-demo" data-preview-demo="obs-danmaku-demo" aria-describedby="demo-dm-hint" disabled style="width: 100%;"><span class="btn-icon">&#xE768;</span><span>在实时预览中演示直播弹幕</span></button>
+                        <div class="config-hint" id="demo-dm-hint">正在加载实时预览…</div>
                     </div>
                 </div>
 
@@ -972,19 +938,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="config-section">
-                        <div class="config-label config-label--toggle">
-                            <div class="config-toggle">
-                                <span>使用全局设置</span>
-                                <button class="toggle-switch" type="button" id="toggle-widget-oopz-use-global" aria-pressed="false" aria-label="使用全局设置"></button>
-                            </div>
-                        </div>
-                        <div class="profile-actions">
-                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-oopz-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
-                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-oopz-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
-                        </div>
-                        <div class="config-hint">开启后跟随全局设置；关闭后使用当前配置。</div>
-                    </div>
+                    <div class="config-section" data-widget-global="oopz"></div>
                 </div>
 
                 <div class="config-section-group" data-collapse-key="oopz-source">
@@ -1217,19 +1171,7 @@
                 </div>
 
                 <div class="config-section-group">
-                    <div class="config-section">
-                        <div class="config-label config-label--toggle">
-                            <div class="config-toggle">
-                                <span>使用全局设置</span>
-                                <button class="toggle-switch" type="button" id="toggle-widget-status-cards-use-global" aria-pressed="false" aria-label="使用全局设置"></button>
-                            </div>
-                        </div>
-                        <div class="profile-actions">
-                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-status-cards-to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
-                            <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-widget-status-cards-from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
-                        </div>
-                        <div class="config-hint">开启后跟随全局设置；关闭后使用当前配置。</div>
-                    </div>
+                    <div class="config-section" data-widget-global="status-cards"></div>
                 </div>
 
                 <div class="config-section-group" data-collapse-key="status-cards-content">
@@ -1637,7 +1579,7 @@
                         <div class="collapsible-content-inner">
                             <div class="preview-paused" id="preview-paused">
                                 <div class="preview-paused-title">实时预览已暂停</div>
-                                <div class="preview-paused-hint">已暂停加载场景预览，减少配置页额外渲染。</div>
+                                <div class="preview-paused-hint">启用后可实时查看场景效果。</div>
                                 <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" id="btn-preview-enable">启用实时预览</button>
                             </div>
                         </div>
@@ -1718,6 +1660,22 @@
         </aside>
     </div>
 
+    <template id="widget-global-template">
+        <div class="config-section">
+            <div class="config-label config-label--toggle">
+                <div class="config-toggle">
+                    <span>使用全局设置</span>
+                    <button class="toggle-switch" type="button" data-action="use-global" aria-pressed="false" aria-label="使用全局设置"></button>
+                </div>
+            </div>
+            <div class="profile-actions">
+                <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" data-action="to-global"><span class="btn-icon" aria-hidden="true">&#xE8C8;</span><span>将当前配置作用为全局配置</span></button>
+                <button type="button" class="profile-action-btn w10-button w10-button--standard w10-button--medium w10-button--motion" data-action="from-global" disabled><span class="btn-icon" aria-hidden="true">&#xE74E;</span><span>将全局设置保存为当前配置的独立配置</span></button>
+            </div>
+            <div class="config-hint">开启后跟随全局设置；关闭后使用当前配置。</div>
+        </div>
+    </template>
+
     <!-- 放大预览浮层 -->
     <div class="preview-modal" id="preview-modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="场景放大预览">
         <div class="preview-modal-backdrop" data-close-preview-modal></div>
@@ -1750,8 +1708,8 @@
     <script src="/js/utils/color-utils.js"></script>
     <script src="/js/utils/widget-utils.js"></script>
     <script src="/js/utils/w10-color-picker.js"></script>
-    <script src="/js/utils/notification-manager.js"></script>
     <script src="/js/utils/dialog-manager.js"></script>
+    <script src="/js/utils/notification-manager.js"></script>
     <script src="/js/utils/api-service.js"></script>
     <script src="/js/utils/config-applier.js"></script>
     <script src="/js/utils/icon-library.js"></script>

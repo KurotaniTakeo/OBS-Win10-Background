@@ -49,7 +49,7 @@ body {
     "Helvetica Neue",
     sans-serif
   );
-  background-color: #111111;
+  background-color: var(--w10-surface-deep);
   font-size: 14px;
   line-height: 20px;
   color: var(--w10-color-text-primary, #ffffff);
@@ -95,7 +95,7 @@ code {
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
-  transition: color 0.3s ease;
+  transition: color var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .config-topbar-title {
@@ -159,19 +159,19 @@ html.aside-init-hidden .config-topbar-copy {
 @media (prefers-reduced-motion: no-preference) {
   .config-topbar-reveal {
     transition:
-      max-width var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-      margin-right var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-      opacity var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-      visibility 0s linear var(--w10-motion-duration-normal, 250ms);
+      max-width var(--w10-motion-duration-normal) var(--w10-ease-out),
+      margin-right var(--w10-motion-duration-normal) var(--w10-ease-out),
+      opacity var(--w10-motion-duration-normal) var(--w10-ease-out),
+      visibility 0s linear var(--w10-motion-duration-normal);
   }
 
   .config-topbar-reveal.is-visible,
   html.aside-hidden .config-topbar-copy,
   html.aside-init-hidden .config-topbar-copy {
     transition:
-      max-width var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-      margin-right var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-      opacity var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
+      max-width var(--w10-motion-duration-normal) var(--w10-ease-out),
+      margin-right var(--w10-motion-duration-normal) var(--w10-ease-out),
+      opacity var(--w10-motion-duration-normal) var(--w10-ease-out),
       visibility 0s linear 0s;
   }
 }
@@ -193,7 +193,7 @@ html.config-pending .config-topbar-reveal {
   height: calc(100vh - 56px);
   height: calc(100dvh - 56px);
   overflow: hidden;
-  background-color: #1a1a1a;
+  background-color: var(--w10-surface-nav);
 }
 
 /* ========== 左侧导航（Acrylic：半透明深色底 + 噪点 + backdrop-filter） ========== */
@@ -218,9 +218,9 @@ html.config-pending .config-topbar-reveal {
   scrollbar-width: none;
   scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
   transition:
-    width var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    min-width var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    margin-right var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    width var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    min-width var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    margin-right var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .config-nav.expanded,
@@ -245,7 +245,7 @@ html.nav-init-pinned .config-nav .config-nav-item .nav-text {
   position: relative;
   z-index: 40;
   margin-right: -160px;
-  box-shadow: var(--w10-shadow-3, 0 4px 12px rgba(0, 0, 0, 0.18));
+  box-shadow: var(--w10-shadow-3, 0 4px 12px rgba(var(--w10-black-rgb), 0.18));
 }
 
 /* 不支持 backdrop-filter 时回退为原不透明深色底 */
@@ -302,8 +302,8 @@ html.nav-init-pinned .config-nav .config-nav-item .nav-text {
   font-weight: 400;
   cursor: default;
   transition:
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease, ease);
   text-align: left;
   box-sizing: border-box;
 }
@@ -326,7 +326,7 @@ a.config-nav-item {
 .config-nav-item .nav-text {
   white-space: nowrap;
   opacity: 0;
-  transition: opacity 0.1s ease;
+  transition: opacity var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .config-nav:not(.expanded) .config-nav-item {
@@ -355,7 +355,7 @@ a.config-nav-item {
 }
 
 .config-nav-item:hover {
-  background-color: var(--w10-color-reveal-bg, rgba(255, 255, 255, 0.06));
+  background-color: var(--w10-color-reveal-bg, rgba(var(--w10-white-rgb), 0.06));
   color: var(--w10-color-text-primary, #ffffff);
 }
 
@@ -373,7 +373,7 @@ a.config-nav-item {
 }
 
 .config-nav-item.active {
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: rgba(var(--w10-white-rgb), 0.04);
   color: var(--w10-color-text-primary, #ffffff);
 }
 
@@ -401,7 +401,7 @@ a.config-nav-item {
   left: 18px;
   right: 18px;
   height: var(--w10-stroke-width-thin, 1px);
-  background-color: var(--w10-color-border-subtle, rgba(255, 255, 255, 0.08));
+  background-color: var(--w10-color-border-subtle, rgba(var(--w10-white-rgb), 0.08));
   pointer-events: none;
 }
 
@@ -415,7 +415,7 @@ a.config-nav-item {
   min-width: 0;
   overflow-y: auto;
   padding: 0;
-  background-color: #151515;
+  background-color: var(--w10-surface-page);
   scrollbar-width: thin;
   scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
 }
@@ -497,7 +497,7 @@ html[data-icon-rendering="fluent"] .btn-icon {
   gap: 10px;
   margin: 0 0 24px 0;
   padding: 12px 14px;
-  border: 2px solid var(--theme-color, #006eca);
+  border: var(--w10-stroke-width) solid var(--theme-color, #006eca);
   background-color: var(--w10-color-bg-card, #1f1f1f);
   color: var(--w10-color-text-primary, #ffffff);
   font-size: 14px;
@@ -540,12 +540,12 @@ html[data-icon-rendering="fluent"] .btn-icon {
 .widget-overlap-collapse.collapsible-content {
   margin-bottom: 0;
   transition:
-    grid-template-rows var(--w10-motion-duration-normal, 250ms)
-      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    opacity var(--w10-motion-duration-normal, 250ms)
-      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    margin-bottom var(--w10-motion-duration-normal, 250ms)
-      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+    grid-template-rows var(--w10-motion-duration-normal)
+      var(--w10-ease-out),
+    opacity var(--w10-motion-duration-normal)
+      var(--w10-ease-out),
+    margin-bottom var(--w10-motion-duration-normal)
+      var(--w10-ease-out);
 }
 
 .widget-overlap-collapse:not(.collapsed) {
@@ -564,8 +564,8 @@ html[data-icon-rendering="fluent"] .btn-icon {
 .widget-overlap-collapse .widget-overlap-notice {
   margin: 0;
   transform: translate3d(0, 0, 0);
-  transition: transform var(--w10-motion-duration-normal, 250ms)
-    var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+  transition: transform var(--w10-motion-duration-normal)
+    var(--w10-ease-out);
 }
 
 .widget-overlap-collapse.collapsed .widget-overlap-notice {
@@ -641,8 +641,8 @@ html[data-icon-rendering="fluent"] .btn-icon {
   color: var(--w10-color-text-tertiary, #a6a6a6);
   transform: rotate(0deg);
   transition:
-    transform var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    transform var(--w10-motion-duration-normal) var(--w10-ease-out),
+    color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .config-group-title:hover .group-title-chevron,
@@ -737,10 +737,10 @@ html[data-icon-rendering="fluent"] .btn-icon {
   gap: 10px;
   box-sizing: border-box;
   padding: 12px;
-  background-color: #1a1a1a;
+  background-color: var(--w10-surface-nav);
   border: var(--w10-stroke-width, 2px) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
-  transition: border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+  transition: border-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .icon-arranger-items {
@@ -799,8 +799,8 @@ html[data-icon-rendering="fluent"] .btn-icon {
   border-radius: var(--w10-radius-none, 0);
   cursor: grab;
   transition:
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    border-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .icon-card:hover {
@@ -867,9 +867,9 @@ html[data-icon-rendering="fluent"] .btn-icon {
   cursor: pointer;
   opacity: 0.7;
   transition:
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    opacity var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .icon-card:hover .icon-card-delete,
@@ -880,7 +880,7 @@ html[data-icon-rendering="fluent"] .btn-icon {
 
 .icon-card-delete:hover {
   background-color: var(--w10-color-error-strong, #e81123);
-  color: #ffffff;
+  color: var(--w10-white);
 }
 
 .icon-card-delete:active {
@@ -987,8 +987,8 @@ html[data-icon-rendering="fluent"] .btn-icon {
   cursor: default;
   position: relative;
   transition:
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    border-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .icon-picker-item:hover {
@@ -1109,8 +1109,8 @@ html[data-icon-rendering="fluent"] .btn-icon {
 .titlebar-button-row--interactive {
   cursor: pointer;
   transition:
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    border-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .titlebar-button-row--interactive:hover {
@@ -1168,8 +1168,8 @@ html[data-icon-rendering="fluent"] .btn-icon {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    border-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .toggle-switch::after {
@@ -1183,8 +1183,8 @@ html[data-icon-rendering="fluent"] .btn-icon {
   transform: translateX(0);
   pointer-events: none;
   transition:
-    transform var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    transform var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    background-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .toggle-switch:hover:not(:disabled) {
@@ -1271,8 +1271,8 @@ html[data-icon-rendering="fluent"] .btn-icon {
   grid-template-rows: 1fr;
   opacity: 1;
   transition:
-    grid-template-rows var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    opacity var(--w10-motion-duration-normal, 250ms) var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+    grid-template-rows var(--w10-motion-duration-normal) var(--w10-ease-out),
+    opacity var(--w10-motion-duration-normal) var(--w10-ease-out);
 }
 
 .collapsible-content.collapsed {
@@ -1333,7 +1333,7 @@ html[data-icon-rendering="fluent"] .btn-icon {
   font-weight: 400;
   color: var(--w10-color-text-primary, #ffffff);
   background-color: var(--w10-color-control-fill-rest, #333333);
-  border: 1px solid var(--w10-color-border, #3a3a3a);
+  border: var(--w10-stroke-width-thin) solid var(--w10-color-border, #3a3a3a);
   border-radius: var(--w10-radius-none, 0);
 }
 
@@ -1421,7 +1421,7 @@ html[data-icon-rendering="fluent"] .btn-icon {
 .about-link {
   color: var(--w10-color-accent, #006eca);
   text-decoration: none;
-  transition: color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+  transition: color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .about-link:hover {
@@ -1638,16 +1638,16 @@ html[data-icon-rendering="fluent"] .btn-icon {
   pointer-events: none;
   background-color: transparent;
   transform: translateX(-50%);
-  transition: background-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+  transition: background-color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .aside-resizer:hover::after {
-  background-color: #3f3f3f;
+  background-color: var(--w10-preview-grid-light);
 }
 
 .aside-resizer:focus-visible::after,
 .aside-resizer.is-dragging::after {
-  background-color: #000000;
+  background-color: var(--w10-black);
 }
 
 .aside-resizer-handle {
@@ -1663,8 +1663,8 @@ html[data-icon-rendering="fluent"] .btn-icon {
   pointer-events: none;
   transform: translate(-50%, -50%) scale(0.94);
   transition:
-    opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    transform var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    opacity var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    transform var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .aside-resizer-handle svg {
@@ -1708,15 +1708,15 @@ html.aside-resizing * {
   box-sizing: border-box;
   overflow-x: hidden;
   overflow-y: auto;
-  background-color: #151515;
+  background-color: var(--w10-surface-page);
   box-shadow: inset 1px 0 0 var(--w10-color-border-subtle, #2b2b2b);
   scrollbar-width: thin;
   scrollbar-color: var(--w10-color-border-strong, #6d6d6d) transparent;
   transition:
-    width var(--w10-motion-duration-normal, 250ms)
-      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    box-shadow var(--w10-motion-duration-normal, 250ms)
-      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+    width var(--w10-motion-duration-normal)
+      var(--w10-ease-out),
+    box-shadow var(--w10-motion-duration-normal)
+      var(--w10-ease-out);
 }
 
 .config-layout.aside-hidden .config-aside,
@@ -1750,10 +1750,10 @@ html.aside-resizing * {
   opacity: 1;
   transform: translateX(0);
   transition:
-    opacity var(--w10-motion-duration-normal, 250ms)
-      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1)),
-    transform var(--w10-motion-duration-normal, 250ms)
-      var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+    opacity var(--w10-motion-duration-normal)
+      var(--w10-ease-out),
+    transform var(--w10-motion-duration-normal)
+      var(--w10-ease-out);
 }
 
 .config-layout.aside-hidden .config-aside-inner,
@@ -1825,12 +1825,12 @@ html.aside-resizing * {
   aspect-ratio: 16 / 9;
   overflow: hidden;
   box-sizing: border-box;
-  border: 1px solid var(--w10-color-border, #3a3a3a);
-  background-color: #000000;
+  border: var(--w10-stroke-width-thin) solid var(--w10-color-border, #3a3a3a);
+  background-color: var(--w10-black);
 }
 
 .preview-stage[data-bg="checker"] {
-  background-color: #2a2a2a;
+  background-color: var(--w10-preview-grid);
   background-image:
     linear-gradient(45deg, #3d3d3d 25%, transparent 25%),
     linear-gradient(-45deg, #3d3d3d 25%, transparent 25%),
@@ -1845,15 +1845,15 @@ html.aside-resizing * {
 }
 
 .preview-stage[data-bg="black"] {
-  background-color: #000000;
+  background-color: var(--w10-black);
 }
 
 .preview-stage[data-bg="green"] {
-  background-color: #00b140;
+  background-color: var(--w10-preview-green);
 }
 
 .preview-stage[data-bg="light"] {
-  background-color: #e6e6e6;
+  background-color: var(--w10-gray-200);
 }
 
 .preview-frame {
@@ -1981,8 +1981,8 @@ html.config-pending .preview-panel {
   width: 14px;
   height: 14px;
   box-sizing: border-box;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  background-color: #006eca;
+  border: var(--w10-stroke-width-thin) solid rgba(var(--w10-white-rgb), 0.28);
+  background-color: var(--w10-scene-accent);
 }
 
 .summary-mono {
@@ -1990,7 +1990,7 @@ html.config-pending .preview-panel {
 }
 
 #summary-save-state.is-pending {
-  color: #f0c674;
+  color: var(--w10-save-pending);
 }
 
 #summary-save-state.is-saving {
@@ -2020,7 +2020,7 @@ html.config-pending .preview-panel {
 .preview-modal-backdrop {
   position: absolute;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.62);
+  background-color: rgba(var(--w10-black-rgb), 0.62);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
 }
@@ -2034,9 +2034,9 @@ html.config-pending .preview-panel {
   width: min(1600px, calc((100dvh - 170px) * 16 / 9), 92vw);
   padding: 16px;
   box-sizing: border-box;
-  background-color: #1f1f1f;
-  border: 1px solid var(--w10-color-border, #3a3a3a);
-  box-shadow: var(--w10-shadow-flyout, 0 8px 24px rgba(0, 0, 0, 0.5));
+  background-color: var(--w10-gray-800);
+  border: var(--w10-stroke-width-thin) solid var(--w10-color-border, #3a3a3a);
+  box-shadow: var(--w10-shadow-flyout, 0 8px 24px rgba(var(--w10-black-rgb), 0.5));
 }
 
 .preview-modal-header,
@@ -2143,8 +2143,8 @@ html.config-pending .preview-panel {
   height: 38px;
   padding: 10px 20px 6px 22px;
   transition:
-    height var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    padding var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    height var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    padding var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .config-nav:not(.expanded):not(.pinned) .config-nav-section {
@@ -2167,7 +2167,7 @@ html.config-pending .preview-panel {
   font-weight: 400;
   white-space: nowrap;
   opacity: 0;
-  transition: opacity 0.1s ease;
+  transition: opacity var(--w10-motion-duration-fast) var(--w10-ease);
 }
 
 .config-nav.expanded .nav-section-text,
@@ -2222,7 +2222,7 @@ html.nav-init-pinned .config-nav .nav-section-text {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  transition: opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+  transition: opacity var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .widget-list-row.is-dragging {
@@ -2285,7 +2285,7 @@ html.nav-init-pinned .config-nav .nav-section-text {
   min-width: 40px;
   height: 40px;
   padding: 0;
-  transition: opacity var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+  transition: opacity var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .widget-status-glyph {
@@ -2304,7 +2304,7 @@ html.nav-init-pinned .config-nav .nav-section-text {
   flex-shrink: 0;
   align-items: center;
   gap: 6px;
-  color: var(--w10-color-text-secondary, #b0b0b0);
+  color: var(--w10-color-text-secondary);
   font-size: 13px;
 }
 
@@ -2327,7 +2327,7 @@ html.nav-init-pinned .config-nav .nav-section-text {
   align-items: center;
   padding: 3px 8px;
   background-color: var(--w10-color-accent, #006eca);
-  color: #ffffff;
+  color: var(--w10-white);
   font-size: 12px;
   line-height: 1.4;
   white-space: nowrap;
@@ -2343,7 +2343,7 @@ html.nav-init-pinned .config-nav .nav-section-text {
 .oopz-member-picker .is-selected {
   background-color: var(--w10-color-accent, #006eca);
   border-color: var(--w10-color-accent, #006eca);
-  color: #ffffff;
+  color: var(--w10-white);
 }
 
 @media (max-width: 1360px) {
@@ -2408,8 +2408,8 @@ html.nav-init-pinned .config-nav .nav-section-text {
   line-height: 1;
   cursor: default;
   transition:
-    border-color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease),
-    color var(--w10-motion-duration-fast, 150ms) var(--w10-ease, ease);
+    border-color var(--w10-motion-duration-fast) var(--w10-ease, ease),
+    color var(--w10-motion-duration-fast) var(--w10-ease, ease);
 }
 
 .status-preset-tile:hover {
@@ -2457,8 +2457,8 @@ html.nav-init-pinned .config-nav .nav-section-text {
 }
 
 .np-runtime.is-height-animating {
-  transition: height var(--w10-motion-duration-normal, 250ms)
-    var(--w10-ease-out, cubic-bezier(0.1, 0.9, 0.2, 1));
+  transition: height var(--w10-motion-duration-normal)
+    var(--w10-ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2531,7 +2531,7 @@ html.nav-init-pinned .config-nav .nav-section-text {
   margin-top: 2px;
   font-size: 13px;
   line-height: 18px;
-  color: var(--w10-color-text-secondary, #b0b0b0);
+  color: var(--w10-color-text-secondary);
   overflow-wrap: anywhere;
 }
 
@@ -2548,14 +2548,14 @@ html.nav-init-pinned .config-nav .nav-section-text {
 .np-runtime-guide {
   margin: 0 14px 14px calc(14px + 20px + var(--w10-space-3, 12px));
   padding-top: 12px;
-  border-top: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+  border-top: var(--w10-stroke-width-thin) solid var(--w10-color-border-subtle, #4b4b4b);
 }
 
 .np-runtime-desc {
   margin: 0 0 8px;
   font-size: 13px;
   line-height: 20px;
-  color: var(--w10-color-text-secondary, #b0b0b0);
+  color: var(--w10-color-text-secondary);
   overflow-wrap: anywhere;
 }
 
@@ -2571,9 +2571,9 @@ html.nav-init-pinned .config-nav .nav-section-text {
   min-width: 0;
   padding: 7px 10px;
   overflow-x: auto;
-  border: 1px solid var(--w10-color-border-subtle, #4b4b4b);
+  border: var(--w10-stroke-width-thin) solid var(--w10-color-border-subtle, #4b4b4b);
   border-radius: 0;
-  background-color: rgba(0, 0, 0, 0.28);
+  background-color: rgba(var(--w10-black-rgb), 0.28);
   color: var(--w10-color-text-primary, #ffffff);
   font-family: Consolas, "SFMono-Regular", Menlo, monospace;
   font-size: 13px;
@@ -2619,7 +2619,7 @@ html.performance-mode .config-nav {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background-image: none;
-  background-color: #1a1a1a;
+  background-color: var(--w10-surface-nav);
   box-shadow: none;
 }
 
@@ -2655,7 +2655,7 @@ html.performance-mode .w10-card--acrylic {
 html.performance-mode .app-toast {
   background-color: var(
     --w10-config-acrylic-toast-fallback,
-    #1f1f1f
+    var(--w10-gray-800)
   );
   background-image: none;
   -webkit-backdrop-filter: none;

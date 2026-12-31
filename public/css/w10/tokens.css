@@ -17,6 +17,26 @@
   /* 基础色板 */
   --w10-white: #ffffff;
   --w10-black: #000000;
+  --w10-white-rgb: 255, 255, 255;
+  --w10-black-rgb: 0, 0, 0;
+
+  /* 场景与配置页共用的深色表面、状态色与预览色 */
+  --w10-surface-widget-rgb: 32, 32, 32;
+  --w10-surface-deep: #111111;
+  --w10-surface-page: #151515;
+  --w10-surface-widget: rgb(var(--w10-surface-widget-rgb));
+  --w10-surface-nav: #1a1a1a;
+  --w10-preview-grid: #2a2a2a;
+  --w10-preview-grid-light: #3f3f3f;
+  --w10-preview-green: #00b140;
+  --w10-save-pending: #f0c674;
+  --w10-scene-accent: #006eca;
+  --w10-scene-accent-dark: #005ab6;
+  --w10-close-pressed: #f1707a;
+  --w10-todo-complete: #7ee2b8;
+  --w10-todo-strike: #8f8f8f;
+  --w10-todo-muted: #8a8a8a;
+  --w10-widget-secondary: #a0a0a0;
 
   --w10-gray-50: #fafafa;
   --w10-gray-100: #f2f2f2;

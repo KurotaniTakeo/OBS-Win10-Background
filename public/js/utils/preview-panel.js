@@ -496,6 +496,7 @@ class PreviewPanel {
       this.largeFrame,
       largeVisible && !this.previewPaused,
     );
+    this.syncDemoButtons();
   }
 
   isFrameMounted(frame) {
@@ -528,7 +529,40 @@ class PreviewPanel {
 
   /* ---------- 预览草稿同步 ---------- */
 
+  getDemoFrame() {
+    return this.frames.find(
+      (frame) => this.isFrameMounted(frame) && this.syncedFrames.has(frame),
+    );
+  }
+
+  syncDemoButtons() {
+    const ready = !!this.getDemoFrame();
+    for (const button of this.demoButtons) {
+      button.disabled = !ready;
+      const hint = document.getElementById(button.getAttribute("aria-describedby"));
+      hint.hidden = ready;
+      if (!ready) {
+        hint.textContent = this.isAsidePreviewNarrow()
+          ? "请加宽窗口以显示实时预览。"
+          : this.asideHidden
+            ? "展开右侧栏后可使用演示。"
+            : this.previewPaused
+              ? "启用实时预览后可使用演示。"
+              : "正在加载实时预览…";
+      }
+    }
+  }
+
   initPreviewSync() {
+    this.demoButtons = document.querySelectorAll("[data-preview-demo]");
+    for (const button of this.demoButtons) {
+      button.addEventListener("click", () => {
+        const frame = this.getDemoFrame();
+        if (!frame) return;
+        this.tick();
+        this.postToFrame(frame, { type: button.dataset.previewDemo });
+      });
+    }
     window.addEventListener("message", (event) => {
       if (event.origin !== window.location.origin) return;
       const data = event.data;
@@ -545,6 +579,7 @@ class PreviewPanel {
         );
         if (sourceFrame && this.isFrameMounted(sourceFrame)) {
           this.syncedFrames.add(sourceFrame);
+          this.syncDemoButtons();
         }
       }
     });
@@ -554,6 +589,7 @@ class PreviewPanel {
       frame.addEventListener("load", () => {
         if (!this.isFrameMounted(frame)) return;
         this.syncedFrames.delete(frame);
+        this.syncDemoButtons();
         this.syncFrame(frame);
       });
     });

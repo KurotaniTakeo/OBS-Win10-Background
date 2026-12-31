@@ -304,19 +304,33 @@ class ConfigManager {
     return { config, globalWidgets };
   }
 
+  loadProfileState(data) {
+    this.config = this.normalizeConfig(data);
+    this.savedState = this.buildConfigSavePayload();
+    this.editRevision = 0;
+    this.savedRevision = 0;
+    this.saveStatus = "saved";
+  }
+
+  renderProfileState() {
+    ConfigApplier.applyConfig(this.config);
+    this.syncUIFromConfig();
+    this.preferencesManager.apply();
+    this.updateSaveUi();
+    this.previewPanel?.tick();
+  }
+
   async loadConfig() {
     try {
       const loadedConfig = await this.apiService.loadConfig();
-      this.config = this.normalizeConfig(loadedConfig);
+      this.loadProfileState(loadedConfig);
       this.currentProfileId = this.apiService.lastProfileId || "default";
-      this.editRevision = 0;
-      this.savedRevision = 0;
       this.loadFailed = false;
       return this.config;
     } catch (error) {
       configLog.warn("无法从服务器加载配置，使用默认配置:", error.message);
       this.loadFailed = true;
-      this.config = this.normalizeConfig(null);
+      this.loadProfileState(null);
       return this.config;
     }
   }
@@ -395,7 +409,7 @@ class ConfigManager {
     }
     button.setAttribute(
       "aria-label",
-      manual && dirty ? "保存未保存的更改" : "保存配置",
+      manual && dirty ? "保存更改" : "保存配置",
     );
   }
 
@@ -429,8 +443,9 @@ class ConfigManager {
           globalWidgets,
         });
         this.lastSavedAt = new Date();
+        this.savedState = { config: configToSave, globalWidgets };
+        this.savedRevision = revision;
         if (revision === this.editRevision) {
-          this.savedRevision = revision;
           this.saveStatus = "saved";
         }
         this.updateSaveUi();
@@ -546,12 +561,11 @@ class ConfigManager {
       clearTimeout(this.pendingSaveTimer);
       this.pendingSaveTimer = null;
     }
+    const { config, globalWidgets } = this.savedState;
+    this.config = this.normalizeConfig(structuredClone({ ...config, globalWidgets }));
     this.editRevision = this.savedRevision;
     this.saveStatus = "saved";
-    this.updateSaveUi();
-    if (this.previewPanel && typeof this.previewPanel.refreshSummary === "function") {
-      this.previewPanel.refreshSummary();
-    }
+    this.renderProfileState();
   }
 
   flushOnPageClose() {
@@ -668,6 +682,12 @@ class ConfigManager {
     const themeColor = this.getUiAccentColor();
 
     try {
+      if (!(await this.flushPendingSave())) {
+        if (this.lastFlushReason === "error") {
+          this.notificationManager.showSaveNotification(false, "配置保存失败，已取消更新", themeColor);
+        }
+        return;
+      }
       this.notificationManager.showUpdateStatusNotification({
         title: "正在更新",
         message: "正在下载并应用更新，请稍候...",
@@ -711,20 +731,10 @@ class ConfigManager {
 
       await this.apiService.resetConfig();
 
-      this.currentProfileId = "default";
       await this.loadConfig();
-      this.currentProfileId = "default";
       await this.loadProfileList();
-      const selector = document.getElementById("profile-selector");
-      if (selector) selector.value = "default";
-      this.saveStatus = "saved";
-      this.editRevision = 0;
-      this.savedRevision = 0;
       this.lastSavedAt = new Date();
-      ConfigApplier.applyConfig(this.config);
-      this.syncUIFromConfig();
-      this.preferencesManager.apply();
-      this.updateSaveUi();
+      this.renderProfileState();
       this.updateProfileButtonStates();
       this.notificationManager.showSaveNotification(
         true,
@@ -873,19 +883,6 @@ class ConfigManager {
     configLog.debug("配置项 UI 已同步");
   }
 
-  /**
-   * 切换配置面板显示状态
-   */
-  toggleConfigPanel() {
-    const panel = document.getElementById("config-panel");
-    if (panel) {
-      panel.classList.toggle("show");
-      configLog.debug(
-        "配置面板: " + (panel.classList.contains("show") ? "已打开" : "已关闭"),
-      );
-    }
-  }
-
   formatColorValue(hexColor, format) {
     return ColorUtils.formatColorCode(hexColor, format) || "#000000";
   }
@@ -980,15 +977,9 @@ class ConfigManager {
 
       const newConfig = await this.apiService.switchProfile(profileId);
       this.currentProfileId = profileId;
-      this.config = this.normalizeConfig(newConfig);
-      this.editRevision = 0;
-      this.savedRevision = 0;
-      this.saveStatus = "saved";
+      this.loadProfileState(newConfig);
       this.lastSavedAt = new Date();
-      ConfigApplier.applyConfig(this.config);
-      this.syncUIFromConfig();
-      this.preferencesManager.apply();
-      this.updateSaveUi();
+      this.renderProfileState();
 
       // 更新按钮状态
       this.updateProfileButtonStates();
