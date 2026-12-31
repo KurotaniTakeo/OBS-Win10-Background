@@ -28,7 +28,7 @@ class ApiService {
    * @param {Object} config - 配置对象
    * @returns {Promise<Object>} 服务器响应
    */
-  async saveConfig(config, profileId, options = {}) {
+  _buildConfigPayload(config, profileId, options = {}) {
     const payload =
       typeof profileId === "string" && profileId
         ? { profileId, config }
@@ -40,12 +40,58 @@ class ApiService {
     ) {
       payload.globalWidgets = options.globalWidgets;
     }
+    return payload;
+  }
+
+  async saveConfig(config, profileId, options = {}) {
+    const payload = this._buildConfigPayload(config, profileId, options);
     const response = await fetch(`${this.apiBaseUrl}/config`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
+      ...(options.keepalive ? { keepalive: true } : {}),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    return await response.json();
+  }
+
+  /**
+   * 将配置页草稿应用到 OBS 场景（不写入磁盘）
+   */
+  async applyConfig(config, profileId, options = {}) {
+    const payload = this._buildConfigPayload(config, profileId, options);
+    const response = await fetch(`${this.apiBaseUrl}/config/apply`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+      ...(options.keepalive ? { keepalive: true } : {}),
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+    }
+
+    return await response.json();
+  }
+
+  /**
+   * 将已应用场景配置回滚到最近一次已保存配置
+   */
+  async revertAppliedConfig(options = {}) {
+    const response = await fetch(`${this.apiBaseUrl}/config/revert-applied`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
       ...(options.keepalive ? { keepalive: true } : {}),
     });
 

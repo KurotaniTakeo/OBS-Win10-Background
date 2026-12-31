@@ -6,7 +6,6 @@
 const widgetEvents = require("../widgets/events");
 const {
   getCurrentConfig,
-  getEffectiveConfig,
   getCurrentProfileId,
   saveCurrentConfig,
   saveProfileConfig,
@@ -18,6 +17,12 @@ const {
   duplicateProfile,
   deleteProfile,
 } = require("../config/manager");
+const {
+  getAppliedConfig,
+  getAppliedProfileId,
+  applyConfigDraft,
+  revertAppliedToSaved,
+} = require("../config/applied-state");
 
 const { createLogger } = require("../utils/logger");
 
@@ -29,11 +34,12 @@ function setConfigChangeListener(listener) {
   configChangeListener = typeof listener === "function" ? listener : null;
 }
 
-function notifyConfigUpdated(payload) {
+function notifyConfigUpdated(profileId) {
+  const payload = { profileId };
   widgetEvents.broadcastConfigUpdated(payload);
   if (!configChangeListener) return;
   try {
-    configChangeListener(getEffectiveConfig(), payload || {});
+    configChangeListener(getAppliedConfig(), payload);
   } catch (error) {
     log.error("同步数据源配置失败", error);
   }
@@ -115,8 +121,10 @@ function readJsonBody(req) {
  */
 function handleGetConfig(req, res) {
   try {
-    const profileId = getCurrentProfileId();
-    const config = getCurrentConfig();
+    const requestUrl = new URL(req.url || "/", "http://localhost");
+    const useApplied = requestUrl.searchParams.get("applied") === "1";
+    const profileId = useApplied ? getAppliedProfileId() : getCurrentProfileId();
+    const config = useApplied ? getAppliedConfig() : getCurrentConfig();
     res.setHeader("X-Profile-Id", profileId);
     sendJson(res, 200, config);
   } catch (error) {
@@ -158,7 +166,6 @@ async function handleSaveConfig(req, res) {
     } else {
       saveCurrentConfig(payload);
     }
-    notifyConfigUpdated({ profileId: savedProfileId });
     log.debug(`配置已保存: ${savedProfileId}`);
     sendJson(res, 200, { success: true, message: "配置保存成功" });
   } catch (error) {
@@ -171,6 +178,57 @@ async function handleSaveConfig(req, res) {
 }
 
 /**
+ * 处理 POST /api/config/apply 请求
+ * 将配置页草稿应用到 OBS 场景（内存态），不写入 config.json。
+ */
+async function handleApplyConfig(req, res) {
+  try {
+    const payload = await readJsonBody(req);
+    const result = applyConfigDraft(payload);
+    if (result.changed) {
+      notifyConfigUpdated(result.profileId);
+    }
+    log.debug(`配置已应用: ${result.profileId}`);
+    sendJson(res, 200, {
+      success: true,
+      applied: result.changed,
+      profileId: result.profileId,
+    });
+  } catch (error) {
+    log.error("配置应用失败", error);
+    sendJson(res, getErrorStatus(error), {
+      success: false,
+      message: "配置应用失败: " + error.message,
+    });
+  }
+}
+
+/**
+ * 处理 POST /api/config/revert-applied 请求
+ * 放弃未保存修改时，将已应用状态回滚到最近一次已保存配置。
+ */
+function handleRevertAppliedConfig(req, res) {
+  try {
+    const result = revertAppliedToSaved();
+    if (result.changed) {
+      notifyConfigUpdated(result.profileId);
+    }
+    log.debug(`已回滚应用到已保存配置: ${result.profileId}`);
+    sendJson(res, 200, {
+      success: true,
+      reverted: result.changed,
+      profileId: result.profileId,
+    });
+  } catch (error) {
+    log.error("回滚已应用配置失败", error);
+    sendJson(res, getErrorStatus(error), {
+      success: false,
+      message: "回滚已应用配置失败: " + error.message,
+    });
+  }
+}
+
+/**
  * 处理 POST /api/config/reset 请求
  * @param {Object} req - 请求对象
  * @param {Object} res - 响应对象
@@ -178,7 +236,6 @@ async function handleSaveConfig(req, res) {
 function handleResetConfig(req, res) {
   try {
     const defaultConfig = resetConfig();
-    notifyConfigUpdated({ profileId: getCurrentProfileId() });
     log.info("配置已恢复为默认值");
     sendJson(res, 200, {
       success: true,
@@ -221,7 +278,6 @@ async function handleSwitchProfile(req, res) {
   try {
     const { profileId } = await readJsonBody(req);
     const config = switchProfile(profileId);
-    notifyConfigUpdated({ profileId });
     log.info(`已切换到配置: ${profileId}`);
     sendJson(res, 200, {
       success: true,
@@ -315,7 +371,6 @@ async function handleDeleteProfile(req, res) {
   try {
     const { profileId } = await readJsonBody(req);
     deleteProfile(profileId);
-    notifyConfigUpdated({ profileId: getCurrentProfileId() });
     log.info(`配置已删除: ${profileId}`);
     sendJson(res, 200, { success: true, message: "配置删除成功" });
   } catch (error) {
@@ -331,6 +386,8 @@ module.exports = {
   setConfigChangeListener,
   handleGetConfig,
   handleSaveConfig,
+  handleApplyConfig,
+  handleRevertAppliedConfig,
   handleResetConfig,
   handleGetProfiles,
   handleSwitchProfile,

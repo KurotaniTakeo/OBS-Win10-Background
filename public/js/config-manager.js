@@ -25,14 +25,21 @@ class ConfigManager {
     );
     window.preferencesManager = this.preferencesManager;
     this.saveCooldownMs = 250;
+    this.applyCooldownMs = 250;
     this.lastFlushReason = null;
     this.pendingSaveTimer = null;
+    this.pendingApplyTimer = null;
+    this.lastEditAt = 0;
     this.saveStatus = "saved";
+    this.applyStatus = "applied";
     this.lastSavedAt = null;
+    this.lastAppliedAt = null;
     this.currentProfileId = "default";
     this.editRevision = 0;
     this.savedRevision = 0;
+    this.appliedRevision = 0;
     this.saveQueue = null;
+    this.applyQueue = null;
     this.loadFailed = false;
     this.updateInProgress = false;
 
@@ -77,6 +84,7 @@ class ConfigManager {
   async init() {
     await Promise.all([this.loadConfig(), this.preferencesManager.load()]);
     this.saveCooldownMs = this.getAutoSaveDelayMs();
+    this.applyCooldownMs = this.getSceneApplyDelayMs();
 
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", () => {
@@ -116,7 +124,7 @@ class ConfigManager {
       ConfigApplier.applyConfig(this.config);
       this.preferencesManager.apply();
       this.preferencesManager.syncControls();
-      this.updateSaveUi();
+      this.refreshStatusUi();
       this.initConfigShortcut();
       window.addEventListener("pagehide", () => this.flushOnPageClose());
       await Promise.allSettled([this.loadProfileList()]);
@@ -309,14 +317,24 @@ class ConfigManager {
     this.savedState = this.buildConfigSavePayload();
     this.editRevision = 0;
     this.savedRevision = 0;
+    this.appliedRevision = 0;
     this.saveStatus = "saved";
+    this.applyStatus = "applied";
+  }
+
+  markApplyPending() {
+    this.appliedRevision = -1;
+    this.applyStatus = "pending";
+    this.lastEditAt = Date.now();
+    this.refreshStatusUi();
+    this.startApplyTimer();
   }
 
   renderProfileState() {
     ConfigApplier.applyConfig(this.config);
     this.syncUIFromConfig();
     this.preferencesManager.apply();
-    this.updateSaveUi();
+    this.refreshStatusUi();
     this.previewPanel?.tick();
   }
 
@@ -344,6 +362,12 @@ class ConfigManager {
     return Number.isFinite(delay) && delay >= 250 ? delay : 250;
   }
 
+  getSceneApplyDelayMs() {
+    const delay = Number(this.preferencesManager.get("sceneApplyDelayMs"));
+    if (!Number.isFinite(delay) || delay < 0) return 250;
+    return Math.min(10000, delay);
+  }
+
   getUiAccentColor() {
     const sceneAccent = this.config ? this.config.themeColor : "#006eca";
     return this.preferencesManager.getUiAccentColor(sceneAccent);
@@ -355,6 +379,22 @@ class ConfigManager {
       this.saveStatus === "pending" ||
       this.saveStatus === "error"
     );
+  }
+
+  hasUnappliedChanges() {
+    return (
+      this.editRevision !== this.appliedRevision ||
+      this.applyStatus === "pending" ||
+      this.applyStatus === "applying" ||
+      this.applyStatus === "error"
+    );
+  }
+
+  refreshStatusUi() {
+    this.updateSaveUi();
+    if (this.previewPanel && typeof this.previewPanel.refreshSummary === "function") {
+      this.previewPanel.refreshSummary();
+    }
   }
 
   onPreferencesChanged() {
@@ -370,10 +410,18 @@ class ConfigManager {
     ) {
       this.startAutoSaveTimer();
     }
-    this.updateSaveUi();
-    if (this.previewPanel && typeof this.previewPanel.refreshSummary === "function") {
-      this.previewPanel.refreshSummary();
+
+    const nextApplyDelay = this.getSceneApplyDelayMs();
+    const applyDelayChanged = nextApplyDelay !== this.applyCooldownMs;
+    this.applyCooldownMs = nextApplyDelay;
+    if (applyDelayChanged && this.pendingApplyTimer) {
+      const remaining = Math.max(
+        0,
+        this.lastEditAt + this.applyCooldownMs - Date.now(),
+      );
+      this.startApplyTimer(remaining);
     }
+    this.refreshStatusUi();
   }
 
   onAutoSaveDelayChanged() {
@@ -435,7 +483,7 @@ class ConfigManager {
     const { showNotification = true } = options;
 
     this.saveStatus = "saving";
-    this.updateSaveUi();
+    this.refreshStatusUi();
 
     const run = async () => {
       try {
@@ -448,7 +496,7 @@ class ConfigManager {
         if (revision === this.editRevision) {
           this.saveStatus = "saved";
         }
-        this.updateSaveUi();
+        this.refreshStatusUi();
 
         if (showNotification) {
           this.notificationManager.showSaveNotification(
@@ -463,7 +511,7 @@ class ConfigManager {
         if (revision === this.editRevision) {
           this.saveStatus = "error";
         }
-        this.updateSaveUi();
+        this.refreshStatusUi();
         if (showNotification) {
           this.notificationManager.showSaveNotification(
             false,
@@ -496,6 +544,84 @@ class ConfigManager {
     }, this.saveCooldownMs);
   }
 
+  startApplyTimer(delay = this.applyCooldownMs) {
+    if (this.pendingApplyTimer) {
+      clearTimeout(this.pendingApplyTimer);
+      this.pendingApplyTimer = null;
+    }
+    const wait = Number.isFinite(delay)
+      ? Math.max(0, delay)
+      : this.applyCooldownMs;
+    this.pendingApplyTimer = setTimeout(() => {
+      this.pendingApplyTimer = null;
+      this.applyConfig({ showNotification: true });
+    }, wait);
+  }
+
+  async cancelPendingApply() {
+    if (this.pendingApplyTimer) {
+      clearTimeout(this.pendingApplyTimer);
+      this.pendingApplyTimer = null;
+    }
+    if (this.applyQueue) {
+      await this.applyQueue.catch(() => false);
+    }
+  }
+
+  applyConfig(options = {}) {
+    if (this.pendingApplyTimer) {
+      clearTimeout(this.pendingApplyTimer);
+      this.pendingApplyTimer = null;
+    }
+
+    const revision = this.editRevision;
+    const profileId = this.currentProfileId || "default";
+    const { config: configToApply, globalWidgets } =
+      this.buildConfigSavePayload();
+    const { showNotification = true } = options;
+
+    this.applyStatus = "applying";
+    this.refreshStatusUi();
+
+    const run = async () => {
+      try {
+        await this.apiService.applyConfig(configToApply, profileId, {
+          globalWidgets,
+        });
+        this.lastAppliedAt = new Date();
+        if (revision === this.editRevision) {
+          this.appliedRevision = revision;
+          this.applyStatus = "applied";
+        }
+        this.refreshStatusUi();
+        return true;
+      } catch (error) {
+        configLog.error("配置应用失败", error);
+        if (revision === this.editRevision) {
+          this.applyStatus = "error";
+        }
+        this.refreshStatusUi();
+        if (showNotification) {
+          this.notificationManager.showSaveNotification(
+            false,
+            "配置应用到 OBS 失败，请确保服务器正在运行后重试",
+            this.getUiAccentColor(),
+          );
+        }
+        return false;
+      }
+    };
+
+    const next = (this.applyQueue || Promise.resolve(true)).then(run, run);
+    this.applyQueue = next;
+    next.finally(() => {
+      if (this.applyQueue === next) {
+        this.applyQueue = null;
+      }
+    });
+    return next;
+  }
+
   scheduleSaveConfig() {
     if (this.pendingSaveTimer) {
       clearTimeout(this.pendingSaveTimer);
@@ -503,12 +629,15 @@ class ConfigManager {
     }
 
     this.editRevision += 1;
+    this.lastEditAt = Date.now();
     this.saveStatus = "pending";
-    this.updateSaveUi();
+    this.applyStatus = "pending";
+    this.refreshStatusUi();
 
     if (this.isAutoSaveEnabled()) {
       this.startAutoSaveTimer();
     }
+    this.startApplyTimer();
   }
 
   /**
@@ -545,7 +674,7 @@ class ConfigManager {
         return false;
       }
       if (choice === "discard") {
-        this.discardUnsavedChanges();
+        await this.discardUnsavedChanges();
         this.lastFlushReason = "discarded";
         return true;
       }
@@ -556,34 +685,104 @@ class ConfigManager {
     return saved;
   }
 
-  discardUnsavedChanges() {
+  async discardUnsavedChanges() {
     if (this.pendingSaveTimer) {
       clearTimeout(this.pendingSaveTimer);
       this.pendingSaveTimer = null;
     }
+    await this.cancelPendingApply();
+
+    const needsRevert =
+      this.appliedRevision !== this.savedRevision ||
+      this.applyStatus === "applying" ||
+      this.applyStatus === "error";
+
     const { config, globalWidgets } = this.savedState;
     this.config = this.normalizeConfig(structuredClone({ ...config, globalWidgets }));
     this.editRevision = this.savedRevision;
     this.saveStatus = "saved";
+
+    if (needsRevert) {
+      this.applyStatus = "applying";
+      this.refreshStatusUi();
+      try {
+        await this.apiService.revertAppliedConfig();
+        this.appliedRevision = this.savedRevision;
+        this.applyStatus = "applied";
+        this.lastAppliedAt = new Date();
+      } catch (error) {
+        configLog.error("回滚已应用配置失败", error);
+        this.applyStatus = "error";
+      }
+    } else {
+      this.applyStatus = "applied";
+    }
     this.renderProfileState();
   }
 
   flushOnPageClose() {
-    if (!this.isAutoSaveEnabled()) return;
-    if (!this.pendingSaveTimer) return;
-    clearTimeout(this.pendingSaveTimer);
-    this.pendingSaveTimer = null;
-    try {
-      const { config: configToSave, globalWidgets } =
-        this.buildConfigSavePayload();
-      this.apiService
-        .saveConfig(configToSave, this.currentProfileId || "default", {
-          globalWidgets,
-          keepalive: true,
-        })
-        .catch(() => {});
-    } catch (error) {
-      // ignore unload save errors
+    const profileId = this.currentProfileId || "default";
+    const autoSaveEnabled = this.isAutoSaveEnabled();
+
+    if (autoSaveEnabled) {
+      if (this.pendingSaveTimer) {
+        clearTimeout(this.pendingSaveTimer);
+        this.pendingSaveTimer = null;
+        try {
+          const { config: configToSave, globalWidgets } =
+            this.buildConfigSavePayload();
+          this.apiService
+            .saveConfig(configToSave, profileId, {
+              globalWidgets,
+              keepalive: true,
+            })
+            .catch(() => {});
+        } catch (error) {
+          // ignore unload save errors
+        }
+      }
+      if (this.pendingApplyTimer || this.hasUnappliedChanges()) {
+        if (this.pendingApplyTimer) {
+          clearTimeout(this.pendingApplyTimer);
+          this.pendingApplyTimer = null;
+        }
+        try {
+          const { config: configToApply, globalWidgets } =
+            this.buildConfigSavePayload();
+          this.apiService
+            .applyConfig(configToApply, profileId, {
+              globalWidgets,
+              keepalive: true,
+            })
+            .catch(() => {});
+        } catch (error) {
+          // ignore unload apply errors
+        }
+      }
+      return;
+    }
+
+    if (this.pendingApplyTimer) {
+      clearTimeout(this.pendingApplyTimer);
+      this.pendingApplyTimer = null;
+    }
+    if (this.hasUnsavedChanges()) {
+      this.apiService.revertAppliedConfig({ keepalive: true }).catch(() => {});
+      return;
+    }
+    if (this.hasUnappliedChanges()) {
+      try {
+        const { config: configToApply, globalWidgets } =
+          this.buildConfigSavePayload();
+        this.apiService
+          .applyConfig(configToApply, profileId, {
+            globalWidgets,
+            keepalive: true,
+          })
+          .catch(() => {});
+      } catch (error) {
+        // ignore unload apply errors
+      }
     }
   }
 
@@ -728,6 +927,7 @@ class ConfigManager {
       if (this.saveQueue) {
         await this.saveQueue.catch(() => false);
       }
+      await this.cancelPendingApply();
 
       await this.apiService.resetConfig();
 
@@ -736,6 +936,7 @@ class ConfigManager {
       this.lastSavedAt = new Date();
       this.renderProfileState();
       this.updateProfileButtonStates();
+      this.markApplyPending();
       this.notificationManager.showSaveNotification(
         true,
         "配置已恢复为默认值",
@@ -743,6 +944,10 @@ class ConfigManager {
       );
     } catch (error) {
       configLog.error("恢复配置失败", error);
+      if (this.hasUnappliedChanges() && !this.pendingApplyTimer) {
+        this.lastEditAt = Date.now();
+        this.startApplyTimer();
+      }
       this.notificationManager.showSaveNotification(
         false,
         "恢复配置失败，请检查服务器",
@@ -975,6 +1180,7 @@ class ConfigManager {
         return;
       }
 
+      await this.cancelPendingApply();
       const newConfig = await this.apiService.switchProfile(profileId);
       this.currentProfileId = profileId;
       this.loadProfileState(newConfig);
@@ -983,6 +1189,7 @@ class ConfigManager {
 
       // 更新按钮状态
       this.updateProfileButtonStates();
+      this.markApplyPending();
 
       // 显示Toast通知
       this.notificationManager.showProfileSwitchNotification(
@@ -990,6 +1197,10 @@ class ConfigManager {
       );
     } catch (error) {
       configLog.error("配置切换失败", error);
+      if (this.hasUnappliedChanges() && !this.pendingApplyTimer) {
+        this.lastEditAt = Date.now();
+        this.startApplyTimer();
+      }
       if (selector) selector.value = this.currentProfileId;
       this.updateProfileButtonStates();
       this.notificationManager.showSaveNotification(

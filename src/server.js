@@ -12,13 +12,14 @@ const {
   ensureConfigDir,
   getConfigDir,
   getEffectiveConfig,
-  getCurrentProfileId,
 } = require("./config/manager");
 const { handleVersionRequest } = require("./routes/version");
 const {
   setConfigChangeListener,
   handleGetConfig,
   handleSaveConfig,
+  handleApplyConfig,
+  handleRevertAppliedConfig,
   handleResetConfig,
   handleGetProfiles,
   handleSwitchProfile,
@@ -27,6 +28,7 @@ const {
   handleDuplicateProfile,
   handleDeleteProfile,
 } = require("./routes/config");
+const { getAppliedProfileId } = require("./config/applied-state");
 const { handleStaticFile } = require("./middleware/static");
 const { NowPlayingProvider } = require("./providers/now-playing-provider");
 const { BlivechatProvider } = require("./providers/blivechat-provider");
@@ -163,7 +165,7 @@ const providerManager = new ProviderManager({
 });
 const danmakuHistory = new DanmakuHistory({
   filePath: path.join(getConfigDir(), "danmaku-history.json"),
-  getProfileId: getCurrentProfileId,
+  getProfileId: getAppliedProfileId,
 });
 const oopzVoice = new OopzVoiceService();
 const widgetRoutes = createWidgetRoutes(
@@ -251,6 +253,16 @@ const server = http.createServer((req, res) => {
 
   if (pathname === "/api/config" && req.method === "POST") {
     handleSaveConfig(req, res);
+    return;
+  }
+
+  if (pathname === "/api/config/apply" && req.method === "POST") {
+    handleApplyConfig(req, res);
+    return;
+  }
+
+  if (pathname === "/api/config/revert-applied" && req.method === "POST") {
+    handleRevertAppliedConfig(req, res);
     return;
   }
 

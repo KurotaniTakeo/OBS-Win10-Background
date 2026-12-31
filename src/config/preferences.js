@@ -18,6 +18,7 @@ const DEFAULT_PREFERENCES = Object.freeze({
   followThemeColor: true,
   autoSave: true,
   autoSaveDelayMs: 250,
+  sceneApplyDelayMs: 250,
   sidebarHoverExpand: true,
   language: "zh-CN",
   port: 18080,
@@ -42,11 +43,14 @@ const LANGUAGES = new Set(["zh-CN"]);
 const TOAST_POSITIONS = new Set(["bottom-right", "top-right"]);
 const MIN_AUTO_SAVE_DELAY_MS = 250;
 const MAX_AUTO_SAVE_DELAY_MS = 10000;
+const MIN_SCENE_APPLY_DELAY_MS = 0;
+const MAX_SCENE_APPLY_DELAY_MS = 10000;
 const MIN_PORT = 1024;
 const MAX_PORT = 65535;
 const ALLOWED_KEYS = new Set([
   ...BOOLEAN_KEYS,
   "autoSaveDelayMs",
+  "sceneApplyDelayMs",
   "language",
   "port",
   "uiFont",
@@ -87,6 +91,18 @@ function validatePreferenceValue(key, value) {
       value > MAX_AUTO_SAVE_DELAY_MS
     ) {
       throw createValidationError("自动保存计时器必须在 0.25 到 10 秒之间");
+    }
+    return value;
+  }
+
+  if (key === "sceneApplyDelayMs") {
+    if (
+      typeof value !== "number" ||
+      !Number.isInteger(value) ||
+      value < MIN_SCENE_APPLY_DELAY_MS ||
+      value > MAX_SCENE_APPLY_DELAY_MS
+    ) {
+      throw createValidationError("OBS 应用延迟必须在 0 到 10 秒之间");
     }
     return value;
   }

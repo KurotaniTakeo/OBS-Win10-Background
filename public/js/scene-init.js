@@ -92,9 +92,12 @@
   async function loadConfig() {
     try {
       var apiBaseUrl = getApiBaseUrl();
-      var response = await fetch(apiBaseUrl + "/config", {
-        cache: "no-store",
-      });
+      var response = await fetch(
+        apiBaseUrl + "/config?applied=1&t=" + Date.now(),
+        {
+          cache: "no-store",
+        },
+      );
       if (!response.ok) throw new Error("HTTP " + response.status);
       var loaded = await response.json();
       if (response.headers && typeof response.headers.get === "function") {

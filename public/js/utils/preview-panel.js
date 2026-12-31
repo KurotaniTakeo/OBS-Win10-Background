@@ -859,6 +859,29 @@ class PreviewPanel {
     return { text: "已同步", className: "" };
   }
 
+  formatApplyState() {
+    const status = this.configManager.applyStatus || "applied";
+    const lastAppliedAt = this.configManager.lastAppliedAt;
+
+    if (status === "pending") {
+      return { text: "等待应用到 OBS…", className: "is-pending" };
+    }
+    if (status === "applying") {
+      return { text: "正在应用到 OBS…", className: "is-saving" };
+    }
+    if (status === "error") {
+      return { text: "应用失败", className: "is-error" };
+    }
+    if (lastAppliedAt instanceof Date && !isNaN(lastAppliedAt.getTime())) {
+      const pad = (value) => String(value).padStart(2, "0");
+      const time = `${pad(lastAppliedAt.getHours())}:${pad(
+        lastAppliedAt.getMinutes(),
+      )}:${pad(lastAppliedAt.getSeconds())}`;
+      return { text: `已应用 ${time}`, className: "" };
+    }
+    return { text: "已同步", className: "" };
+  }
+
   summarizeFont(fontFamily) {
     const parts = String(fontFamily || "")
       .split(",")
@@ -881,6 +904,10 @@ class PreviewPanel {
       this.configManager.lastSavedAt instanceof Date
         ? this.configManager.lastSavedAt.getTime()
         : ""
+    }|${this.configManager.applyStatus || ""}|${
+      this.configManager.lastAppliedAt instanceof Date
+        ? this.configManager.lastAppliedAt.getTime()
+        : ""
     }`;
     const signature = `${saveSig}|${this.getProfileName()}|${
       this.configManager.platform || ""
@@ -902,6 +929,13 @@ class PreviewPanel {
       const state = this.formatSaveState();
       saveEl.textContent = state.text;
       saveEl.className = state.className;
+    }
+
+    const applyEl = get("summary-apply-state");
+    if (applyEl) {
+      const state = this.formatApplyState();
+      applyEl.textContent = state.text;
+      applyEl.className = state.className;
     }
 
     const themeHex = this.normalizeHexColor(config.themeColor, "#006ECA");

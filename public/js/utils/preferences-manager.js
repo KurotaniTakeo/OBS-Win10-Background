@@ -11,6 +11,7 @@ class PreferencesManager {
     followThemeColor: true,
     autoSave: true,
     autoSaveDelayMs: 250,
+    sceneApplyDelayMs: 250,
     sidebarHoverExpand: true,
     language: "zh-CN",
     port: 18080,
@@ -233,6 +234,10 @@ class PreferencesManager {
     if (delay && document.activeElement !== delay) {
       delay.value = (this.preferences.autoSaveDelayMs / 1000).toFixed(2);
     }
+    const applyDelay = get("pref-scene-apply-delay");
+    if (applyDelay && document.activeElement !== applyDelay) {
+      applyDelay.value = (this.preferences.sceneApplyDelayMs / 1000).toFixed(2);
+    }
     this.updateAutoSaveControls();
 
     const font = get("pref-ui-font");
@@ -447,6 +452,32 @@ class PreferencesManager {
         if (event.key === "Enter") {
           event.preventDefault();
           delay.blur();
+        }
+      });
+    }
+
+    const applyDelay = document.getElementById("pref-scene-apply-delay");
+    if (applyDelay) {
+      const applyDelayValue = async () => {
+        const seconds = Number(applyDelay.value);
+        if (!Number.isFinite(seconds)) {
+          applyDelay.value = (
+            this.preferences.sceneApplyDelayMs / 1000
+          ).toFixed(2);
+          return;
+        }
+        const clamped = Math.min(10, Math.max(0, seconds));
+        const ms = Math.round(clamped * 1000);
+        applyDelay.value = (ms / 1000).toFixed(2);
+        if (ms !== this.preferences.sceneApplyDelayMs) {
+          await this.update({ sceneApplyDelayMs: ms });
+        }
+      };
+      applyDelay.addEventListener("change", () => void applyDelayValue());
+      applyDelay.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          applyDelay.blur();
         }
       });
     }

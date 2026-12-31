@@ -1989,15 +1989,18 @@ html.config-pending .preview-panel {
   font-variant-numeric: tabular-nums;
 }
 
-#summary-save-state.is-pending {
+#summary-save-state.is-pending,
+#summary-apply-state.is-pending {
   color: var(--w10-save-pending);
 }
 
-#summary-save-state.is-saving {
+#summary-save-state.is-saving,
+#summary-apply-state.is-saving {
   color: var(--w10-color-text-secondary, #c5c5c5);
 }
 
-#summary-save-state.is-error {
+#summary-save-state.is-error,
+#summary-apply-state.is-error {
   color: var(--w10-color-error-light, #ff5a67);
 }
 

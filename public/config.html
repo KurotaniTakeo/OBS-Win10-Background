@@ -1259,9 +1259,15 @@
                             <div class="config-section" id="pref-auto-save-delay-wrap">
                                 <label class="config-label" for="pref-auto-save-delay">自动保存延迟（秒）</label>
                                 <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="pref-auto-save-delay" min="0.25" max="10" step="0.05" value="0.25" inputmode="decimal" aria-label="自动保存延迟（秒）">
-                                <div class="config-hint">0.25–10 秒；停止编辑后计时。</div>
+                                <div class="config-hint">0.25–10 秒；仅决定写入配置文件的时机。</div>
                             </div>
                         </div>
+                    </div>
+
+                    <div class="config-section">
+                        <label class="config-label" for="pref-scene-apply-delay">OBS 应用延迟（秒）</label>
+                        <input type="number" class="config-input w10-input w10-input--medium w10-input--motion" id="pref-scene-apply-delay" min="0" max="10" step="0.05" value="0.25" inputmode="decimal" aria-label="OBS 应用延迟（秒）">
+                        <div class="config-hint">0–10 秒；停止编辑后多久应用到 OBS 浏览器源，0 为立即应用，未保存的修改也可能先应用。</div>
                     </div>
 
                     <div class="config-section">
@@ -1617,6 +1623,10 @@
                         <div class="summary-row">
                             <dt>保存状态</dt>
                             <dd id="summary-save-state">已同步</dd>
+                        </div>
+                        <div class="summary-row">
+                            <dt>应用状态</dt>
+                            <dd id="summary-apply-state">已同步</dd>
                         </div>
                         <div class="summary-row">
                             <dt>主题颜色</dt>
